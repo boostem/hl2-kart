@@ -115,6 +115,10 @@ enum KartHitType
 #define KART_SOUND_BUFFER_UP	"Kart.BufferUp"		// the shield goes up
 #define KART_SOUND_BUFFER_POP	"Kart.BufferPop"	// it takes a hit and breaks
 
+// Boost pads a map can have (kart_boost_pad.h): one bit each in
+// CHL2MP_Player::m_nKartPadsTouched.
+#define KART_MAX_BOOST_PADS	32
+
 // Below this speed (units per second, either way) the kart counts as stopped:
 // holding the brake there starts the reverse delay.
 #define KART_STOPPED_SPEED	1.0f

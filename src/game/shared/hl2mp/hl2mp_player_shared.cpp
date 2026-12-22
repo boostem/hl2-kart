@@ -132,7 +132,7 @@ void CHL2MP_Player::PlayStepSound( Vector &vecOrigin, surfacedata_t *psurface, f
 //			speed at kart_boost_decay (see CKartGameMovement).
 //
 //			Shared: the kart movement calls it in client prediction and on the
-//			server (drift mini-turbos); server-only callers (boost pads, items)
+//			server (drift mini-turbos, boost pads); server-only callers (items)
 //			just network the result. Uses gpGlobals->curtime, which is the
 //			predicted tick's time in prediction.
 //

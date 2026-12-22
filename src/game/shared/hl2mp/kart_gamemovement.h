@@ -65,6 +65,9 @@ protected:
 	// Gives the boost for releasing a drift at a mini-turbo tier (none for 0).
 	void			KartReleaseTurbo( int nTier );
 
+	// Boosts the kart for each boost pad it has entered since the last command.
+	void			KartTouchBoostPads( void );
+
 	// Signed steering rate (degrees per second) for a speed.
 	static float	KartTurnRate( float flSpeed, bool bOnGround );
 
