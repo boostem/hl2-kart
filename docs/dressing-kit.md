@@ -49,8 +49,8 @@ road, sink the towers into the walls. The `kart_finish` trigger still marks the 
 ### Start lights
 
 Use the `kart_start_lights` entity (in `hl2kart.fgd`; Hammer shows the model): a solid `prop_dynamic` with this model by
-default. Its `skin` keyvalue and input light a lamp (0 off, 1 red, 2 yellow, 3 green), and the race code can switch it
-with `CKartStartLights::SetLights()`. Place it beside or above the grid, facing the karts. A `prop_static` of the model
+default. Its `skin` keyvalue and input light a lamp (0 off, 1 red, 2 yellow, 3 green); on a race map the race switches
+the lamps itself (see [mapping-guide.md](mapping-guide.md#5-the-race-flow)). Place it beside or above the grid, facing the karts. A `prop_static` of the model
 works as fixed decoration, with its `skin` set in Hammer.
 
 ### Sign boards

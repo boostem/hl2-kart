@@ -177,6 +177,8 @@ layout in the script, regenerate the VMF, compile, and commit all three. The VMF
   `dev/dev_hazzardstripe01a` overlay painted along it (on a floor brush of its own: vbsp allows an overlay 64 faces)
   and a cone at each end. 8 `kart_start` (grid 0-7) in a 2x4 grid, 96 apart, behind it facing east, pole on the
   island side. 8 `info_player_deathmatch` further back across the lane, for players beyond the grid.
+- **Start lights**: two `kart_start_lights`, at the island and the wall edge of the south lane 640 past the line,
+  facing the grid.
 - **Checkpoints**: 5 `kart_checkpoint` (tools/toolstrigger, full lane width, 512 tall), with a cone at each end:
   1 mid south straight (x 0), 2 east lane after the ramp (y 1280), 3 north lane before the jump (x 1536), 4 north
   lane after the landing (x -1280), 5 mid west lane (y 0). Check them with `kart_race_dump`.

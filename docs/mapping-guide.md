@@ -24,7 +24,7 @@ How to build a kart track in Hammer (Windows).
 | `kart_finish` | brush trigger | The start/finish line (checkpoint 0). Optional `respawn_target` too. |
 | `kart_respawn_zone` | brush trigger | Kill plane: karts entering it respawn at their last checkpoint. |
 | `kart_boost_pad` | brush trigger | Boosts karts driving onto it. Keyvalues `boost_duration` (1 s), `boost_scale` (1.4), `cooldown` (1 s); output `OnBoost` (activator: the kart). See [Boost pads](#boost-pads). |
-| `kart_start_lights` | point | The start-light tower prop (`models/kart/props/start_lights.mdl`). `skin` (also an input) lights a lamp: 0 off, 1 red, 2 yellow, 3 green. See [dressing-kit.md](dressing-kit.md). |
+| `kart_start_lights` | point | The start-light tower prop (`models/kart/props/start_lights.mdl`). On race maps the race drives its lamps, see [The race flow](#5-the-race-flow). `skin` (also an input) lights a lamp: 0 off, 1 red, 2 yellow, 3 green. See [dressing-kit.md](dressing-kit.md). |
 | `kart_path_node` | point | A point on the bots' racing line. Keyvalues `next`, `width`, `speed_scale`, `drift`. See [Racing line for bots](#4-racing-line-for-bots). |
 | `kart_item_box` | point | A floating item box (`models/kart/items/item_box.mdl`, a 20-unit crate with its origin on its bottom). Keyvalues `respawn_time` (3 s), `scale` (1). Karts without an item take it; it comes back after `respawn_time`. |
 
@@ -98,6 +98,16 @@ On a map with a `kart_race_manager`, a `kart_finish` and at least one checkpoint
 | Racing | Laps count. Karts joining now drive but have no position until the next race. | The first kart finishes. |
 | Finishing | The others keep racing. | Everyone finished, or `kart_finish_timeout` (30 s): the rest are placed as they run, as DNF. |
 | Results | Karts frozen, finish order in chat. | After `kart_results_time` (10 s): the next map if `mp_timelimit` has run out, else Waiting. |
+
+Every `kart_start_lights` on a race map follows along:
+
+| State | Lamps |
+| --- | --- |
+| Waiting | Off. |
+| Countdown | Red, flashing once with each HUD digit and beep (dark for the last 0.25 s of each second). |
+| GO | Green for 3 s, then off until the next countdown. |
+
+Restarting the race (`kart_race_restart`) or resetting it (`kart_race_reset`) turns a green lamp off; a reset during the countdown leaves the countdown running. The race overrides the entity's `skin` keyvalue and input; on a free drive map they stay in charge. The yellow lamp is unused by the race.
 
 Console: `kart_race_restart` starts over from Waiting, `kart_race_reset` puts every kart back to lap 0 where it stands, `kart_race_dump` prints the state.
 

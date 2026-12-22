@@ -209,6 +209,7 @@ private:
 	void KartRaceThink( void );
 	void KartSetState( KartRaceState_t state, float flEndTime );
 	void KartNewRace( KartRaceState_t state );
+	void KartStartLightsThink( void );
 	void KartStartRace( void );
 	void KartMarkInRace( void );
 	void KartShowResults( void );
@@ -219,6 +220,7 @@ private:
 
 	int m_iKartRacesDone;				// races finished on this map
 	int m_iKartCountdownTick;			// last countdown second announced
+	float m_flKartStartLightsGreenEndTime;	// kart_start_lights are green until then
 	bool m_bKartRestartPending;			// kart_race_restart, done on the next think
 	CUtlVector< int > m_KartGridOrder;	// userids by the last race's finish order
 #endif

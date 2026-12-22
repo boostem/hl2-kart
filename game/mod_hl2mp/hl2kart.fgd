@@ -57,7 +57,7 @@
 ]
 
 @PointClass base(Targetname, Parentname, Angles) studio("models/kart/props/start_lights.mdl") color(255 160 0) = kart_start_lights :
-	"Start-light tower: a solid prop with three lamps facing its front (the facing arrow). Its skin picks the lit lamp. Place it beside or above the grid, facing the karts."
+	"Start-light tower: a solid prop with three lamps facing its front (the facing arrow). Its skin picks the lit lamp; on a race map the race drives it (off, red during the countdown, green at GO). Place it beside or above the grid, facing the karts."
 [
 	model(studio) : "World model" : "" : "Leave empty for models/kart/props/start_lights.mdl."
 	skin(choices) : "Lamps" : 0 : "Which lamp is lit." =

@@ -4948,9 +4948,9 @@ entity
 entity
 {
 	"id" "445"
-	"classname" "info_player_deathmatch"
-	"angles" "0 0 0"
-	"origin" "-2432 -2848 8"
+	"classname" "kart_start_lights"
+	"angles" "0 180 0"
+	"origin" "-896 -1840 0"
 	editor
 	{
 		"color" "220 30 220"
@@ -4962,9 +4962,9 @@ entity
 entity
 {
 	"id" "446"
-	"classname" "info_player_deathmatch"
-	"angles" "0 0 0"
-	"origin" "-2432 -2720 8"
+	"classname" "kart_start_lights"
+	"angles" "0 180 0"
+	"origin" "-896 -2960 0"
 	editor
 	{
 		"color" "220 30 220"
@@ -4978,7 +4978,7 @@ entity
 	"id" "447"
 	"classname" "info_player_deathmatch"
 	"angles" "0 0 0"
-	"origin" "-2432 -2592 8"
+	"origin" "-2432 -2848 8"
 	editor
 	{
 		"color" "220 30 220"
@@ -4992,7 +4992,7 @@ entity
 	"id" "448"
 	"classname" "info_player_deathmatch"
 	"angles" "0 0 0"
-	"origin" "-2432 -2464 8"
+	"origin" "-2432 -2720 8"
 	editor
 	{
 		"color" "220 30 220"
@@ -5006,7 +5006,7 @@ entity
 	"id" "449"
 	"classname" "info_player_deathmatch"
 	"angles" "0 0 0"
-	"origin" "-2432 -2336 8"
+	"origin" "-2432 -2592 8"
 	editor
 	{
 		"color" "220 30 220"
@@ -5020,7 +5020,7 @@ entity
 	"id" "450"
 	"classname" "info_player_deathmatch"
 	"angles" "0 0 0"
-	"origin" "-2432 -2208 8"
+	"origin" "-2432 -2464 8"
 	editor
 	{
 		"color" "220 30 220"
@@ -5034,7 +5034,7 @@ entity
 	"id" "451"
 	"classname" "info_player_deathmatch"
 	"angles" "0 0 0"
-	"origin" "-2432 -2080 8"
+	"origin" "-2432 -2336 8"
 	editor
 	{
 		"color" "220 30 220"
@@ -5048,7 +5048,7 @@ entity
 	"id" "452"
 	"classname" "info_player_deathmatch"
 	"angles" "0 0 0"
-	"origin" "-2432 -1952 8"
+	"origin" "-2432 -2208 8"
 	editor
 	{
 		"color" "220 30 220"
@@ -5060,6 +5060,34 @@ entity
 entity
 {
 	"id" "453"
+	"classname" "info_player_deathmatch"
+	"angles" "0 0 0"
+	"origin" "-2432 -2080 8"
+	editor
+	{
+		"color" "220 30 220"
+		"visgroupshown" "1"
+		"visgroupautoshown" "1"
+		"logicalpos" "[0 0]"
+	}
+}
+entity
+{
+	"id" "454"
+	"classname" "info_player_deathmatch"
+	"angles" "0 0 0"
+	"origin" "-2432 -1952 8"
+	editor
+	{
+		"color" "220 30 220"
+		"visgroupshown" "1"
+		"visgroupautoshown" "1"
+		"logicalpos" "[0 0]"
+	}
+}
+entity
+{
+	"id" "455"
 	"classname" "kart_path_node"
 	"targetname" "line00"
 	"next" "line01"
@@ -5075,7 +5103,7 @@ entity
 }
 entity
 {
-	"id" "454"
+	"id" "456"
 	"classname" "kart_path_node"
 	"targetname" "line01"
 	"next" "line02"
@@ -5091,7 +5119,7 @@ entity
 }
 entity
 {
-	"id" "455"
+	"id" "457"
 	"classname" "kart_path_node"
 	"targetname" "line02"
 	"next" "line03"
@@ -5107,7 +5135,7 @@ entity
 }
 entity
 {
-	"id" "456"
+	"id" "458"
 	"classname" "kart_path_node"
 	"targetname" "line03"
 	"next" "line04"
@@ -5123,7 +5151,7 @@ entity
 }
 entity
 {
-	"id" "457"
+	"id" "459"
 	"classname" "kart_path_node"
 	"targetname" "line04"
 	"next" "line05"
@@ -5139,7 +5167,7 @@ entity
 }
 entity
 {
-	"id" "458"
+	"id" "460"
 	"classname" "kart_path_node"
 	"targetname" "line05"
 	"next" "line06"
@@ -5155,7 +5183,7 @@ entity
 }
 entity
 {
-	"id" "459"
+	"id" "461"
 	"classname" "kart_path_node"
 	"targetname" "line06"
 	"next" "line07"
@@ -5171,7 +5199,7 @@ entity
 }
 entity
 {
-	"id" "460"
+	"id" "462"
 	"classname" "kart_path_node"
 	"targetname" "line07"
 	"next" "line08"
@@ -5187,7 +5215,7 @@ entity
 }
 entity
 {
-	"id" "461"
+	"id" "463"
 	"classname" "kart_path_node"
 	"targetname" "line08"
 	"next" "line09"
@@ -5203,7 +5231,7 @@ entity
 }
 entity
 {
-	"id" "462"
+	"id" "464"
 	"classname" "kart_path_node"
 	"targetname" "line09"
 	"next" "line10"
@@ -5219,7 +5247,7 @@ entity
 }
 entity
 {
-	"id" "463"
+	"id" "465"
 	"classname" "kart_path_node"
 	"targetname" "line10"
 	"next" "line11"
@@ -5235,7 +5263,7 @@ entity
 }
 entity
 {
-	"id" "464"
+	"id" "466"
 	"classname" "kart_path_node"
 	"targetname" "line11"
 	"next" "line12"
@@ -5251,7 +5279,7 @@ entity
 }
 entity
 {
-	"id" "465"
+	"id" "467"
 	"classname" "kart_path_node"
 	"targetname" "line12"
 	"next" "line13"
@@ -5267,7 +5295,7 @@ entity
 }
 entity
 {
-	"id" "466"
+	"id" "468"
 	"classname" "kart_path_node"
 	"targetname" "line13"
 	"next" "line14"
@@ -5283,7 +5311,7 @@ entity
 }
 entity
 {
-	"id" "467"
+	"id" "469"
 	"classname" "kart_path_node"
 	"targetname" "line14"
 	"next" "line15"
@@ -5299,7 +5327,7 @@ entity
 }
 entity
 {
-	"id" "468"
+	"id" "470"
 	"classname" "kart_path_node"
 	"targetname" "line15"
 	"next" "line16"
@@ -5315,7 +5343,7 @@ entity
 }
 entity
 {
-	"id" "469"
+	"id" "471"
 	"classname" "kart_path_node"
 	"targetname" "line16"
 	"next" "line17"
@@ -5331,7 +5359,7 @@ entity
 }
 entity
 {
-	"id" "470"
+	"id" "472"
 	"classname" "kart_path_node"
 	"targetname" "line17"
 	"next" "line18"
@@ -5347,7 +5375,7 @@ entity
 }
 entity
 {
-	"id" "471"
+	"id" "473"
 	"classname" "kart_path_node"
 	"targetname" "line18"
 	"next" "line19"
@@ -5363,7 +5391,7 @@ entity
 }
 entity
 {
-	"id" "472"
+	"id" "474"
 	"classname" "kart_path_node"
 	"targetname" "line19"
 	"next" "line20"
@@ -5379,7 +5407,7 @@ entity
 }
 entity
 {
-	"id" "473"
+	"id" "475"
 	"classname" "kart_path_node"
 	"targetname" "line20"
 	"next" "line21"
@@ -5396,7 +5424,7 @@ entity
 }
 entity
 {
-	"id" "474"
+	"id" "476"
 	"classname" "kart_path_node"
 	"targetname" "line21"
 	"next" "line22"
@@ -5412,7 +5440,7 @@ entity
 }
 entity
 {
-	"id" "475"
+	"id" "477"
 	"classname" "kart_path_node"
 	"targetname" "line22"
 	"next" "line23"
@@ -5428,7 +5456,7 @@ entity
 }
 entity
 {
-	"id" "476"
+	"id" "478"
 	"classname" "kart_path_node"
 	"targetname" "line23"
 	"next" "line24"
@@ -5444,7 +5472,7 @@ entity
 }
 entity
 {
-	"id" "477"
+	"id" "479"
 	"classname" "kart_path_node"
 	"targetname" "line24"
 	"next" "line25"
@@ -5461,7 +5489,7 @@ entity
 }
 entity
 {
-	"id" "478"
+	"id" "480"
 	"classname" "kart_path_node"
 	"targetname" "line25"
 	"next" "line26"
@@ -5478,7 +5506,7 @@ entity
 }
 entity
 {
-	"id" "479"
+	"id" "481"
 	"classname" "kart_path_node"
 	"targetname" "line26"
 	"next" "line27"
@@ -5495,7 +5523,7 @@ entity
 }
 entity
 {
-	"id" "480"
+	"id" "482"
 	"classname" "kart_path_node"
 	"targetname" "line27"
 	"next" "line28"
@@ -5512,7 +5540,7 @@ entity
 }
 entity
 {
-	"id" "481"
+	"id" "483"
 	"classname" "kart_path_node"
 	"targetname" "line28"
 	"next" "line29"
@@ -5529,7 +5557,7 @@ entity
 }
 entity
 {
-	"id" "482"
+	"id" "484"
 	"classname" "kart_path_node"
 	"targetname" "line29"
 	"next" "line30"
@@ -5546,7 +5574,7 @@ entity
 }
 entity
 {
-	"id" "483"
+	"id" "485"
 	"classname" "kart_path_node"
 	"targetname" "line30"
 	"next" "line31"
@@ -5563,7 +5591,7 @@ entity
 }
 entity
 {
-	"id" "484"
+	"id" "486"
 	"classname" "kart_path_node"
 	"targetname" "line31"
 	"next" "line32"
@@ -5580,7 +5608,7 @@ entity
 }
 entity
 {
-	"id" "485"
+	"id" "487"
 	"classname" "kart_path_node"
 	"targetname" "line32"
 	"next" "line33"
@@ -5597,7 +5625,7 @@ entity
 }
 entity
 {
-	"id" "486"
+	"id" "488"
 	"classname" "kart_path_node"
 	"targetname" "line33"
 	"next" "line34"
@@ -5614,7 +5642,7 @@ entity
 }
 entity
 {
-	"id" "487"
+	"id" "489"
 	"classname" "kart_path_node"
 	"targetname" "line34"
 	"next" "line35"
@@ -5631,7 +5659,7 @@ entity
 }
 entity
 {
-	"id" "488"
+	"id" "490"
 	"classname" "kart_path_node"
 	"targetname" "line35"
 	"next" "line36"
@@ -5648,7 +5676,7 @@ entity
 }
 entity
 {
-	"id" "489"
+	"id" "491"
 	"classname" "kart_path_node"
 	"targetname" "line36"
 	"next" "line37"
@@ -5664,7 +5692,7 @@ entity
 }
 entity
 {
-	"id" "490"
+	"id" "492"
 	"classname" "kart_path_node"
 	"targetname" "line37"
 	"next" "line38"
@@ -5680,7 +5708,7 @@ entity
 }
 entity
 {
-	"id" "491"
+	"id" "493"
 	"classname" "kart_path_node"
 	"targetname" "line38"
 	"next" "line39"
@@ -5696,7 +5724,7 @@ entity
 }
 entity
 {
-	"id" "492"
+	"id" "494"
 	"classname" "kart_path_node"
 	"targetname" "line39"
 	"next" "line40"
@@ -5712,7 +5740,7 @@ entity
 }
 entity
 {
-	"id" "493"
+	"id" "495"
 	"classname" "kart_path_node"
 	"targetname" "line40"
 	"next" "line41"
@@ -5728,7 +5756,7 @@ entity
 }
 entity
 {
-	"id" "494"
+	"id" "496"
 	"classname" "kart_path_node"
 	"targetname" "line41"
 	"next" "line42"
@@ -5744,7 +5772,7 @@ entity
 }
 entity
 {
-	"id" "495"
+	"id" "497"
 	"classname" "kart_path_node"
 	"targetname" "line42"
 	"next" "line43"
@@ -5760,7 +5788,7 @@ entity
 }
 entity
 {
-	"id" "496"
+	"id" "498"
 	"classname" "kart_path_node"
 	"targetname" "line43"
 	"next" "line44"
@@ -5776,7 +5804,7 @@ entity
 }
 entity
 {
-	"id" "497"
+	"id" "499"
 	"classname" "kart_path_node"
 	"targetname" "line44"
 	"next" "line45"
@@ -5792,7 +5820,7 @@ entity
 }
 entity
 {
-	"id" "498"
+	"id" "500"
 	"classname" "kart_path_node"
 	"targetname" "line45"
 	"next" "line46"
@@ -5808,7 +5836,7 @@ entity
 }
 entity
 {
-	"id" "499"
+	"id" "501"
 	"classname" "kart_path_node"
 	"targetname" "line46"
 	"next" "line47"
@@ -5824,7 +5852,7 @@ entity
 }
 entity
 {
-	"id" "500"
+	"id" "502"
 	"classname" "kart_path_node"
 	"targetname" "line47"
 	"next" "line48"
@@ -5840,7 +5868,7 @@ entity
 }
 entity
 {
-	"id" "501"
+	"id" "503"
 	"classname" "kart_path_node"
 	"targetname" "line48"
 	"next" "line49"
@@ -5857,7 +5885,7 @@ entity
 }
 entity
 {
-	"id" "502"
+	"id" "504"
 	"classname" "kart_path_node"
 	"targetname" "line49"
 	"next" "line50"
@@ -5873,7 +5901,7 @@ entity
 }
 entity
 {
-	"id" "503"
+	"id" "505"
 	"classname" "kart_path_node"
 	"targetname" "line50"
 	"next" "line51"
@@ -5889,7 +5917,7 @@ entity
 }
 entity
 {
-	"id" "504"
+	"id" "506"
 	"classname" "kart_path_node"
 	"targetname" "line51"
 	"next" "line52"
@@ -5905,7 +5933,7 @@ entity
 }
 entity
 {
-	"id" "505"
+	"id" "507"
 	"classname" "kart_path_node"
 	"targetname" "line52"
 	"next" "line53"
@@ -5922,7 +5950,7 @@ entity
 }
 entity
 {
-	"id" "506"
+	"id" "508"
 	"classname" "kart_path_node"
 	"targetname" "line53"
 	"next" "line54"
@@ -5939,7 +5967,7 @@ entity
 }
 entity
 {
-	"id" "507"
+	"id" "509"
 	"classname" "kart_path_node"
 	"targetname" "line54"
 	"next" "line55"
@@ -5956,7 +5984,7 @@ entity
 }
 entity
 {
-	"id" "508"
+	"id" "510"
 	"classname" "kart_path_node"
 	"targetname" "line55"
 	"next" "line56"
@@ -5973,7 +6001,7 @@ entity
 }
 entity
 {
-	"id" "509"
+	"id" "511"
 	"classname" "kart_path_node"
 	"targetname" "line56"
 	"next" "line57"
@@ -5990,7 +6018,7 @@ entity
 }
 entity
 {
-	"id" "510"
+	"id" "512"
 	"classname" "kart_path_node"
 	"targetname" "line57"
 	"next" "line58"
@@ -6007,7 +6035,7 @@ entity
 }
 entity
 {
-	"id" "511"
+	"id" "513"
 	"classname" "kart_path_node"
 	"targetname" "line58"
 	"next" "line59"
@@ -6024,7 +6052,7 @@ entity
 }
 entity
 {
-	"id" "512"
+	"id" "514"
 	"classname" "kart_path_node"
 	"targetname" "line59"
 	"next" "line60"
@@ -6041,7 +6069,7 @@ entity
 }
 entity
 {
-	"id" "513"
+	"id" "515"
 	"classname" "kart_path_node"
 	"targetname" "line60"
 	"next" "line61"
@@ -6058,7 +6086,7 @@ entity
 }
 entity
 {
-	"id" "514"
+	"id" "516"
 	"classname" "kart_path_node"
 	"targetname" "line61"
 	"next" "line62"
@@ -6075,7 +6103,7 @@ entity
 }
 entity
 {
-	"id" "515"
+	"id" "517"
 	"classname" "kart_path_node"
 	"targetname" "line62"
 	"next" "line63"
@@ -6092,7 +6120,7 @@ entity
 }
 entity
 {
-	"id" "516"
+	"id" "518"
 	"classname" "kart_path_node"
 	"targetname" "line63"
 	"next" "line64"
@@ -6109,7 +6137,7 @@ entity
 }
 entity
 {
-	"id" "517"
+	"id" "519"
 	"classname" "kart_path_node"
 	"targetname" "line64"
 	"next" "line65"
@@ -6125,7 +6153,7 @@ entity
 }
 entity
 {
-	"id" "518"
+	"id" "520"
 	"classname" "kart_path_node"
 	"targetname" "line65"
 	"next" "line66"
@@ -6141,7 +6169,7 @@ entity
 }
 entity
 {
-	"id" "519"
+	"id" "521"
 	"classname" "kart_path_node"
 	"targetname" "line66"
 	"next" "line67"
@@ -6157,7 +6185,7 @@ entity
 }
 entity
 {
-	"id" "520"
+	"id" "522"
 	"classname" "kart_path_node"
 	"targetname" "line67"
 	"next" "line68"
@@ -6173,7 +6201,7 @@ entity
 }
 entity
 {
-	"id" "521"
+	"id" "523"
 	"classname" "kart_path_node"
 	"targetname" "line68"
 	"next" "line69"
@@ -6189,7 +6217,7 @@ entity
 }
 entity
 {
-	"id" "522"
+	"id" "524"
 	"classname" "kart_path_node"
 	"targetname" "line69"
 	"next" "line70"
@@ -6205,7 +6233,7 @@ entity
 }
 entity
 {
-	"id" "523"
+	"id" "525"
 	"classname" "kart_path_node"
 	"targetname" "line70"
 	"next" "line71"
@@ -6221,7 +6249,7 @@ entity
 }
 entity
 {
-	"id" "524"
+	"id" "526"
 	"classname" "kart_path_node"
 	"targetname" "line71"
 	"next" "line72"
@@ -6237,7 +6265,7 @@ entity
 }
 entity
 {
-	"id" "525"
+	"id" "527"
 	"classname" "kart_path_node"
 	"targetname" "line72"
 	"next" "line73"
@@ -6253,7 +6281,7 @@ entity
 }
 entity
 {
-	"id" "526"
+	"id" "528"
 	"classname" "kart_path_node"
 	"targetname" "line73"
 	"next" "line74"
@@ -6269,7 +6297,7 @@ entity
 }
 entity
 {
-	"id" "527"
+	"id" "529"
 	"classname" "kart_path_node"
 	"targetname" "line74"
 	"next" "line75"
@@ -6285,7 +6313,7 @@ entity
 }
 entity
 {
-	"id" "528"
+	"id" "530"
 	"classname" "kart_path_node"
 	"targetname" "line75"
 	"next" "line76"
@@ -6301,7 +6329,7 @@ entity
 }
 entity
 {
-	"id" "529"
+	"id" "531"
 	"classname" "kart_path_node"
 	"targetname" "line76"
 	"next" "line77"
@@ -6318,7 +6346,7 @@ entity
 }
 entity
 {
-	"id" "530"
+	"id" "532"
 	"classname" "kart_path_node"
 	"targetname" "line77"
 	"next" "line78"
@@ -6334,7 +6362,7 @@ entity
 }
 entity
 {
-	"id" "531"
+	"id" "533"
 	"classname" "kart_path_node"
 	"targetname" "line78"
 	"next" "line79"
@@ -6350,7 +6378,7 @@ entity
 }
 entity
 {
-	"id" "532"
+	"id" "534"
 	"classname" "kart_path_node"
 	"targetname" "line79"
 	"next" "line80"
@@ -6366,7 +6394,7 @@ entity
 }
 entity
 {
-	"id" "533"
+	"id" "535"
 	"classname" "kart_path_node"
 	"targetname" "line80"
 	"next" "line81"
@@ -6383,7 +6411,7 @@ entity
 }
 entity
 {
-	"id" "534"
+	"id" "536"
 	"classname" "kart_path_node"
 	"targetname" "line81"
 	"next" "line82"
@@ -6400,7 +6428,7 @@ entity
 }
 entity
 {
-	"id" "535"
+	"id" "537"
 	"classname" "kart_path_node"
 	"targetname" "line82"
 	"next" "line83"
@@ -6417,7 +6445,7 @@ entity
 }
 entity
 {
-	"id" "536"
+	"id" "538"
 	"classname" "kart_path_node"
 	"targetname" "line83"
 	"next" "line84"
@@ -6434,7 +6462,7 @@ entity
 }
 entity
 {
-	"id" "537"
+	"id" "539"
 	"classname" "kart_path_node"
 	"targetname" "line84"
 	"next" "line85"
@@ -6451,7 +6479,7 @@ entity
 }
 entity
 {
-	"id" "538"
+	"id" "540"
 	"classname" "kart_path_node"
 	"targetname" "line85"
 	"next" "line86"
@@ -6468,7 +6496,7 @@ entity
 }
 entity
 {
-	"id" "539"
+	"id" "541"
 	"classname" "kart_path_node"
 	"targetname" "line86"
 	"next" "line87"
@@ -6485,7 +6513,7 @@ entity
 }
 entity
 {
-	"id" "540"
+	"id" "542"
 	"classname" "kart_path_node"
 	"targetname" "line87"
 	"next" "line88"
@@ -6502,7 +6530,7 @@ entity
 }
 entity
 {
-	"id" "541"
+	"id" "543"
 	"classname" "kart_path_node"
 	"targetname" "line88"
 	"next" "line89"
@@ -6519,7 +6547,7 @@ entity
 }
 entity
 {
-	"id" "542"
+	"id" "544"
 	"classname" "kart_path_node"
 	"targetname" "line89"
 	"next" "line90"
@@ -6536,7 +6564,7 @@ entity
 }
 entity
 {
-	"id" "543"
+	"id" "545"
 	"classname" "kart_path_node"
 	"targetname" "line90"
 	"next" "line91"
@@ -6553,7 +6581,7 @@ entity
 }
 entity
 {
-	"id" "544"
+	"id" "546"
 	"classname" "kart_path_node"
 	"targetname" "line91"
 	"next" "line92"
@@ -6570,7 +6598,7 @@ entity
 }
 entity
 {
-	"id" "545"
+	"id" "547"
 	"classname" "kart_path_node"
 	"targetname" "line92"
 	"next" "line93"
@@ -6587,7 +6615,7 @@ entity
 }
 entity
 {
-	"id" "546"
+	"id" "548"
 	"classname" "kart_path_node"
 	"targetname" "line93"
 	"next" "line94"
@@ -6603,7 +6631,7 @@ entity
 }
 entity
 {
-	"id" "547"
+	"id" "549"
 	"classname" "kart_path_node"
 	"targetname" "line94"
 	"next" "line95"
@@ -6619,7 +6647,7 @@ entity
 }
 entity
 {
-	"id" "548"
+	"id" "550"
 	"classname" "kart_path_node"
 	"targetname" "line95"
 	"next" "line96"
@@ -6635,7 +6663,7 @@ entity
 }
 entity
 {
-	"id" "549"
+	"id" "551"
 	"classname" "kart_path_node"
 	"targetname" "line96"
 	"next" "line97"
@@ -6652,7 +6680,7 @@ entity
 }
 entity
 {
-	"id" "550"
+	"id" "552"
 	"classname" "kart_path_node"
 	"targetname" "line97"
 	"next" "line98"
@@ -6669,7 +6697,7 @@ entity
 }
 entity
 {
-	"id" "551"
+	"id" "553"
 	"classname" "kart_path_node"
 	"targetname" "line98"
 	"next" "line99"
@@ -6686,7 +6714,7 @@ entity
 }
 entity
 {
-	"id" "552"
+	"id" "554"
 	"classname" "kart_path_node"
 	"targetname" "line99"
 	"next" "line100"
@@ -6703,7 +6731,7 @@ entity
 }
 entity
 {
-	"id" "553"
+	"id" "555"
 	"classname" "kart_path_node"
 	"targetname" "line100"
 	"next" "line101"
@@ -6720,7 +6748,7 @@ entity
 }
 entity
 {
-	"id" "554"
+	"id" "556"
 	"classname" "kart_path_node"
 	"targetname" "line101"
 	"next" "line102"
@@ -6737,7 +6765,7 @@ entity
 }
 entity
 {
-	"id" "555"
+	"id" "557"
 	"classname" "kart_path_node"
 	"targetname" "line102"
 	"next" "line103"
@@ -6754,7 +6782,7 @@ entity
 }
 entity
 {
-	"id" "556"
+	"id" "558"
 	"classname" "kart_path_node"
 	"targetname" "line103"
 	"next" "line104"
@@ -6771,7 +6799,7 @@ entity
 }
 entity
 {
-	"id" "557"
+	"id" "559"
 	"classname" "kart_path_node"
 	"targetname" "line104"
 	"next" "line105"
@@ -6787,7 +6815,7 @@ entity
 }
 entity
 {
-	"id" "558"
+	"id" "560"
 	"classname" "kart_path_node"
 	"targetname" "line105"
 	"next" "line106"
@@ -6803,7 +6831,7 @@ entity
 }
 entity
 {
-	"id" "559"
+	"id" "561"
 	"classname" "kart_path_node"
 	"targetname" "line106"
 	"next" "line107"
@@ -6819,7 +6847,7 @@ entity
 }
 entity
 {
-	"id" "560"
+	"id" "562"
 	"classname" "kart_path_node"
 	"targetname" "line107"
 	"next" "line108"
@@ -6835,7 +6863,7 @@ entity
 }
 entity
 {
-	"id" "561"
+	"id" "563"
 	"classname" "kart_path_node"
 	"targetname" "line108"
 	"next" "line109"
@@ -6852,7 +6880,7 @@ entity
 }
 entity
 {
-	"id" "562"
+	"id" "564"
 	"classname" "kart_path_node"
 	"targetname" "line109"
 	"next" "line110"
@@ -6869,7 +6897,7 @@ entity
 }
 entity
 {
-	"id" "563"
+	"id" "565"
 	"classname" "kart_path_node"
 	"targetname" "line110"
 	"next" "line111"
@@ -6886,7 +6914,7 @@ entity
 }
 entity
 {
-	"id" "564"
+	"id" "566"
 	"classname" "kart_path_node"
 	"targetname" "line111"
 	"next" "line112"
@@ -6903,7 +6931,7 @@ entity
 }
 entity
 {
-	"id" "565"
+	"id" "567"
 	"classname" "kart_path_node"
 	"targetname" "line112"
 	"next" "line113"
@@ -6920,7 +6948,7 @@ entity
 }
 entity
 {
-	"id" "566"
+	"id" "568"
 	"classname" "kart_path_node"
 	"targetname" "line113"
 	"next" "line114"
@@ -6937,7 +6965,7 @@ entity
 }
 entity
 {
-	"id" "567"
+	"id" "569"
 	"classname" "kart_path_node"
 	"targetname" "line114"
 	"next" "line115"
@@ -6954,7 +6982,7 @@ entity
 }
 entity
 {
-	"id" "568"
+	"id" "570"
 	"classname" "kart_path_node"
 	"targetname" "line115"
 	"next" "line116"
@@ -6971,7 +6999,7 @@ entity
 }
 entity
 {
-	"id" "569"
+	"id" "571"
 	"classname" "kart_path_node"
 	"targetname" "line116"
 	"next" "line117"
@@ -6988,7 +7016,7 @@ entity
 }
 entity
 {
-	"id" "570"
+	"id" "572"
 	"classname" "kart_path_node"
 	"targetname" "line117"
 	"next" "line118"
@@ -7005,7 +7033,7 @@ entity
 }
 entity
 {
-	"id" "571"
+	"id" "573"
 	"classname" "kart_path_node"
 	"targetname" "line118"
 	"next" "line119"
@@ -7022,7 +7050,7 @@ entity
 }
 entity
 {
-	"id" "572"
+	"id" "574"
 	"classname" "kart_path_node"
 	"targetname" "line119"
 	"next" "line00"
@@ -7039,7 +7067,7 @@ entity
 }
 entity
 {
-	"id" "573"
+	"id" "575"
 	"classname" "info_overlay"
 	"material" "DEV/DEV_HAZZARDSTRIPE01A"
 	"sides" "32"
@@ -7068,7 +7096,7 @@ entity
 }
 entity
 {
-	"id" "574"
+	"id" "576"
 	"classname" "prop_physics_multiplayer"
 	"model" "models/props_junk/trafficcone001a.mdl"
 	"angles" "0 0 0"
@@ -7087,7 +7115,7 @@ entity
 }
 entity
 {
-	"id" "575"
+	"id" "577"
 	"classname" "prop_physics_multiplayer"
 	"model" "models/props_junk/trafficcone001a.mdl"
 	"angles" "0 0 0"
@@ -7106,7 +7134,7 @@ entity
 }
 entity
 {
-	"id" "576"
+	"id" "578"
 	"classname" "prop_physics_multiplayer"
 	"model" "models/props_junk/trafficcone001a.mdl"
 	"angles" "0 0 0"
@@ -7125,7 +7153,7 @@ entity
 }
 entity
 {
-	"id" "577"
+	"id" "579"
 	"classname" "prop_physics_multiplayer"
 	"model" "models/props_junk/trafficcone001a.mdl"
 	"angles" "0 0 0"
@@ -7144,7 +7172,7 @@ entity
 }
 entity
 {
-	"id" "578"
+	"id" "580"
 	"classname" "prop_physics_multiplayer"
 	"model" "models/props_junk/trafficcone001a.mdl"
 	"angles" "0 0 0"
@@ -7163,7 +7191,7 @@ entity
 }
 entity
 {
-	"id" "579"
+	"id" "581"
 	"classname" "prop_physics_multiplayer"
 	"model" "models/props_junk/trafficcone001a.mdl"
 	"angles" "0 0 0"
@@ -7182,7 +7210,7 @@ entity
 }
 entity
 {
-	"id" "580"
+	"id" "582"
 	"classname" "prop_physics_multiplayer"
 	"model" "models/props_junk/trafficcone001a.mdl"
 	"angles" "0 0 0"
@@ -7201,7 +7229,7 @@ entity
 }
 entity
 {
-	"id" "581"
+	"id" "583"
 	"classname" "prop_physics_multiplayer"
 	"model" "models/props_junk/trafficcone001a.mdl"
 	"angles" "0 0 0"
@@ -7220,7 +7248,7 @@ entity
 }
 entity
 {
-	"id" "582"
+	"id" "584"
 	"classname" "prop_physics_multiplayer"
 	"model" "models/props_junk/trafficcone001a.mdl"
 	"angles" "0 0 0"
@@ -7239,7 +7267,7 @@ entity
 }
 entity
 {
-	"id" "583"
+	"id" "585"
 	"classname" "prop_physics_multiplayer"
 	"model" "models/props_junk/trafficcone001a.mdl"
 	"angles" "0 0 0"
@@ -7258,7 +7286,7 @@ entity
 }
 entity
 {
-	"id" "584"
+	"id" "586"
 	"classname" "prop_physics_multiplayer"
 	"model" "models/props_junk/trafficcone001a.mdl"
 	"angles" "0 0 0"
@@ -7277,7 +7305,7 @@ entity
 }
 entity
 {
-	"id" "585"
+	"id" "587"
 	"classname" "prop_physics_multiplayer"
 	"model" "models/props_junk/trafficcone001a.mdl"
 	"angles" "0 0 0"
@@ -7296,7 +7324,7 @@ entity
 }
 entity
 {
-	"id" "586"
+	"id" "588"
 	"classname" "prop_physics_multiplayer"
 	"model" "models/props_junk/trafficcone001a.mdl"
 	"angles" "0 0 0"
@@ -7315,7 +7343,7 @@ entity
 }
 entity
 {
-	"id" "587"
+	"id" "589"
 	"classname" "prop_physics_multiplayer"
 	"model" "models/props_junk/trafficcone001a.mdl"
 	"angles" "0 0 0"
@@ -7334,7 +7362,7 @@ entity
 }
 entity
 {
-	"id" "588"
+	"id" "590"
 	"classname" "prop_physics_multiplayer"
 	"model" "models/props_junk/trafficcone001a.mdl"
 	"angles" "0 0 0"
@@ -7353,7 +7381,7 @@ entity
 }
 entity
 {
-	"id" "589"
+	"id" "591"
 	"classname" "prop_physics_multiplayer"
 	"model" "models/props_junk/trafficcone001a.mdl"
 	"angles" "0 0 0"
@@ -7372,7 +7400,7 @@ entity
 }
 entity
 {
-	"id" "590"
+	"id" "592"
 	"classname" "prop_physics_multiplayer"
 	"model" "models/props_junk/trafficcone001a.mdl"
 	"angles" "0 0 0"
@@ -7381,46 +7409,6 @@ entity
 	"fademindist" "-1"
 	"fadescale" "1"
 	"origin" "1024 -2400 16"
-	editor
-	{
-		"color" "220 30 220"
-		"visgroupshown" "1"
-		"visgroupautoshown" "1"
-		"logicalpos" "[0 0]"
-	}
-}
-entity
-{
-	"id" "591"
-	"classname" "prop_static"
-	"model" "models/props_c17/concrete_barrier001a.mdl"
-	"angles" "0 45 0"
-	"solid" "6"
-	"skin" "0"
-	"fademindist" "-1"
-	"fadescale" "1"
-	"disableshadows" "0"
-	"origin" "-1888 -1888 0"
-	editor
-	{
-		"color" "220 30 220"
-		"visgroupshown" "1"
-		"visgroupautoshown" "1"
-		"logicalpos" "[0 0]"
-	}
-}
-entity
-{
-	"id" "592"
-	"classname" "prop_static"
-	"model" "models/props_c17/concrete_barrier001a.mdl"
-	"angles" "0 -45 0"
-	"solid" "6"
-	"skin" "0"
-	"fademindist" "-1"
-	"fadescale" "1"
-	"disableshadows" "0"
-	"origin" "-1888 1888 0"
 	editor
 	{
 		"color" "220 30 220"
@@ -7440,7 +7428,7 @@ entity
 	"fademindist" "-1"
 	"fadescale" "1"
 	"disableshadows" "0"
-	"origin" "1888 1888 0"
+	"origin" "-1888 -1888 0"
 	editor
 	{
 		"color" "220 30 220"
@@ -7454,13 +7442,13 @@ entity
 	"id" "594"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
-	"angles" "0 0 0"
+	"angles" "0 -45 0"
 	"solid" "6"
 	"skin" "0"
 	"fademindist" "-1"
 	"fadescale" "1"
 	"disableshadows" "0"
-	"origin" "-576 2016 0"
+	"origin" "-1888 1888 0"
 	editor
 	{
 		"color" "220 30 220"
@@ -7474,13 +7462,13 @@ entity
 	"id" "595"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
-	"angles" "0 0 0"
+	"angles" "0 45 0"
 	"solid" "6"
 	"skin" "0"
 	"fademindist" "-1"
 	"fadescale" "1"
 	"disableshadows" "0"
-	"origin" "-576 2784 0"
+	"origin" "1888 1888 0"
 	editor
 	{
 		"color" "220 30 220"
@@ -7500,7 +7488,7 @@ entity
 	"fademindist" "-1"
 	"fadescale" "1"
 	"disableshadows" "0"
-	"origin" "-320 2016 0"
+	"origin" "-576 2016 0"
 	editor
 	{
 		"color" "220 30 220"
@@ -7520,7 +7508,7 @@ entity
 	"fademindist" "-1"
 	"fadescale" "1"
 	"disableshadows" "0"
-	"origin" "-320 2784 0"
+	"origin" "-576 2784 0"
 	editor
 	{
 		"color" "220 30 220"
@@ -7540,7 +7528,7 @@ entity
 	"fademindist" "-1"
 	"fadescale" "1"
 	"disableshadows" "0"
-	"origin" "-64 2016 0"
+	"origin" "-320 2016 0"
 	editor
 	{
 		"color" "220 30 220"
@@ -7560,7 +7548,7 @@ entity
 	"fademindist" "-1"
 	"fadescale" "1"
 	"disableshadows" "0"
-	"origin" "-64 2784 0"
+	"origin" "-320 2784 0"
 	editor
 	{
 		"color" "220 30 220"
@@ -7572,6 +7560,46 @@ entity
 entity
 {
 	"id" "600"
+	"classname" "prop_static"
+	"model" "models/props_c17/concrete_barrier001a.mdl"
+	"angles" "0 0 0"
+	"solid" "6"
+	"skin" "0"
+	"fademindist" "-1"
+	"fadescale" "1"
+	"disableshadows" "0"
+	"origin" "-64 2016 0"
+	editor
+	{
+		"color" "220 30 220"
+		"visgroupshown" "1"
+		"visgroupautoshown" "1"
+		"logicalpos" "[0 0]"
+	}
+}
+entity
+{
+	"id" "601"
+	"classname" "prop_static"
+	"model" "models/props_c17/concrete_barrier001a.mdl"
+	"angles" "0 0 0"
+	"solid" "6"
+	"skin" "0"
+	"fademindist" "-1"
+	"fadescale" "1"
+	"disableshadows" "0"
+	"origin" "-64 2784 0"
+	editor
+	{
+		"color" "220 30 220"
+		"visgroupshown" "1"
+		"visgroupautoshown" "1"
+		"logicalpos" "[0 0]"
+	}
+}
+entity
+{
+	"id" "602"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 90 0"
@@ -7591,7 +7619,7 @@ entity
 }
 entity
 {
-	"id" "601"
+	"id" "603"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 90 0"
@@ -7611,7 +7639,7 @@ entity
 }
 entity
 {
-	"id" "602"
+	"id" "604"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 0 0"
@@ -7631,7 +7659,7 @@ entity
 }
 entity
 {
-	"id" "603"
+	"id" "605"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 90 0"
@@ -7651,7 +7679,7 @@ entity
 }
 entity
 {
-	"id" "604"
+	"id" "606"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 90 0"
@@ -7671,7 +7699,7 @@ entity
 }
 entity
 {
-	"id" "605"
+	"id" "607"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 0 0"
@@ -7691,7 +7719,7 @@ entity
 }
 entity
 {
-	"id" "606"
+	"id" "608"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 90 0"
@@ -7711,7 +7739,7 @@ entity
 }
 entity
 {
-	"id" "607"
+	"id" "609"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 90 0"
@@ -7731,7 +7759,7 @@ entity
 }
 entity
 {
-	"id" "608"
+	"id" "610"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 0 0"
@@ -7751,7 +7779,7 @@ entity
 }
 entity
 {
-	"id" "609"
+	"id" "611"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 90 0"
@@ -7771,7 +7799,7 @@ entity
 }
 entity
 {
-	"id" "610"
+	"id" "612"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 0 0"
@@ -7791,7 +7819,7 @@ entity
 }
 entity
 {
-	"id" "611"
+	"id" "613"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 90 0"
@@ -7811,7 +7839,7 @@ entity
 }
 entity
 {
-	"id" "612"
+	"id" "614"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 0 0"
@@ -7831,7 +7859,7 @@ entity
 }
 entity
 {
-	"id" "613"
+	"id" "615"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 90 0"
@@ -7851,7 +7879,7 @@ entity
 }
 entity
 {
-	"id" "614"
+	"id" "616"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 0 0"
@@ -7871,7 +7899,7 @@ entity
 }
 entity
 {
-	"id" "615"
+	"id" "617"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 90 0"
@@ -7891,7 +7919,7 @@ entity
 }
 entity
 {
-	"id" "616"
+	"id" "618"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 90 0"
@@ -7911,7 +7939,7 @@ entity
 }
 entity
 {
-	"id" "617"
+	"id" "619"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 0 0"
@@ -7931,7 +7959,7 @@ entity
 }
 entity
 {
-	"id" "618"
+	"id" "620"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 90 0"
@@ -7951,7 +7979,7 @@ entity
 }
 entity
 {
-	"id" "619"
+	"id" "621"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 0 0"
@@ -7971,7 +7999,7 @@ entity
 }
 entity
 {
-	"id" "620"
+	"id" "622"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 90 0"
@@ -7991,7 +8019,7 @@ entity
 }
 entity
 {
-	"id" "621"
+	"id" "623"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 0 0"
@@ -8011,7 +8039,7 @@ entity
 }
 entity
 {
-	"id" "622"
+	"id" "624"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 90 0"
@@ -8031,7 +8059,7 @@ entity
 }
 entity
 {
-	"id" "623"
+	"id" "625"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 90 0"
@@ -8051,7 +8079,7 @@ entity
 }
 entity
 {
-	"id" "624"
+	"id" "626"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 0 0"
@@ -8071,7 +8099,7 @@ entity
 }
 entity
 {
-	"id" "625"
+	"id" "627"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 90 0"
@@ -8091,7 +8119,7 @@ entity
 }
 entity
 {
-	"id" "626"
+	"id" "628"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 0 0"
@@ -8111,7 +8139,7 @@ entity
 }
 entity
 {
-	"id" "627"
+	"id" "629"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 0 0"
@@ -8131,7 +8159,7 @@ entity
 }
 entity
 {
-	"id" "628"
+	"id" "630"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 90 0"
@@ -8151,7 +8179,7 @@ entity
 }
 entity
 {
-	"id" "629"
+	"id" "631"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 0 0"
@@ -8171,7 +8199,7 @@ entity
 }
 entity
 {
-	"id" "630"
+	"id" "632"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 0 0"
@@ -8191,7 +8219,7 @@ entity
 }
 entity
 {
-	"id" "631"
+	"id" "633"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 90 0"
@@ -8211,7 +8239,7 @@ entity
 }
 entity
 {
-	"id" "632"
+	"id" "634"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 0 0"
@@ -8231,7 +8259,7 @@ entity
 }
 entity
 {
-	"id" "633"
+	"id" "635"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 0 0"
@@ -8251,7 +8279,7 @@ entity
 }
 entity
 {
-	"id" "634"
+	"id" "636"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 90 0"
@@ -8271,7 +8299,7 @@ entity
 }
 entity
 {
-	"id" "635"
+	"id" "637"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 0 0"
@@ -8291,7 +8319,7 @@ entity
 }
 entity
 {
-	"id" "636"
+	"id" "638"
 	"classname" "prop_static"
 	"model" "models/props_c17/lamppost03a_off.mdl"
 	"angles" "0 45 0"
@@ -8311,7 +8339,7 @@ entity
 }
 entity
 {
-	"id" "637"
+	"id" "639"
 	"classname" "prop_static"
 	"model" "models/props_c17/lamppost03a_off.mdl"
 	"angles" "0 135 0"
@@ -8331,7 +8359,7 @@ entity
 }
 entity
 {
-	"id" "638"
+	"id" "640"
 	"classname" "prop_static"
 	"model" "models/props_c17/lamppost03a_off.mdl"
 	"angles" "0 -135 0"
@@ -8351,7 +8379,7 @@ entity
 }
 entity
 {
-	"id" "639"
+	"id" "641"
 	"classname" "prop_static"
 	"model" "models/props_c17/lamppost03a_off.mdl"
 	"angles" "0 -45 0"
@@ -8371,7 +8399,7 @@ entity
 }
 entity
 {
-	"id" "640"
+	"id" "642"
 	"classname" "prop_static"
 	"model" "models/props_c17/lamppost03a_off.mdl"
 	"angles" "0 -90 0"
@@ -8391,7 +8419,7 @@ entity
 }
 entity
 {
-	"id" "641"
+	"id" "643"
 	"classname" "prop_static"
 	"model" "models/props_c17/lamppost03a_off.mdl"
 	"angles" "0 0 0"
@@ -8411,7 +8439,7 @@ entity
 }
 entity
 {
-	"id" "642"
+	"id" "644"
 	"classname" "prop_static"
 	"model" "models/props_c17/lamppost03a_off.mdl"
 	"angles" "0 90 0"
@@ -8431,7 +8459,7 @@ entity
 }
 entity
 {
-	"id" "643"
+	"id" "645"
 	"classname" "prop_static"
 	"model" "models/props_c17/lamppost03a_off.mdl"
 	"angles" "0 180 0"
@@ -8451,7 +8479,7 @@ entity
 }
 entity
 {
-	"id" "644"
+	"id" "646"
 	"classname" "light_environment"
 	"angles" "0 225 0"
 	"pitch" "-50"
@@ -8473,7 +8501,7 @@ entity
 }
 entity
 {
-	"id" "645"
+	"id" "647"
 	"classname" "env_cubemap"
 	"cubemapsize" "0"
 	"origin" "-2048 -2400 64"
@@ -8487,7 +8515,7 @@ entity
 }
 entity
 {
-	"id" "646"
+	"id" "648"
 	"classname" "env_cubemap"
 	"cubemapsize" "0"
 	"origin" "0 2400 64"
