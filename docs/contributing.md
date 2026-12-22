@@ -14,8 +14,10 @@ If a change adds or removes source files in a `.vpc`, delete `src/_vpc_/sdk_ever
 commit build output. On Windows use `src/createallprojects.bat` and Visual Studio.
 
 Run the mod with `cd game && ./mod_hl2mp_linux64 -condebug -windowed -novid +sv_cheats 1 +map kart_arena`, or a dedicated
-server with `game/run_server.sh` (see the README for playtest commands). Keep `-condebug`: it writes the console to
-`game/mod_hl2mp/console.log`, which is half of any crash report.
+server with `game/run_server.sh` (install it once with `tools/setup_dedicated_server.sh`; see the README's
+[dedicated server](../README.md#dedicated-server) section, also for a bot race without the game). Keep `-condebug`: it writes the console to
+`game/mod_hl2mp/console.log` (the dedicated server: `~/.local/share/hl2kart/run/<port>/mod_hl2mp/console.log`), which is
+half of any crash report.
 
 ## When the game crashes
 
@@ -69,6 +71,7 @@ Steam puts your environment variables in it.
 | Path | Does |
 | --- | --- |
 | `tools/assets/fetch.py` | Downloads the third-party asset packs ([`asset-pipeline.md`](asset-pipeline.md#third-party-packs)) |
+| `tools/setup_dedicated_server.sh` | Installs `steamcmd` and the dedicated server for `game/run_server.sh` |
 | `tools/img2vtf.py` | PNG to VTF |
 | `tools/blender/` | Blender + Blender Source Tools for model export |
 | `tools/wine/` | Wine setup for the Windows-only Source compilers (`studiomdl`, `vbsp`, `vvis`, `vrad`) |

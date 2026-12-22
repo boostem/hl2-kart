@@ -107,24 +107,21 @@ which is why the host starts with `+sv_lan 1` (it has to be set before the map l
 ## 3. Dedicated server
 
 The dedicated server comes from the Source SDK Base 2013 Dedicated Server (Steam app 244310), not from the
-Multiplayer install (its `srcds_linux64` lacks the server libraries). The download needs no Steam account:
+Multiplayer install (its `srcds_linux64` lacks the server libraries). Install it, with no Steam account:
 
 ```sh
-steamcmd +login anonymous +app_update 244310 validate +quit
+tools/setup_dedicated_server.sh
 ```
 
-Then start it with the repository script, which finds the install and points `-game` at `game/mod_hl2mp`:
+Then start it with the repository script:
 
 ```sh
 game/run_server.sh +sv_cheats 1                       # kart_arena, port 27015
 KART_PORT=27016 game/run_server.sh +sv_lan 1 +sv_cheats 1
 ```
 
-That is the same as running it by hand from the install directory:
-
-```sh
-./srcds_linux64 -game /path/to/repo/game/mod_hl2mp -console -port 27015 +maxplayers 12 +map kart_arena
-```
+Don't run `srcds_linux64 -game game/mod_hl2mp` by hand: the script runs it from a generated copy of the mod
+(see the README's [dedicated server](../README.md#dedicated-server) section, also for where the logs are).
 
 Join with `connect 127.0.0.1:27015` from a client on the same machine, or `connect <host>:<port>` from another one.
 
