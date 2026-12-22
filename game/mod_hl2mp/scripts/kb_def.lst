@@ -14,7 +14,7 @@
 "e"				"+use"
 "v"				"+moveup"
 "'"				"+moveup"
-"c"				"impulse 50"
+"c"				"+kart_lookback"
 "/"				"+movedown"
 "PGUP"			"+lookup"
 "PGDN"			"+lookdown"

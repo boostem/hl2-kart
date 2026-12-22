@@ -1636,7 +1636,9 @@ static ConCommand endgrenade2( "-grenade2", IN_Grenade2Up );
 static ConCommand startgrenade2( "+grenade2", IN_Grenade2Down );
 static ConCommand startattack3("+attack3", IN_Attack3Down);
 static ConCommand endattack3("-attack3", IN_Attack3Up);
-static ConCommand startlookback("+lookback", IN_LookBackDown);
+static ConCommand startkartlookback("+kart_lookback", IN_LookBackDown);
+static ConCommand endkartlookback("-kart_lookback", IN_LookBackUp);
+static ConCommand startlookback("+lookback", IN_LookBackDown);	// older name, kept for existing binds
 static ConCommand endlookback("-lookback", IN_LookBackUp);
 
 #ifdef TF_CLIENT_DLL
