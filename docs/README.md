@@ -12,3 +12,4 @@ Start with the [README](../README.md): install, play, build.
 - [`contributing.md`](contributing.md): contributor guide (build, tools, asset policy, credits audit)
 - [`release.md`](release.md): building the release zip and installing it in `sourcemods/`
 - [`multiplayer-testing.md`](multiplayer-testing.md): testing with fake lag, two clients on one machine and a dedicated server
+- [`asset-sources.md`](asset-sources.md): survey of places to get better models, textures, sounds and music, with licences
