@@ -12,6 +12,7 @@
 "e"				"+use"
 "c"				"+kart_lookback"
 "r"				"kart_respawn"
+"m"				"kart_select"
 "MOUSE1"		"+attack"
 "ENTER"			"+attack"
 "MOUSE2"		"+attack2"

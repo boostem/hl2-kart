@@ -24,8 +24,9 @@
 // change it and respawn to switch between kart and stock deathmatch.
 extern ConVar kart_enabled;
 
-// The kart model's path (KART_DEFAULT_MODEL by default). Replicated; players
-// take it at spawn, like kart_enabled.
+// The kart model's path (KART_DEFAULT_MODEL by default) for players who haven't
+// picked a kart with cl_kart_model. Replicated; players take it at spawn, like
+// kart_enabled.
 extern ConVar kart_model;
 
 // Karts needed before a race starts (kart_race_flow.cpp). Replicated for the
@@ -204,6 +205,22 @@ enum KartHitType
 // Its nose points along the model's -Y, so it renders turned by this much.
 #define KART_PLACEHOLDER_MODEL	"models/buggy.mdl"
 #define KART_PLACEHOLDER_YAW	90.0f
+
+// The karts a player can pick: cl_kart_model (client userinfo) holds a name from
+// this list. The server precaches them all and bots pick from them too. A new
+// kart needs nothing else than a line in kart_shareddefs.cpp.
+struct KartBody_t
+{
+	const char	*pszName;			// for cl_kart_model
+	const char	*pszDisplayName;	// in the selection panel
+	const char	*pszModel;
+};
+#define KART_BODY_COUNT		2
+extern const KartBody_t g_KartBodies[KART_BODY_COUNT];
+
+// Index into g_KartBodies, or -1.
+int KartBody_FindByName( const char *pszName );
+int KartBody_FindByModel( const char *pszModel );
 
 // Range of m_flKartSpeed as sent to other players (12 bits over this range
 // gives 0.5 u/s steps). The local player gets the unscaled float.

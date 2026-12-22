@@ -299,11 +299,7 @@ CHL2MP_Player *KartBot_Add( const char *pszName )
 		return NULL;
 
 	pBot->AddFlag( FL_CLIENT | FL_FAKECLIENT );
-	if ( pBot->IsInKart() )
-	{
-		// It spawned before it was a bot; bots take their color from their index.
-		pBot->ApplyKartColor();
-	}
+	pBot->KartBotPickLook();	// it spawned before it was a bot, in the default kart
 
 	Msg( "[kart] Kart bot %s joined.\n", pBot->GetPlayerName() );
 	return pBot;
@@ -326,10 +322,7 @@ static void KartBot_AdoptFakeClients( void )
 			continue;
 
 		pPlayer->AddFlag( FL_CLIENT | FL_FAKECLIENT );
-		if ( pPlayer->IsInKart() )
-		{
-			pPlayer->ApplyKartColor();
-		}
+		pPlayer->KartBotPickLook();
 	}
 }
 

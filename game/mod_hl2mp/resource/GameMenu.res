@@ -46,6 +46,11 @@
 		"label" ""
 		"command" ""
 	}
+	"9"
+	{
+		"label" "KART AND COLOR"
+		"command" "engine kart_select"
+	}
 	"10"
 	{
 		"label" "#GameUI_GameMenu_Options"

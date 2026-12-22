@@ -10,6 +10,7 @@
 "+attack2"				"#HL2Kart_UseItemBack"
 "kart_respawn"			"#HL2Kart_Respawn"
 "+kart_lookback"		"#HL2Kart_LookBack"
+"kart_select"			"#HL2Kart_Select"
 "blank"			"=========================="
 "blank"			"#Valve_Communication_Title"
 "blank"			"=========================="

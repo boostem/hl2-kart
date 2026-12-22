@@ -21,6 +21,12 @@ enum
 	PLAYER_SOUNDS_MAX,
 };
 
+// The player models, on foot and as the driver of a kart (cl_playermodel).
+#define HL2MP_CITIZEN_MODEL_COUNT	15
+#define HL2MP_COMBINE_MODEL_COUNT	4
+extern const char *g_ppszRandomCitizenModels[HL2MP_CITIZEN_MODEL_COUNT];
+extern const char *g_ppszRandomCombineModels[HL2MP_COMBINE_MODEL_COUNT];
+
 enum HL2MPPlayerState
 {
 	// Happily running around in the game.

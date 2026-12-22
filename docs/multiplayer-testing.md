@@ -79,19 +79,20 @@ Bots have no latency and aren't lag compensated, but they are fine targets for a
 
 ## 2. Two clients on the same machine
 
-Source SDK 2013 refuses to start a second copy of the game unless every copy is started with `-multirun`. Each
-copy needs its own client port; the second one also gets a different window position so you can see both.
+Source SDK 2013 refuses to start a second copy of the same mod ("Only one instance of the game can be running"): it
+holds a lock file in `$TMPDIR` (or `/tmp`), and on Linux `-multirun` doesn't change that. So the second copy gets its
+own `TMPDIR`. It also needs its own client port.
 
 Host a listen server in the first one:
 
 ```sh
-cd game && ./mod_hl2mp_linux64 -condebug -multirun -windowed -w 960 -h 540 -novid +sv_lan 1 +sv_cheats 1 +maxplayers 4 +map kart_arena
+cd game && ./mod_hl2mp_linux64 -condebug -windowed -w 960 -h 540 -novid +sv_lan 1 +sv_cheats 1 +maxplayers 4 +map kart_arena
 ```
 
 Join it from the second one:
 
 ```sh
-cd game && ./mod_hl2mp_linux64 -condebug -multirun -windowed -w 960 -h 540 -novid +clientport 27006 +connect 127.0.0.1:27015
+cd game && TMPDIR=$(mktemp -d) ./mod_hl2mp_linux64 -condebug -windowed -w 960 -h 540 -novid +clientport 27006 +connect 127.0.0.1:27015
 ```
 
 Both write to the same `console.log`, so their lines are mixed.

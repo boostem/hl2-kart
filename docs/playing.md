@@ -41,6 +41,16 @@ It sets `kart_laps`, `kart_bot_quota`, `kart_bot_difficulty` and `kart_min_playe
 for all of them). They stay set until you quit the game: if you lower `kart_bot_quota` by hand, or use **Create Server**
 afterwards, set `kart_min_players` too, or the race keeps waiting for karts that don't come.
 
+## Kart, color and driver
+
+Pick them in **KART AND COLOR** in the main menu or the pause menu, or press `M` in the game (`M` again closes it).
+If you played an older version, `M` isn't bound yet: bind *Kart and color* in *Options > Keyboard*, or press *Use
+defaults* there.
+
+The choice is saved, and everyone in the game sees it. Color and driver change right away, a new kart comes with the
+next race or respawn. Until you pick a kart you get the server's default (`kart_model`). Bots get a random kart, and
+a color nobody else has while there are free ones.
+
 ## Gamepad
 
 Open the console and type `exec kart_gamepad` once. The settings are saved, and the keyboard keeps working.
@@ -79,7 +89,9 @@ Open the console and type the name alone to see its value, or the name and a val
 | `kart_bot_difficulty` | 1 | Bot skill: 0 easy, 1 normal, 2 hard (server) |
 | `kart_items_enabled` | 1 | Item boxes on or off (server) |
 | `kart_enabled` | 1 | `0; kill` respawns you as a normal HL2DM player (weapon keys: Options, Keyboard, *On foot*; server) |
-| `kart_model` | | Kart model; takes effect on respawn (server) |
+| `cl_kart_model` | | Your kart: `racer` or `scrap`, from the next race or respawn. Empty or unknown: the server's default |
+| `cl_kart_color` | 0 | Your kart's color: 0 red, 1 blue, 2 green, 3 yellow, 4 orange, 5 purple, 6 cyan, 7 pink |
+| `kart_model` | `models/kart/kart_racer.mdl` | Model for players who picked no kart; takes effect on respawn (server) |
 | `kart_hud` | 1 | Show the kart HUD |
 | `cl_kart_minimap` | 1 | Show the minimap on the kart HUD |
 | `kart_cam_dist`, `kart_cam_height`, `kart_cam_fov` | | Chase camera |
@@ -103,7 +115,8 @@ Open the console and type the name alone to see its value, or the name and a val
 Slipstream: stay close behind another kart at speed for a second and a half and your top speed goes up a little, until a
 second after you pull out. Wind streaks show it is active. `kart_draft_bonus 0` turns it off (server).
 
-Commands: `kart_respawn` (back on the track), `kart_bot_add`, `kart_bot_kick` (host only), `kart_results`. Tuning values
+Commands: `kart_respawn` (back on the track), `kart_select` (pick your kart, color and driver), `kart_bot_add`,
+`kart_bot_kick` (host only), `kart_results`. Tuning values
 (speed, acceleration, steering, drift) are in `cfg/kart_tuning.cfg`, with a comment on each; reload with `exec kart_tuning`.
 
 ### Steering feel
