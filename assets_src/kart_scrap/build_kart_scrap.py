@@ -1,13 +1,14 @@
 """Build the scrap kart: an original low-poly kart welded together from car parts, rebar and sheet metal.
 
     blender -b -P assets_src/kart_scrap/build_kart_scrap.py
-    tools/venv/bin/python tools/img2vtf.py assets_src/kart_scrap/kart_scrap.png models/kart/kart_scrap
+    tools/venv/bin/python tools/phong_materials.py
     tools/wine/studiomdl.sh assets_src/kart_scrap/kart_scrap.qc
 
 The first step builds the scene from code, bakes the 512x512 base texture (procedural paint, rust, rubber and
 ambient occlusion, baked in Cycles) to kart_scrap.png, exports kart_scrap.smd and kart_scrap_phys.smd with
-Blender Source Tools and writes kart_scrap.qc. img2vtf.py overwrites the VMT, so put back the committed one
-(git checkout game/mod_hl2mp/materials/models/kart/kart_scrap.vmt) if it had changes.
+Blender Source Tools and writes kart_scrap.qc. It also bakes
+kart_scrap_normal.png and kart_scrap_exponent.png (tools/blender/bake_maps.py); phong_materials.py converts the three
+and writes the VMT.
 
 1 unit = 1 inch. About 110 long, 70 wide and 50 tall, facing +X with the origin on the floor, centred.
 """
@@ -21,10 +22,18 @@ from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "tools", "blender"))
+from bake_maps import bake_maps  # noqa: E402
 from export_smd import export_smd  # noqa: E402
 
 NAME = "kart_scrap"
 TEX_SIZE = 512
+
+# Duller than the racer's (tools/blender/bake_maps.py): old primer, weathered rims.
+SURFACES = {"paint": (0.3, 22, 0.7), "rim": (0.45, 30, 0.6), "steel": (0.4, 25, 0.5), "seat": (0.08, 8, 0.25)}
+
+# Panel lines in the normal map (tools/blender/bake_maps.py): the body panels' seams, and tread grooves.
+GROOVES = {"paint": [("x", -18), ("x", 20), ("y", 0)],
+           "rubber": [("y", s * y) for s in (1, -1) for y in (24.5, 29.5)]}
 
 # Wheels: (x, half track, radius, width). Car-part wheels: steel rims on worn road tyres, the rear ones bigger.
 FRONT = (37.0, 30.5, 11.5, 9.0)
@@ -383,13 +392,11 @@ def bake(ob, image, path):
 
 
 def finish_ref(ob):
-    """Swap the bake materials for the one SMD material and smooth by angle."""
+    """Swap the bake materials for the one SMD material."""
     ob.data.materials.clear()
     ob.data.materials.append(bpy.data.materials.new(NAME))  # the SMD material name, looked up under $cdmaterials
     for poly in ob.data.polygons:
         poly.material_index = 0
-    ob.data.shade_smooth()
-    ob.data.set_sharp_from_angle(angle=math.radians(40))
 
 
 def build_phys(collection):
@@ -447,6 +454,10 @@ def main():
     tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
     unwrap(ob)
     bake(ob, image, os.path.join(HERE, NAME + ".png"))
+    ob.data.shade_smooth()   # as exported: the normal map is relative to these vertex normals
+    ob.data.set_sharp_from_angle(angle=math.radians(40))
+    bake_maps(ob, [m.name.removeprefix("bake_") for m in ob.data.materials], os.path.join(HERE, NAME), TEX_SIZE,
+              GROOVES, surfaces=SURFACES, rust=image)
     finish_ref(ob)
     build_phys(phys)
 

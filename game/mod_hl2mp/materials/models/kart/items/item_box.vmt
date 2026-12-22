@@ -1,5 +1,20 @@
 "VertexLitGeneric"
 {
 	"$basetexture" "models/kart/items/item_box"
+	"$bumpmap" "models/kart/items/item_box_normal"
 	"$surfaceprop" "metal_box"
+
+	"$phong" "1"
+	"$phongexponenttexture" "models/kart/items/item_box_exponent"
+	"$phongboost" "3"
+	"$phongfresnelranges" "[.3 .6 1]"
+
+	"$envmap" "env_cubemap"
+	"$envmaptint" "[0.25 0.25 0.25]"
+	"$normalmapalphaenvmapmask" "1"
+
+	"$rimlight" "1"
+	"$rimlightexponent" "4"
+	"$rimlightboost" "1.5"
+	"$rimmask" "1"
 }

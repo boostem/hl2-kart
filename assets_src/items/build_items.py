@@ -22,6 +22,7 @@ from mathutils import Matrix, Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "props"))
 import kit  # noqa: E402
+from bake_maps import bake_maps  # noqa: E402  (kit puts tools/blender on the path)
 from kit import box, lathe, phys_box, phys_hull, prism, tiled, tube  # noqa: E402
 
 kit.FINISHES.update({
@@ -274,6 +275,15 @@ def buffer():
 
 BAKE_SCALE = 4.0
 
+# Items with phong materials, which need a normal map and an exponent texture besides the colour: name -> panel
+# lines (tools/blender/bake_maps.py).
+MAPS = {
+    "item_box": {"crate": [("z", 7.0), ("z", 13.0)]},   # the crate's plank seams
+    "hubcap": {},
+    "nitro_can": {},
+    "seeker": {"combine": [("x", -3.0), ("x", 2.6)]},   # plating joints
+}
+
 def write_qc(name, out_dir, surfaceprop, mass, extra=()):
     rel = "assets_src/items/%s/%s.qc" % (name, name)
     lines = [
@@ -319,6 +329,11 @@ def build(name, geometry, surfaceprop, mass, extra=()):
         ob.scale = (BAKE_SCALE,) * 3   # the finishes are sized for props: bake them finer on these small items
         bpy.context.view_layer.update()
         kit.bake(ob, image, os.path.join(out_dir, name + ".png"))
+        if name in MAPS:
+            kit.smooth(ob)
+            finishes = [m.name[5:] if m.name.startswith("bake_") else None for m in ob.data.materials]
+            bake_maps(ob, finishes, os.path.join(out_dir, name), kit.TEX_SIZE, MAPS[name], scale=BAKE_SCALE,
+                      radius=0.35)
         ob.scale = (1, 1, 1)
         bpy.context.view_layer.update()
     kit.finish_ref(name, ob)

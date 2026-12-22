@@ -56,7 +56,19 @@ blender -b m.blend -P tools/blender/render_model.py -- --out /tmp/<m>-renders
 
 `--texture assets_src/<m>/<m>.png` shows the base texture on the model instead of flat material colours.
 
+`--shaded` renders front, side and 3q lit instead, as a rough preview of the phong materials (`--tint R,G,B` for the
+kart colour, `--envmap N` for the `$envmaptint`): use it for material changes, which the flat render doesn't show.
+
 Attach the PNGs to the ticket; don't commit them.
+
+## Phong materials
+
+The karts, item box, hubcap, nitro can and seeker are `VertexLitGeneric` with `$bumpmap`, `$phong`, `$rimlight` and a
+masked `$envmap env_cubemap`. Their build scripts bake `<name>_normal.png` (rounded edges, panel lines; alpha is the
+specular and reflection mask) and `<name>_exponent.png` (red: phong exponent, alpha: rim mask) with
+`tools/blender/bake_maps.py`; the per-part values and panel lines are tables there and in the build scripts.
+`tools/phong_materials.py` writes the VMTs: don't edit those by hand. The kart colour is the entity's render colour,
+which tints the diffuse only. Reflections need a map with built cubemaps (`buildcubemaps`).
 
 ## Models
 
@@ -108,7 +120,6 @@ Attach the PNGs to the ticket; don't commit them.
 
   ```sh
   blender -b -P assets_src/kart_scrap/build_kart_scrap.py
-  tools/venv/bin/python tools/img2vtf.py assets_src/kart_scrap/kart_scrap.png models/kart/kart_scrap
-  git checkout game/mod_hl2mp/materials/models/kart/kart_scrap.vmt   # if the committed VMT has edits
+  tools/venv/bin/python tools/phong_materials.py   # both karts' VTFs and VMTs
   tools/wine/studiomdl.sh assets_src/kart_scrap/kart_scrap.qc
   ```

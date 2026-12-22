@@ -5,7 +5,7 @@
 
 Draws the textures that aren't baked into assets_src/items/materials/ (the item box symbol, the nitro gauge, the oil
 slick and its normal map, the seeker's eye and thruster glow, the buffer shimmer), converts them and every baked
-<item>/<item>.png to VTF with tools/img2vtf.py, and writes the VMTs. All original, drawn from a few sines and shapes
+<item>/<item>.png (with its normal and exponent maps, tools/phong_materials.py) to VTF with tools/img2vtf.py, and writes the VMTs. All original, drawn from a few sines and shapes
 (no randomness, so they redraw the same). Run it after build_items.py.
 """
 import colorsys
@@ -19,6 +19,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
 sys.path.insert(0, str(REPO / "tools"))
 from img2vtf import FLAG_NORMAL, write_vtf  # noqa: E402
+from phong_materials import phong_vmt  # noqa: E402
 
 MATERIALS = REPO / "game/mod_hl2mp/materials"
 PATH = "models/kart/items/"
@@ -197,8 +198,13 @@ def main():
     for name, img in drawn.items():
         img.save(src / (name + ".png"))
         write_vtf(str(src / (name + ".png")), PATH + name, FLAG_NORMAL if name.endswith("_normal") else 0)
-    for name in ("item_box", "hubcap", "nitro_can", "seeker"):
-        write_vtf(str(HERE / name / (name + ".png")), PATH + name)
+    # The baked items: phong, rim light and masked reflections from their normal and exponent maps.
+    # name: (surfaceprop, envmap tint, phong boost, rim light boost)
+    for name, (surfaceprop, envmap, boost, rim) in {"item_box": ("metal_box", 0.25, 3, 1.5),
+                                                    "hubcap": ("metal", 0.6, 4, 1),
+                                                    "nitro_can": ("metal", 0.3, 4, 1),
+                                                    "seeker": ("metal", 0.3, 4, 1.5)}.items():
+        phong_vmt(PATH, HERE / name, name, surfaceprop, envmap, boost, rim)
 
     def lit(name, surfaceprop, extra=()):
         vmt(name, ['"VertexLitGeneric"', "{", '\t"$basetexture" "%s%s"' % (PATH, name),
@@ -208,20 +214,16 @@ def main():
         vmt(name, ['"UnlitGeneric"', "{", '\t"$basetexture" "%s%s"' % (PATH, name), '\t"$model" "1"']
             + block(extra) + ["}"])
 
-    lit("item_box", "metal_box")
     # The symbol glows (the alpha masks it) and pulses.
     lit("item_box_symbol", "metal_box", ['"$selfillum" "1"', '"$selfillumtint" "[1 1 1]"', "", '"Proxies"', "{",
                                          '\t"Sine"', "\t{", '\t\t"sinemin" "0.6"', '\t\t"sinemax" "1.4"',
                                          '\t\t"sineperiod" "1.2"', '\t\t"resultVar" "$selfillumtint"', "\t}", "}"])
-    lit("hubcap", "metal", ['"$envmap" "env_cubemap"', '"$envmaptint" "[.6 .6 .6]"'])
-    lit("nitro_can", "metal", ['"$envmap" "env_cubemap"', '"$envmaptint" "[.12 .12 .12]"'])
     lit("nitro_gauge", "glass", ['"$envmap" "env_cubemap"', '"$envmaptint" "[.2 .2 .2]"'])
     vmt("oil_puddle", ['"VertexLitGeneric"', "{", '\t"$basetexture" "%soil_puddle"' % PATH,
                       '\t"$bumpmap" "%soil_puddle_normal"' % PATH, '\t"$surfaceprop" "default"', '\t"$translucent" "1"',
                       '\t"$phong" "1"', '\t"$phongexponent" "40"', '\t"$phongboost" "4"',
                       '\t"$phongfresnelranges" "[.5 .8 1]"', '\t"$envmap" "env_cubemap"',
                       '\t"$envmaptint" "[.18 .18 .18]"', "}"])
-    lit("seeker", "metal", ['"$envmap" "env_cubemap"', '"$envmaptint" "[.1 .1 .1]"'])
     unlit("seeker_eye")
     unlit("seeker_glow", ['"$additive" "1"'])
     # Additive and seen from both sides; the hexagons scroll round the ring.
