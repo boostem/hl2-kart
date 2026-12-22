@@ -45,6 +45,44 @@ tools/wine/studiomdl.sh assets_src/<m>/<m>.qc      # compiles into game/mod_hl2m
 `assets_src/test/bst_cube/build_bst_cube.py` for a minimal example), and also runs on a `.blend`:
 `blender -b m.blend -P tools/blender/export_smd.py -- --out assets_src/<m>/`.
 
+## Importing third-party models
+
+`tools/blender/import_model.py` turns a glTF/GLB, OBJ or FBX file into a prop laid out like the dressing kit's:
+`<name>.smd`, `<name>_phys.smd`, `<name>.qc` and `<name>.png` in `assets_src/props/<name>/`, plus the VTF and VMT under
+`game/mod_hl2mp/materials/models/kart/props/`. It needs Blender Source Tools (above) and `tools/venv`
+(`tools/setup_venv.sh`).
+
+```sh
+blender -b -P tools/blender/import_model.py -- --help
+blender -b -P tools/blender/import_model.py -- ~/packs/cone.glb traffic_cone --size 28 --surfaceprop rubber
+tools/wine/studiomdl.sh assets_src/props/traffic_cone/traffic_cone.qc   # -> models/kart/props/traffic_cone.mdl
+blender -b -P tools/blender/render_model.py -- --smd assets_src/props/traffic_cone/traffic_cone.smd \
+  --texture assets_src/props/traffic_cone/traffic_cone.png --out /tmp/traffic_cone-renders
+```
+
+- **Licence first.** Only import what we may redistribute (CC0 preferred) and add a `CREDITS.md` row with the source
+  URL. Keep the downloaded pack outside the repository; commit only the outputs above and the compiled model.
+- **Size:** `--size 28 --axis z` makes the model 28 units along Z (the default axis). For a whole pack that should keep
+  its proportions use `--scale` instead: 39.37 for a model in metres.
+- **Facing and origin:** a glTF's front (+Z) ends up facing +X. If the `front` render shows another side, change
+  `--yaw` (default 90). The origin is the bottom centre; `--origin center` or `keep` for others.
+- **Triangles:** `--triangles 2000` decimates to that budget. Hard edges are set again from `--smooth-angle`
+  (default 35), as the source's own normals are dropped.
+- **Collision:** one convex hull by default. For something karts drive under or into, `--phys-boxes N` fits up to N
+  axis-aligned boxes: one per loose part if there are at most N, otherwise by cutting up the bounds. Render
+  `<name>_phys.smd` to check it. studiomdl's log should say `Model has N convex sub-parts`.
+- **Texture:** always one per model. A model that uses one image keeps it and its UVs, flat colours become a palette
+  of swatches, and anything else is baked to a new 512px atlas. Force one with `--texture keep|palette|bake`. Only
+  the base colour is used: normal, roughness and emission maps are ignored, as are vertex colours that the material
+  doesn't use, and baking loses transparency.
+- The script overwrites its own earlier output, but not a prop whose QC something else wrote. Edits to the QC or VMT
+  are lost on a new import.
+- A GLB with meshopt compression fails to import when Blender was built without that decoder (`Meshopt decoder
+  library not found`); use the pack's uncompressed glTF, FBX or OBJ.
+
+`tools/blender/test_import_model.sh` is the self-test (nothing is written to the repository). Its models are in
+`assets_src/test/import_model/`, built by `make_test_models.py`.
+
 ## Renders for model PRs
 
 Every model PR attaches four renders: `front`, `side`, `3q` and `scale` (the model beside a 72-unit "citizen" box,

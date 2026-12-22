@@ -547,3 +547,6 @@ tools/debug/symbols/
 hl2kart-assets/
 assets_src/third_party/*
 !assets_src/third_party/manifest.json
+
+# The importer test model is a Wavefront OBJ, not a compiler object file
+!assets_src/test/import_model/*.obj

@@ -3,6 +3,7 @@
 Sources for assets before compilation.
 
 - `assets_src/test/test_cube/`: hand-written test model for the wine toolchain (see `docs/asset-pipeline.md`).
+- `assets_src/test/import_model/`: test models for `tools/blender/import_model.py` (see `docs/modeling-guide.md`).
 - `assets_src/kart_scrap/`: the scrap kart, the default kart model (see `docs/modeling-guide.md`). `kart_scrap.png` is
   its baked base texture.
 - `assets_src/props/`: the track dressing kit, all props built by `build_props.py` (see `docs/dressing-kit.md`).
