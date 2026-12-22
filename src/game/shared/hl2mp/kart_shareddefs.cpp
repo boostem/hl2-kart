@@ -13,7 +13,7 @@
 #include "tier0/memdbgon.h"
 
 ConVar kart_enabled( "kart_enabled", "1", FCVAR_REPLICATED | FCVAR_NOTIFY, "Players spawn as karts instead of HL2DM characters. Takes effect on respawn." );
-ConVar kart_model( "kart_model", KART_DEFAULT_MODEL, FCVAR_REPLICATED | FCVAR_NOTIFY, "Kart model, e.g. " KART_SCRAP_MODEL " or " KART_PLACEHOLDER_MODEL ". Takes effect on respawn. A model not precached at map start (set it before the map loads) falls back to " KART_DEFAULT_MODEL "." );
+ConVar kart_model( "kart_model", KART_DEFAULT_MODEL, FCVAR_REPLICATED | FCVAR_NOTIFY, "Kart model of players who picked no kart (cl_kart_model), e.g. " KART_SCRAP_MODEL " or " KART_PLACEHOLDER_MODEL ". Takes effect on respawn. A model not precached at map start (set it before the map loads) falls back to " KART_DEFAULT_MODEL "." );
 
 // Race flow. Replicated so the HUD can show "WAITING FOR PLAYERS (n/m)".
 ConVar kart_min_players( "kart_min_players", "1", FCVAR_REPLICATED | FCVAR_NOTIFY, "Karts needed before a race starts (unless every kart says mp_ready_signal in chat).", true, 1, true, MAX_PLAYERS );
@@ -166,6 +166,32 @@ bool KartIsOffroadSurface( int nSurfaceProp )
 			return true;
 	}
 	return false;
+}
+
+const KartBody_t g_KartBodies[KART_BODY_COUNT] =
+{
+	{ "racer",	"Racer",	KART_DEFAULT_MODEL },
+	{ "scrap",	"Scrap",	KART_SCRAP_MODEL },
+};
+
+int KartBody_FindByName( const char *pszName )
+{
+	for ( int i = 0; pszName && i < KART_BODY_COUNT; i++ )
+	{
+		if ( !Q_stricmp( pszName, g_KartBodies[i].pszName ) )
+			return i;
+	}
+	return -1;
+}
+
+int KartBody_FindByModel( const char *pszModel )
+{
+	for ( int i = 0; pszModel && i < KART_BODY_COUNT; i++ )
+	{
+		if ( !Q_stricmp( pszModel, g_KartBodies[i].pszModel ) )
+			return i;
+	}
+	return -1;
 }
 
 const color32 g_KartColors[KART_COLOR_COUNT] =

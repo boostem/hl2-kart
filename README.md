@@ -64,6 +64,7 @@ Drive through the checkpoints in order to finish laps and drive through item box
 | Right mouse | Use the item backward |
 | `C` | Look back while held |
 | `R` | Back to your last checkpoint |
+| `M` | Pick your kart, color and driver (also **KART AND COLOR** in the menu) |
 | `Y` | Chat |
 | `K` | Voice chat (hold) |
 | `Tab` | Standings: position, lap, best lap, total time |

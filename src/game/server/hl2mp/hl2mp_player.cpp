@@ -167,34 +167,6 @@ END_DATADESC()
 BEGIN_ENT_SCRIPTDESC( CHL2MP_Player, CHL2_Player, "Half-Life 2: Deathmatch Player" )
 END_SCRIPTDESC();
 
-const char *g_ppszRandomCitizenModels[] = 
-{
-	"models/humans/group03/male_01.mdl",
-	"models/humans/group03/male_02.mdl",
-	"models/humans/group03/female_01.mdl",
-	"models/humans/group03/male_03.mdl",
-	"models/humans/group03/female_02.mdl",
-	"models/humans/group03/male_04.mdl",
-	"models/humans/group03/female_03.mdl",
-	"models/humans/group03/male_05.mdl",
-	"models/humans/group03/female_04.mdl",
-	"models/humans/group03/male_06.mdl",
-	"models/humans/group03/female_06.mdl",
-	"models/humans/group03/male_07.mdl",
-	"models/humans/group03/female_07.mdl",
-	"models/humans/group03/male_08.mdl",
-	"models/humans/group03/male_09.mdl",
-};
-
-const char *g_ppszRandomCombineModels[] =
-{
-	"models/combine_soldier.mdl",
-	"models/combine_soldier_prisonguard.mdl",
-	"models/combine_super_soldier.mdl",
-	"models/police.mdl",
-};
-
-
 #define MAX_COMBINE_MODELS 4
 #define MODEL_CHANGE_INTERVAL 5.0f
 #define TEAM_CHANGE_INTERVAL 5.0f
@@ -244,6 +216,7 @@ CHL2MP_Player::CHL2MP_Player() : m_PlayerAnimState( this )
 	m_nKartHitState = KART_HIT_NONE;
 	m_flKartHitEndTime = 0.0f;
 	m_flKartBufferEndTime = 0.0f;
+	m_iKartBotBody = -1;
 	m_flKartTopSpeedScale = 1.0f;
 	m_flKartRespawnUnfreezeTime = 0.0f;
 	m_flKartNextRespawnCommand = 0.0f;
@@ -300,8 +273,10 @@ void CHL2MP_Player::Precache( void )
 	for ( i = 0; i < nHeads; ++i )
 	   	 PrecacheModel( g_ppszRandomCombineModels[i] );
 
-	PrecacheModel( KART_DEFAULT_MODEL );
-	PrecacheModel( KART_SCRAP_MODEL );
+	for ( i = 0; i < KART_BODY_COUNT; ++i )
+	{
+		PrecacheModel( g_KartBodies[i].pszModel );
+	}
 	PrecacheModel( KART_DRIVER_ANIMS );
 	PrecacheModel( KART_PLACEHOLDER_MODEL );
 	UTIL_PrecacheOther( "kart_proj_hubcap" );
@@ -494,11 +469,19 @@ void CHL2MP_Player::Spawn(void)
 
 	BaseClass::Spawn();
 
+	// A kart bot gives up its color when someone else has taken it.
+	if ( IsInKart() && m_iKartBotBody >= 0 )
+	{
+		KartBotPickColor();
+		ApplyKartColor();
+	}
+
 	// A respawn keeps its team and so its model: re-apply the model whenever it
-	// doesn't match the mode we just latched (kart_enabled was toggled, then kill).
+	// isn't the kart the player wants now (cl_kart_model), or doesn't match the
+	// mode we just latched (kart_enabled was toggled, then kill).
 	const char *pszModel = modelinfo->GetModelName( GetModel() );
-	bool bHasKartModel = pszModel && !Q_stricmp( pszModel, GetKartModelName() );
-	if ( IsInKart() != bHasKartModel )
+	bool bWrongModel = !pszModel || ( IsInKart() ? Q_stricmp( pszModel, GetKartModelName() ) != 0 : !ValidatePlayerModel( pszModel ) );
+	if ( bWrongModel )
 	{
 		if ( HL2MPRules()->IsTeamplay() )
 		{
@@ -796,11 +779,20 @@ void CHL2MP_Player::SetupPlayerSoundsByModel( const char *pModelName )
 }
 
 //-----------------------------------------------------------------------------
-// Purpose: The model kart_model names, or KART_DEFAULT_MODEL when that one wasn't
-//			precached at map start (a model can't be precached later).
+// Purpose: The kart the player picked with cl_kart_model (a kart bot: its random
+//			one). When that names no kart in g_KartBodies: the model kart_model
+//			names, or KART_DEFAULT_MODEL when that one wasn't precached at map
+//			start (a model can't be precached later).
 //-----------------------------------------------------------------------------
 const char *CHL2MP_Player::GetKartModelName( void )
 {
+	int iBody = m_iKartBotBody;
+	if ( !IsFakeClient() )
+		iBody = KartBody_FindByName( engine->GetClientConVarValue( entindex(), "cl_kart_model" ) );
+
+	if ( iBody >= 0 && iBody < KART_BODY_COUNT )
+		return g_KartBodies[iBody].pszModel;
+
 	const char *pszModel = kart_model.GetString();
 	if ( pszModel[0] && modelinfo->GetModelIndex( pszModel ) >= 0 )
 		return pszModel;
@@ -816,7 +808,7 @@ const char *CHL2MP_Player::GetKartModelName( void )
 
 //-----------------------------------------------------------------------------
 // Purpose: Kart mode replacement for SetPlayerModel()/SetPlayerTeamModel():
-//			the kart_model with the kart hull and no animation.
+//			the player's kart with the kart hull and no animation.
 //-----------------------------------------------------------------------------
 void CHL2MP_Player::SetKartModel( void )
 {
@@ -1038,19 +1030,77 @@ void CHL2MP_Player::ApplyKartDriverModel( void )
 }
 
 //-----------------------------------------------------------------------------
-// Purpose: Tint the kart with the player's cl_kart_color. Bots have no userinfo,
-//			so they take a palette entry from their entity index.
+// Purpose: Tint the kart with the player's cl_kart_color (red when it is out of
+//			range). Kart bots have no userinfo and keep the color they picked;
+//			any other bot takes one from its entity index.
 //-----------------------------------------------------------------------------
 void CHL2MP_Player::ApplyKartColor( void )
 {
-	int iColor = entindex();
 	if ( !IsFakeClient() )
-		iColor = atoi( engine->GetClientConVarValue( entindex(), "cl_kart_color" ) );
+	{
+		m_iKartColor = atoi( engine->GetClientConVarValue( entindex(), "cl_kart_color" ) );
+		if ( m_iKartColor < 0 || m_iKartColor >= KART_COLOR_COUNT )
+			m_iKartColor = 0;
+	}
+	else if ( m_iKartBotBody < 0 )
+	{
+		m_iKartColor = entindex() % KART_COLOR_COUNT;
+	}
 
-	iColor = abs( iColor ) % KART_COLOR_COUNT;
-	m_iKartColor = iColor;
-	const color32 &c = g_KartColors[iColor];
+	const color32 &c = g_KartColors[m_iKartColor];
 	SetRenderColor( c.r, c.g, c.b );
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Gives a kart bot its kart, for as long as it is in the game.
+//-----------------------------------------------------------------------------
+void CHL2MP_Player::KartBotPickLook( void )
+{
+	m_iKartBotBody = RandomInt( 0, KART_BODY_COUNT - 1 );
+	m_iKartColor = -1;
+	KartBotPickColor();
+
+	if ( IsInKart() )
+	{
+		SetKartModel();
+	}
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: A random color among those the fewest other karts have: a free one
+//			with up to KART_COLOR_COUNT karts. Keeps the current color while it
+//			is one of those.
+//-----------------------------------------------------------------------------
+void CHL2MP_Player::KartBotPickColor( void )
+{
+	int nUsed[KART_COLOR_COUNT] = { 0 };
+	for ( int i = 1; i <= gpGlobals->maxClients; i++ )
+	{
+		CHL2MP_Player *pOther = ToHL2MPPlayer( UTIL_PlayerByIndex( i ) );
+		if ( pOther && pOther != this && pOther->IsInKart() && pOther->GetTeamNumber() != TEAM_SPECTATOR )
+		{
+			nUsed[pOther->GetKartColor()]++;
+		}
+	}
+
+	int nFewest = nUsed[0];
+	for ( int i = 1; i < KART_COLOR_COUNT; i++ )
+	{
+		nFewest = MIN( nFewest, nUsed[i] );
+	}
+
+	if ( m_iKartColor >= 0 && nUsed[m_iKartColor] == nFewest )
+		return;
+
+	int nFree = 0;
+	for ( int i = 0; i < KART_COLOR_COUNT; i++ )
+	{
+		// Each free color replaces the pick with a chance of 1 in the number seen.
+		if ( nUsed[i] == nFewest && RandomInt( 1, ++nFree ) == 1 )
+		{
+			m_iKartColor = i;
+		}
+	}
 }
 
 //-----------------------------------------------------------------------------

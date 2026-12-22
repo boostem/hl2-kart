@@ -103,9 +103,12 @@ public:
 	void SetPlayerTeamModel( void );
 	void SetKartModel( void );
 	void ApplyKartDriverModel( void );
-	static const char *GetKartModelName( void );
+	const char *GetKartModelName( void );
 	void ApplyKartColor( void );
-	int GetKartColor( void ) const { return m_iKartColor; }	// g_KartColors index
+	int GetKartColor( void ) const { return m_iKartColor; }		// index into g_KartColors
+	// A kart bot's look: a random kart, and a color no other kart has.
+	void KartBotPickLook( void );
+	void KartBotPickColor( void );
 
 	// Kart mode: the player entity is the kart. Latched from kart_enabled at spawn.
 	bool IsInKart( void ) const { return m_bKartMode; }
@@ -294,6 +297,7 @@ private:
 	CNetworkVar( int, m_nKartHitState );		// KartHitType being played out, KART_HIT_NONE when none
 	CNetworkVar( float, m_flKartHitEndTime );	// time the hit ends (and kart_hit_immunity starts counting)
 	CNetworkVar( float, m_flKartBufferEndTime );	// time the buffer runs out, in the past when there is none
+	int m_iKartBotBody;							// index into g_KartBodies; -1 unless a kart bot
 	float m_flKartTopSpeedScale;				// kart_max_speed multiplier of the top speed, see GetKartTopSpeedScale
 
 	// Kart race state. Only the race manager and the race flow change it.
