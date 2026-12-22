@@ -519,6 +519,13 @@ void CHL2MP_Player::Spawn(void)
 		m_Local.m_bForceLocalPlayerDraw = true;
 		m_takedamage = DAMAGE_NO;
 		m_Local.m_iHideHUD |= KART_HIDEHUD_BITS;
+
+		// The body left behind on foot, if kart_enabled was just turned on.
+		if ( m_hRagdoll )
+		{
+			UTIL_Remove( m_hRagdoll );
+			m_hRagdoll = NULL;
+		}
 		SetCollisionBounds( VEC_HULL_MIN, VEC_HULL_MAX );
 		SetViewOffset( VEC_VIEW );
 	}
@@ -1678,7 +1685,8 @@ void CHL2MP_Player::ChangeTeam( int iTeam )
 		}
 	}
 
-	BaseClass::ChangeTeam( iTeam );
+	// No teams in a race: no "joined team Unassigned" chat line for a kart.
+	BaseClass::ChangeTeam( iTeam, false, IsInKart() && iTeam != TEAM_SPECTATOR );
 
 	m_flNextTeamChangeTime = gpGlobals->curtime + TEAM_CHANGE_INTERVAL;
 
@@ -1728,7 +1736,11 @@ bool CHL2MP_Player::HandleCommand_JoinTeam( int team )
 			CommitSuicide();
 
 			// add 1 to frags to balance out the 1 subtracted for killing yourself
-			IncrementFragCount( 1 );
+			// (karts lose none, see CHL2MPRules::PlayerKilled)
+			if ( !IsInKart() )
+			{
+				IncrementFragCount( 1 );
+			}
 		}
 
 		ChangeTeam( TEAM_SPECTATOR );
@@ -1737,6 +1749,11 @@ bool CHL2MP_Player::HandleCommand_JoinTeam( int team )
 	}
 	else
 	{
+		// Karts have no teams to pick: this only brings a spectator back. A kart
+		// watching the race it finished or joined late stays out of it.
+		if ( IsInKart() && GetTeamNumber() != TEAM_SPECTATOR )
+			return false;
+
 		StopObserverMode();
 		State_Transition(STATE_ACTIVE);
 	}
@@ -1800,7 +1817,8 @@ void CHL2MP_Player::CheatImpulseCommands( int iImpulse )
 	{
 		case 101:
 			{
-				if( sv_cheats->GetBool() )
+				// Not in a kart: it would only bring the suit back.
+				if( sv_cheats->GetBool() && !IsInKart() )
 				{
 					GiveAllItems();
 				}
@@ -1837,6 +1855,10 @@ void CHL2MP_Player::CreateViewModel( int index /*=0*/ )
 	Assert( index >= 0 && index < MAX_VIEWMODELS );
 
 	if ( GetViewModel( index ) )
+		return;
+
+	// Karts carry no weapons to show.
+	if ( IsInKart() )
 		return;
 
 	CPredictedViewModel *vm = ( CPredictedViewModel * )CreateEntityByName( "predicted_viewmodel" );
@@ -1938,6 +1960,10 @@ extern ConVar flashlight;
 //-----------------------------------------------------------------------------
 void CHL2MP_Player::FlashlightTurnOn( void )
 {
+	// The suit's flashlight; karts have no suit.
+	if ( IsInKart() )
+		return;
+
 	if( flashlight.GetInt() > 0 && IsAlive() )
 	{
 		AddEffects( EF_DIMLIGHT );
@@ -1952,7 +1978,7 @@ void CHL2MP_Player::FlashlightTurnOff( void )
 {
 	RemoveEffects( EF_DIMLIGHT );
 	
-	if( IsAlive() )
+	if( IsAlive() && !IsInKart() )
 	{
 		EmitSound( "HL2Player.FlashlightOff" );
 	}
@@ -2014,11 +2040,18 @@ void CHL2MP_Player::Event_Killed( const CTakeDamageInfo &info )
 
 	SetNumAnimOverlays( 0 );
 
-	// Note: since we're dead, it won't draw us on the client, but we don't set EF_NODRAW
-	// because we still want to transmit to the clients in our PVS.
-	CreateRagdollEntity();
+	// A kart only dies by "kill" or by leaving for the spectators. It just goes:
+	// no body, no SLAM detonator click and no score.
+	const bool bKart = IsInKart();
 
-	DetonateTripmines();
+	if ( !bKart )
+	{
+		// Note: since we're dead, it won't draw us on the client, but we don't set EF_NODRAW
+		// because we still want to transmit to the clients in our PVS.
+		CreateRagdollEntity();
+
+		DetonateTripmines();
+	}
 
 	BaseClass::Event_Killed( subinfo );
 
@@ -2032,7 +2065,7 @@ void CHL2MP_Player::Event_Killed( const CTakeDamageInfo &info )
 
 	CBaseEntity *pAttacker = info.GetAttacker();
 
-	if ( pAttacker )
+	if ( pAttacker && !bKart )
 	{
 		int iScoreToAdd = 1;
 
@@ -2052,8 +2085,20 @@ void CHL2MP_Player::Event_Killed( const CTakeDamageInfo &info )
 	StopZooming();
 }
 
+//-----------------------------------------------------------------------------
+// Purpose: Karts don't drown (nor gasp when they come up).
+//-----------------------------------------------------------------------------
+bool CHL2MP_Player::CanBreatheUnderwater() const
+{
+	return IsInKart() || BaseClass::CanBreatheUnderwater();
+}
+
 int CHL2MP_Player::OnTakeDamage( const CTakeDamageInfo &inputInfo )
 {
+	// m_takedamage only stops TakeDamage(): drowning, for one, calls this directly.
+	if ( IsInKart() )
+		return 0;
+
 	//return here if the player is in the respawn grace period vs. slams.
 	if ( gpGlobals->curtime < m_flSlamProtectTime &&  (inputInfo.GetDamageType() == DMG_BLAST ) )
 		return 0;
@@ -2067,6 +2112,10 @@ int CHL2MP_Player::OnTakeDamage( const CTakeDamageInfo &inputInfo )
 
 void CHL2MP_Player::DeathSound( const CTakeDamageInfo &info )
 {
+	// The citizen's scream, whoever drives.
+	if ( IsInKart() )
+		return;
+
 	if ( m_hRagdoll && m_hRagdoll->GetBaseAnimating()->IsDissolving() )
 		 return;
 

@@ -1,7 +1,15 @@
-Welcome to HL2 Kart!
+DRIVE
+W / S - throttle, brake and reverse
+A / D - steer
+Space - hop; hold it in a turn to drift, let go for a boost
 
-W/S: throttle and brake. A/D: steer.
-Jump: hop. Hold jump while turning to drift; release for a mini-turbo.
-Secondary attack (right mouse): use your item. kart_respawn in the console puts you back on the track.
+ITEMS
+Drive through the boxes to get one.
+Left mouse - use it
+Right mouse - use it backward
 
-Races start when the grid fills. Have fun.
+STUCK?
+R - back to your last checkpoint
+Tab - standings, best laps and times
+
+The race starts when the grid is ready. Have fun!

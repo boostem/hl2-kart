@@ -44,7 +44,7 @@ Open the console and type the name alone to see its value, or the name and a val
 | `kart_bot_quota` | 0 | Bots to keep in the game (server; `server.cfg`: 4) |
 | `kart_bot_difficulty` | 1 | Bot skill: 0 easy, 1 normal, 2 hard (server) |
 | `kart_items_enabled` | 1 | Item boxes on or off (server) |
-| `kart_enabled` | 1 | `0; kill` respawns you as a normal HL2DM player (server) |
+| `kart_enabled` | 1 | `0; kill` respawns you as a normal HL2DM player (weapon keys: Options, Keyboard, *On foot*; server) |
 | `kart_model` | | Kart model; takes effect on respawn (server) |
 | `kart_hud` | 1 | Show the kart HUD |
 | `kart_cam_dist`, `kart_cam_height`, `kart_cam_fov` | | Chase camera |

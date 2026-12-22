@@ -405,6 +405,15 @@ void CHL2MPRules::PlayerKilled( CBasePlayer *pVictim, const CTakeDamageInfo &inf
 #ifndef CLIENT_DLL
 	if ( IsIntermission() )
 		return;
+
+	// Karts score no frags or deaths, and are no news for the kill feed.
+	CHL2MP_Player *pKart = ToHL2MPPlayer( pVictim );
+	if ( pKart && pKart->IsInKart() )
+	{
+		FireTargets( "game_playerdie", pVictim, pVictim, USE_TOGGLE, 0 );
+		return;
+	}
+
 	BaseClass::PlayerKilled( pVictim, info );
 #endif
 }
@@ -760,6 +769,49 @@ bool CHL2MPRules::CanHaveItem( CBasePlayer *pPlayer, CItem *pItem )
 		return false;
 
 	return BaseClass::CanHaveItem( pPlayer, pItem );
+}
+
+//=========================================================
+// PlayerSpawn - multiplayer rules give every player the HEV
+// suit (sprint, zoom, their sounds) and what the map's
+// game_player_equip holds. A kart gets neither, and loses
+// what it still has from being on foot.
+//=========================================================
+void CHL2MPRules::PlayerSpawn( CBasePlayer *pPlayer )
+{
+	CHL2MP_Player *pHL2Player = ToHL2MPPlayer( pPlayer );
+	if ( pHL2Player && pHL2Player->IsInKart() )
+	{
+		pPlayer->RemoveAllItems( true );
+		return;
+	}
+
+	BaseClass::PlayerSpawn( pPlayer );
+}
+
+//=========================================================
+// FlPlayerFallDamage - karts take none, so no fall sound.
+//=========================================================
+float CHL2MPRules::FlPlayerFallDamage( CBasePlayer *pPlayer )
+{
+	CHL2MP_Player *pHL2Player = ToHL2MPPlayer( pPlayer );
+	if ( pHL2Player && pHL2Player->IsInKart() )
+		return 0.0f;
+
+	return BaseClass::FlPlayerFallDamage( pPlayer );
+}
+
+//=========================================================
+// PlayerCanHearChat - asked for team chat only. There are no
+// teams in kart mode, so it goes to everyone instead of to
+// nobody; GetChatFormat drops its "(TEAM)".
+//=========================================================
+bool CHL2MPRules::PlayerCanHearChat( CBasePlayer *pListener, CBasePlayer *pSpeaker )
+{
+	if ( kart_enabled.GetBool() )
+		return GR_TEAMMATE;
+
+	return BaseClass::PlayerCanHearChat( pListener, pSpeaker );
 }
 
 #endif
@@ -1430,6 +1482,12 @@ const char *CHL2MPRules::GetChatFormat( bool bTeamOnly, CBasePlayer *pPlayer )
 	}
 
 	const char *pszFormat = NULL;
+
+	// No teams in kart mode, see PlayerCanHearChat.
+	if ( kart_enabled.GetBool() )
+	{
+		bTeamOnly = false;
+	}
 
 	// team only
 	if ( bTeamOnly == TRUE )

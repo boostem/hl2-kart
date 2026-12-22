@@ -44,14 +44,15 @@ private:
 
 	int GetSectionFromTeamNumber( int teamNumber );
 
-	// Kart race layout (a race on the map): race standings, no teams.
-	static bool IsKartRace( void );
+	// Kart layout (kart mode, with or without a race on the map): race
+	// standings, no teams, frags or deaths.
+	static bool IsKartMode( void );
 	void AddKartHeader( void );
 	void AddKartSection( void );
 	void UpdateKartTeamInfo( void );
 	void GetKartPlayerScoreInfo( int playerIndex, KeyValues *kv );
 	static bool StaticKartSortFunc( vgui::SectionedListPanel *list, int itemID1, int itemID2 );
-	bool m_bKartLayout;	// the sections were built for a kart race
+	bool m_bKartLayout;	// the sections were built for kart mode
 	enum 
 	{ 
 		CSTRIKE_NAME_WIDTH = 320,

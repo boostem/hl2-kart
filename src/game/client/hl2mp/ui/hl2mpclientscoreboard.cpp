@@ -13,6 +13,7 @@
 #include "c_hl2mp_player.h"
 #include "hl2mp_gamerules.h"
 #include "kart_race_shared.h"
+#include "kart_shareddefs.h"
 
 #include <KeyValues.h>
 
@@ -336,7 +337,7 @@ void CHL2MPClientScoreBoardDialog::InitScoreboardSections()
 	m_pPlayerList->SetBorder(NULL);
 
 	// fill out the structure of the scoreboard
-	m_bKartLayout = IsKartRace();
+	m_bKartLayout = IsKartMode();
 	if ( m_bKartLayout )
 	{
 		AddKartHeader();
@@ -368,8 +369,8 @@ void CHL2MPClientScoreBoardDialog::UpdateTeamInfo()
 	if ( g_PR == NULL )
 		return;
 
-	// A race came or went while the scoreboard is up: rebuild it for that.
-	if ( m_bKartLayout != IsKartRace() )
+	// Kart mode was switched while the scoreboard is up: rebuild it for that.
+	if ( m_bKartLayout != IsKartMode() )
 	{
 		Reset();
 	}
@@ -731,11 +732,14 @@ static const char *KartScoreboard_Ordinal( int n )
 }
 
 //-----------------------------------------------------------------------------
-// Purpose: The map runs a kart race (a kart_race_manager with a route).
+// Purpose: Karts are being driven: a race, or free drive on a map without one.
 //-----------------------------------------------------------------------------
-bool CHL2MPClientScoreBoardDialog::IsKartRace( void )
+bool CHL2MPClientScoreBoardDialog::IsKartMode( void )
 {
-	return HL2MPRules() && HL2MPRules()->GetKartRaceState() != KART_RACE_STATE_NONE;
+	if ( !HL2MPRules() )
+		return false;
+
+	return kart_enabled.GetBool() || HL2MPRules()->GetKartRaceState() != KART_RACE_STATE_NONE;
 }
 
 //-----------------------------------------------------------------------------
@@ -800,7 +804,7 @@ void CHL2MPClientScoreBoardDialog::UpdateKartTeamInfo()
 	case KART_RACE_STATE_RACING:
 	case KART_RACE_STATE_FINISHING:	pszState = "Racing";				break;
 	case KART_RACE_STATE_RESULTS:	pszState = "Results";				break;
-	default:						pszState = "Race";					break;
+	default:						pszState = "Free drive";			break;
 	}
 
 	char szTitle[128];
