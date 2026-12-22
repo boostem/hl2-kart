@@ -11,8 +11,7 @@ cd src && ./buildallprojects
 ```
 
 If a change adds or removes source files in a `.vpc`, delete `src/_vpc_/sdk_everything_release/` first. Never
-commit build output. CI builds every pull request (`.github/workflows/build.yml`). On Windows use `src/createallprojects.bat`
-and Visual Studio.
+commit build output. On Windows use `src/createallprojects.bat` and Visual Studio.
 
 Run the mod with `cd game && ./mod_hl2mp_linux64 -condebug -windowed -novid +sv_cheats 1 +map kart_arena`, or a dedicated
 server with `game/run_server.sh` (see the README for playtest commands). Keep `-condebug`: it writes the console to
@@ -73,7 +72,8 @@ Steam puts your environment variables in it.
 | `tools/blender/` | Blender + Blender Source Tools for model export |
 | `tools/wine/` | Wine setup for the Windows-only Source compilers (`studiomdl`, `vbsp`, `vvis`, `vrad`) |
 | `tools/snd_convert.sh`, `tools/wav_loop.py` | Sound conversion |
-| `tools/test_assets.sh` | Checks the built assets |
+| `tools/check.sh` | The check to run before a pull request: build, asset checks, tests ([Before you open a PR](#before-you-open-a-pr)) |
+| `tools/test_assets.sh` | Self-test of the texture and sound tools |
 | `tools/debug/stackwalk.sh` | Reads a crash dump: process, time, stack, log ([When the game crashes](#when-the-game-crashes)) |
 | `tools/release/build_release.sh` | Builds the release zip ([`release.md`](release.md)) |
 | `tools/release/credits_audit.py` | Checks `CREDITS.md` covers every non-Valve file |
@@ -97,7 +97,24 @@ Pipelines: [`asset-pipeline.md`](asset-pipeline.md), [`modeling-guide.md`](model
   It fails for a file with no row and for a row that matches no file. Files that come from Valve's SDK are listed in the
   script and need no row; add a path there only for a genuinely Valve-derived file.
 
+## Before you open a PR
+
+Before you open a PR, run `tools/check.sh` and paste its summary.
+
+```sh
+tools/check.sh
+```
+
+It builds the hl2mp client and server (release, in the Steam Runtime container through podman, with ccache), then runs
+`tools/test_assets.sh`, the credits audit and, when present, `tools/check_assets.sh` and the tests in `tools/test/`. It
+prints only errors and a one-line summary. `--no-build` skips the build; `--only build`, `--only assets` or
+`--only tests` runs one part. It needs `podman`, `python3`, ImageMagick (`magick`) and `ffmpeg`, and creates
+`tools/venv` on the first run.
+
 ## Pull requests
 
 Branch from `master`, keep one concern per pull request, and say how you verified it. Contributions to the SDK code are
 under Valve's terms (see `CONTRIBUTING`).
+
+A merge from Valve's upstream brings `.github/pull_request_template.md` back (it is Valve's template, about contributing
+to their SDK). Delete it again in the merge: `git rm -r .github`.
