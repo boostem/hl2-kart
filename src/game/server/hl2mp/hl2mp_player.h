@@ -172,6 +172,10 @@ public:
 	void ResetKartMovement( float flYaw );
 	// Moves the kart to vecOrigin, stopped and heading flYaw (kart bots unsticking).
 	void KartTeleport( const Vector &vecOrigin, float flYaw );
+	// Sets the kart rolling at flSpeed along its heading (kart_agent_teleport).
+	void KartSetSpeed( float flSpeed );
+	// Seconds airborne since a hop, 0 when not hopping.
+	float GetKartHopTime( void ) const { return m_flKartHopTime; }
 
 	// Kart race state (see kart_race_shared.h). The race manager drives it.
 	int GetKartLap( void ) const { return m_nKartLap; }

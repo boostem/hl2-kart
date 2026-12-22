@@ -190,6 +190,11 @@ public:
 	bool HasKillZ( void ) const { return m_bHasKillZ; }
 	float GetKillZ( void ) const { return m_flKillZ; }
 
+	// Puts a kart on lap nLap having last hit checkpoint 'index' (KART_FINISH_INDEX
+	// for the line), as if it had driven there (kart_agent_checkpoint). False
+	// when the map has no route or no such checkpoint.
+	bool SetKartRaceProgress( CHL2MP_Player *pPlayer, int nLap, int index );
+
 	// Puts every player back to the start of the race (kart_race_reset).
 	void ResetRace( void );
 
