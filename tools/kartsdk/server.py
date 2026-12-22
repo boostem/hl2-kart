@@ -406,10 +406,13 @@ class KartServer:
             self.supports_agent = False
         for i in range(self._agents_wanted):
             self.add_agent(f"Agent {i + 1}")
-        if self.bots and self.supports_agent:
-            # One bot joins per game second; a race needs them all on the grid.
-            self.wait_for(lambda race: sum(k.kind == "bot" for k in race.karts) >= self.bots,
-                          timeout=10 + 2 * self.bots / max(float(self.timescale), 0.1) + self.bots)
+        if self.supports_agent:
+            # The engine ignores every player's input for the first 3 game seconds of a map, and one bot
+            # joins per game second. Stepped, both take a moment instead of seconds.
+            self.pause()
+            self.wait_for(lambda race: race.time >= 3.05 and sum(k.kind == "bot" for k in race.karts) >= self.bots,
+                          timeout=30 + 2 * self.bots, step_ticks=22)
+            self.resume()
         return self
 
     def _read_log(self):
