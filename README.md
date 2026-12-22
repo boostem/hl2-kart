@@ -62,10 +62,13 @@ Drive through the checkpoints in order to finish laps and drive through item box
 | Left mouse | Use the item (hold `S` to use it backward) |
 | Right mouse | Use the item backward |
 | `C` | Look back while held |
-| `Tab` | Scoreboard |
+| `R` | Back to your last checkpoint |
+| `Y` | Chat |
+| `K` | Voice chat (hold) |
+| `Tab` | Standings: position, lap, best lap, total time |
 | `` ` `` | Console (once enabled) |
 
-Stuck? Type `kart_respawn` in the console to get back on the track.
+All keys are rebindable in *Options > Keyboard*; if you played an older version, press *Use defaults* there once.
 
 **Gamepad:** the mod ships no controller layout and gamepad play is untested. With a gamepad or on a Steam Deck,
 use Steam Input to map the controller to the keys above.

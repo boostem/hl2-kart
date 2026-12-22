@@ -13,6 +13,7 @@
 
 #include "vguitextwindow.h"
 #include <spectatorgui.h>
+#include "checksum_crc.h"
 
 //-----------------------------------------------------------------------------
 // Purpose: displays the MOTD
@@ -33,7 +34,18 @@ public:
 	virtual void OnKeyCodePressed(vgui::KeyCode code);
 
 protected:
+	virtual void OnCommand( const char *command );
+
 	ButtonCode_t m_iScoreBoardKey;
+
+	// Kart mode -----------------------------------------------------------------
+	// The race HUD's look (resource/ui/KartMotd.res) instead of HL2DM's, and the
+	// message of the day only until it was read once.
+	void UseKartStyle( bool bKart );
+	void ApplyKartColors( void );
+	bool GetMotdChecksum( CRC32_t &crc ) const;
+
+	bool m_bKartStyle;
 
 	// Background panel -------------------------------------------------------
 

@@ -134,6 +134,9 @@ public:
 	virtual bool	CanHavePlayerItem( CBasePlayer *pPlayer, CBaseCombatWeapon *pItem );
 	virtual bool	CanHaveItem( CBasePlayer *pPlayer, CItem *pItem );
 	virtual bool FShouldSwitchWeapon( CBasePlayer *pPlayer, CBaseCombatWeapon *pWeapon );
+	virtual void	PlayerSpawn( CBasePlayer *pPlayer );
+	virtual float	FlPlayerFallDamage( CBasePlayer *pPlayer );
+	virtual bool	PlayerCanHearChat( CBasePlayer *pListener, CBasePlayer *pSpeaker );
 
 	void	AddLevelDesignerPlacedObject( CBaseEntity *pEntity );
 	void	RemoveLevelDesignerPlacedObject( CBaseEntity *pEntity );
