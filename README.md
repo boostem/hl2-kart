@@ -10,7 +10,7 @@ Players: see [`docs/playing.md`](docs/playing.md) (needs Source SDK Base 2013 Mu
 cd src && ./buildallprojects
 ```
 
-Every pull request is built by CI (`.github/workflows/build.yml`, hl2mp client and server in the sniper SDK container); to read a failed run, use `gh run view <id> --log-failed`.
+Before you open a pull request, run `tools/check.sh` ([docs/contributing.md](docs/contributing.md#before-you-open-a-pr)).
 
 ## Run
 
