@@ -87,6 +87,13 @@ Open the console and type the name alone to see its value, or the name and a val
 | `kart_body_roll`, `kart_body_drift_lean`, `kart_body_pitch` | 4, 4, 3 | Degrees kart bodies lean in turns, lean further in drifts, and pitch on throttle and brake; 0 is off |
 | `kart_body_squash` | 0.2 | How far kart bodies squash on a hard landing, 0 to 0.5; 0 is off |
 | `kart_wheel_spin` | 1 | How fast wheels are drawn rolling; 0 is off |
+| `cl_kart_camera_effects` | 1 | 0 turns off all the camera effects below and every view shake in the kart; try it if the game makes you motion sick |
+| `kart_cam_speed_fov` | 6 | Degrees the view widens from a standstill to top speed |
+| `kart_boost_fov_kick` | 12 | Degrees the view widens during a boost (mini-turbo, nitro, boost pad) |
+| `kart_boost_cam_pullback` | 30 | Units the camera pulls back during a boost |
+| `kart_boost_shake` | 1.5 | Strength of the short shake when a boost starts, 0 to 10 |
+| `kart_cam_land_dip` | 10 | Units the camera dips on a hard landing, 0 to 40 |
+| `cl_kart_speed_streaks` | 1 | Strength of the streaks at the screen edges from 90% of top speed, 0 to 2 (0 is off) |
 | `kart_music_volume` | 0.6 | Race music volume, 0 to 1 (0 is off) |
 | `kart_gamepad_triggers` | 0 | 1: the triggers are an analog throttle and brake; `kart_gamepad.cfg` sets it |
 | `kart_input_deadzone` | 0.1 | Part of a stick's or trigger's travel that does nothing (server) |

@@ -77,6 +77,10 @@ ConVar cl_kart_driver_lean( "cl_kart_driver_lean", "12", FCVAR_ARCHIVE, "Degrees
 ConVar cl_kart_driver_look( "cl_kart_driver_look", "30", FCVAR_ARCHIVE, "Degrees the driver's head turns to look into a turn." );
 ConVar cl_kart_steer_drift_counter( "cl_kart_steer_drift_counter", "0.15 0.5 0.9", FCVAR_ARCHIVE, "Counter-steer in a drift as a fraction of cl_kart_steer_angle: steering into the drift, no steer, steering against it." );
 ConVar kart_cam_min_dist( "kart_cam_min_dist", "80", FCVAR_ARCHIVE, "Hide the local kart when a wall pulls the chase camera closer than this to it." );
+ConVar cl_kart_camera_effects( "cl_kart_camera_effects", "1", FCVAR_ARCHIVE, "Speed effects of the kart chase camera: wider view with speed and on a boost, pull-back, shakes, landing dip and speed streaks. 0 turns all of them off.", true, 0.0f, true, 1.0f );
+ConVar kart_cam_speed_fov( "kart_cam_speed_fov", "6", FCVAR_ARCHIVE, "Degrees the kart chase camera's field of view widens from a standstill to top speed.", true, 0.0f, true, 30.0f );
+ConVar kart_cam_land_dip( "kart_cam_land_dip", "10", FCVAR_ARCHIVE, "Units the kart chase camera dips when the kart lands hard from a jump.", true, 0.0f, true, 40.0f );
+ConVar kart_boost_shake( "kart_boost_shake", "1.5", FCVAR_ARCHIVE, "Strength of the short kart chase camera shake when a boost starts.", true, 0.0f, true, 10.0f );
 ConVar kart_boost_fov_kick( "kart_boost_fov_kick", "12", FCVAR_ARCHIVE, "Degrees the kart chase camera's field of view widens while boosting." );
 ConVar kart_boost_cam_pullback( "kart_boost_cam_pullback", "30", FCVAR_ARCHIVE, "Units the kart chase camera pulls back while boosting." );
 ConVar kart_boost_cam_blend( "kart_boost_cam_blend", "0.2", FCVAR_ARCHIVE, "Seconds the boost FOV kick and pull-back take to ease in and out." );
@@ -341,6 +345,13 @@ C_HL2MP_Player::C_HL2MP_Player() : m_PlayerAnimState( this ), m_iv_angEyeAngles(
 	m_bKartCamActive = false;
 	m_bKartCamTooClose = false;
 	m_flKartCamBoost = 0.0f;
+	m_flKartCamBoostEnd = 0.0f;
+	m_flKartCamShakeTime = 0.0f;
+	m_flKartCamSpeed = 0.0f;
+	m_flKartCamSpeedVel = 0.0f;
+	m_vecKartCamAirVel.Init();
+	m_flKartCamDip = 0.0f;
+	m_flKartCamDipVel = 0.0f;
 
 	m_flKartSteerAngle = 0.0f;
 	m_iKartBoneSteerFL = -1;
@@ -2875,7 +2886,7 @@ void C_HL2MP_Player::CalcView( Vector &eyeOrigin, QAngle &eyeAngles, float &zNea
 
 		// CalcKartView places the camera from scratch, which drops the shake the
 		// base view added.
-		if ( !prediction->InPrediction() )
+		if ( cl_kart_camera_effects.GetBool() && !prediction->InPrediction() )
 		{
 			vieweffects->ApplyShake( eyeOrigin, eyeAngles, 1.0f );
 		}
@@ -2981,6 +2992,90 @@ static CKartLookBackBind s_KartLookBackBind;
 // Seconds off the ground before the chase camera levels out: longer than a hop.
 #define KART_CAM_AIR_HOLD	0.75f
 
+// Speed into the ground at which a landing starts to dip the chase camera (more than
+// a hop on the flat, see kart_hop_velocity) and at which the dip is all of
+// kart_cam_land_dip, in u/s.
+#define KART_CAM_DIP_MIN_SPEED	200.0f
+#define KART_CAM_DIP_MAX_SPEED	600.0f
+#define KART_CAM_DIP_RATE		6.0f	// stiffness of the dip's spring
+
+#define KART_CAM_SPEED_RATE		4.0f	// stiffness of the spring on the speed the effects see
+
+#define KART_BOOST_SHAKE_FREQ	30.0f
+#define KART_BOOST_SHAKE_TIME	0.35f
+
+//-----------------------------------------------------------------------------
+// Purpose: Forward speed as a fraction of the kart's top speed: above 1 in a
+//			boost, 0 in reverse.
+//-----------------------------------------------------------------------------
+float C_HL2MP_Player::GetKartSpeedFraction( void ) const
+{
+	return MAX( m_flKartSpeed, 0.0f ) / MAX( kart_max_speed.GetFloat() * GetKartTopSpeedScale(), 1.0f );
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Speed the speed streaks are drawn for, as a fraction of top speed. 0
+//			when the view isn't this kart's chase camera looking ahead.
+//-----------------------------------------------------------------------------
+float C_HL2MP_Player::GetKartStreakSpeed( void ) const
+{
+	if ( !m_bKartCamActive || m_bKartCamLookBack || !cl_kart_camera_effects.GetBool() )
+		return 0.0f;
+
+	return m_flKartCamSpeed;
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Steps the chase camera's landing dip, boost shake and smoothed speed.
+//			They are only drawn: nothing here feeds back into the movement.
+//-----------------------------------------------------------------------------
+void C_HL2MP_Player::UpdateKartCamEffects( bool bOnGround, float flDelta )
+{
+	const bool bEffects = cl_kart_camera_effects.GetBool();
+
+	// Smoothed, so a hit or a wall doesn't snap the field of view.
+	float flSpeed = GetKartSpeedFraction();
+	KartCamSpring( m_flKartCamSpeed, m_flKartCamSpeedVel, flSpeed, flSpeed, 0.0f, KART_CAM_SPEED_RATE, flDelta );
+
+	// Landing: push the dip's spring down by how hard the kart hit the ground.
+	if ( !bOnGround )
+	{
+		m_vecKartCamAirVel = GetAbsVelocity();
+	}
+	else if ( !m_vecKartCamAirVel.IsZero() )
+	{
+		float flImpact = -DotProduct( m_vecKartCamAirVel, m_vecKartGroundNormal );
+		float flDip = kart_cam_land_dip.GetFloat() * RemapValClamped( flImpact, KART_CAM_DIP_MIN_SPEED, KART_CAM_DIP_MAX_SPEED, 0.0f, 1.0f );
+
+		// The speed that takes KartCamSpring exactly flDip away from rest.
+		m_flKartCamDipVel = MIN( m_flKartCamDipVel, -flDip * M_E * 2.0f * KART_CAM_DIP_RATE );
+		m_vecKartCamAirVel.Init();
+	}
+	KartCamSpring( m_flKartCamDip, m_flKartCamDipVel, 0.0f, 0.0f, 0.0f, KART_CAM_DIP_RATE, flDelta );
+	if ( !bEffects )
+	{
+		m_flKartCamDip = m_flKartCamDipVel = 0.0f;
+	}
+
+	// A boost moves its end time ahead, also when it adds to a running one. The time
+	// between shakes keeps a prediction correction from shaking twice for one boost.
+	if ( IsKartBoosting() && m_flKartBoostEndTime > m_flKartCamBoostEnd + 0.1f &&
+		fabsf( gpGlobals->curtime - m_flKartCamShakeTime ) > KART_BOOST_SHAKE_TIME )
+	{
+		m_flKartCamShakeTime = gpGlobals->curtime;
+		if ( bEffects && kart_boost_shake.GetFloat() > 0.0f )
+		{
+			ScreenShake_t shake;
+			shake.command = SHAKE_START;
+			shake.amplitude = kart_boost_shake.GetFloat();
+			shake.frequency = KART_BOOST_SHAKE_FREQ;
+			shake.duration = KART_BOOST_SHAKE_TIME;
+			vieweffects->Shake( shake );
+		}
+	}
+	m_flKartCamBoostEnd = m_flKartBoostEndTime;
+}
+
 //-----------------------------------------------------------------------------
 // Purpose: Cuts the chase camera to its resting place behind the kart.
 //-----------------------------------------------------------------------------
@@ -2998,6 +3093,12 @@ void C_HL2MP_Player::ResetKartCam( const Vector &vecTarget, const Vector &vecSlo
 	m_flKartCamReach = 1.0f;
 	m_flKartCamReachVel = 0.0f;
 	m_flKartCamBoost = 0.0f;
+	m_flKartCamBoostEnd = m_flKartBoostEndTime;
+	m_flKartCamSpeed = GetKartSpeedFraction();
+	m_flKartCamSpeedVel = 0.0f;
+	m_vecKartCamAirVel.Init();
+	m_flKartCamDip = 0.0f;
+	m_flKartCamDipVel = 0.0f;
 	m_iKartCamSpawnCounter = m_iSpawnInterpCounter;
 	m_bKartCamActive = true;
 }
@@ -3086,6 +3187,8 @@ void C_HL2MP_Player::CalcKartView( Vector &eyeOrigin, QAngle &eyeAngles, float &
 
 		float flDrift = m_nKartDriftDir;
 		KartCamSpring( m_flKartCamDrift, m_flKartCamDriftVel, flDrift, flDrift, 0.0f, kart_cam_drift_follow.GetFloat(), flDelta );
+
+		UpdateKartCamEffects( bOnGround, flDelta );
 	}
 
 	// Everything keeps tracking while looking back, so letting go cuts straight
@@ -3094,8 +3197,9 @@ void C_HL2MP_Player::CalcKartView( Vector &eyeOrigin, QAngle &eyeAngles, float &
 	float flCamYaw = bLookBack ? AngleNormalize( m_flKartCamYaw + 180.0f ) : m_flKartCamYaw;
 
 	// Boost: ease the FOV kick and the pull-back in and out over kart_boost_cam_blend.
-	float flBoostTarget = IsKartBoosting() ? 1.0f : 0.0f;
-	float flBlendTime = kart_boost_cam_blend.GetFloat();
+	const bool bEffects = cl_kart_camera_effects.GetBool();
+	float flBoostTarget = bEffects && IsKartBoosting() ? 1.0f : 0.0f;
+	float flBlendTime = bEffects ? kart_boost_cam_blend.GetFloat() : 0.0f;
 	m_flKartCamBoost = flBlendTime > 0.0f ? Approach( flBoostTarget, m_flKartCamBoost, flDelta / flBlendTime ) : flBoostTarget;
 	float flBoost = SimpleSpline( m_flKartCamBoost );
 
@@ -3105,7 +3209,8 @@ void C_HL2MP_Player::CalcKartView( Vector &eyeOrigin, QAngle &eyeAngles, float &
 	float flPitch = -RAD2DEG( atanf( DotProduct( m_vecKartCamSlope, vecForward ) ) ) * kart_cam_slope.GetFloat();
 	AngleVectors( QAngle( flPitch, flCamYaw, 0.0f ), &vecForward, NULL, &vecUp );
 	float flCamDist = kart_cam_dist.GetFloat() + flBoost * kart_boost_cam_pullback.GetFloat();
-	Vector vecCamera = m_vecKartCamPos - vecForward * flCamDist + vecUp * kart_cam_height.GetFloat();
+	Vector vecLookAt = m_vecKartCamPos + Vector( 0.0f, 0.0f, m_flKartCamDip );
+	Vector vecCamera = vecLookAt - vecForward * flCamDist + vecUp * kart_cam_height.GetFloat();
 
 	Vector WALL_MIN( -WALL_OFFSET, -WALL_OFFSET, -WALL_OFFSET );
 	Vector WALL_MAX( WALL_OFFSET, WALL_OFFSET, WALL_OFFSET );
@@ -3134,7 +3239,7 @@ void C_HL2MP_Player::CalcKartView( Vector &eyeOrigin, QAngle &eyeAngles, float &
 	m_bKartCamTooClose = ( eyeOrigin - vecTarget ).Length() < kart_cam_min_dist.GetFloat();
 
 	// The direction doesn't depend on the reach, so a wall never turns the view.
-	Vector vecLook = m_vecKartCamPos - vecCamera;
+	Vector vecLook = vecLookAt - vecCamera;
 	if ( vecLook.IsZero() )
 	{
 		vecLook = vecForward;	// kart_cam_dist and kart_cam_height are both 0
@@ -3149,6 +3254,12 @@ void C_HL2MP_Player::CalcKartView( Vector &eyeOrigin, QAngle &eyeAngles, float &
 	}
 
 	fov = kart_cam_fov.GetFloat() + flBoost * kart_boost_fov_kick.GetFloat();
+	if ( bEffects )
+	{
+		// Squared: most of the widening comes near top speed.
+		float flSpeed = clamp( m_flKartCamSpeed, 0.0f, 1.0f );
+		fov += flSpeed * flSpeed * kart_cam_speed_fov.GetFloat();
+	}
 }
 
 IRagdoll* C_HL2MP_Player::GetRepresentativeRagdoll() const
