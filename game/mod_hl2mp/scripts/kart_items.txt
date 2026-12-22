@@ -1,0 +1,41 @@
+// Item box odds: each item's weight by race position band. A kart gets an item
+// with a chance of its weight out of the band's total. See docs/item-odds.md.
+// Read at map start; kart_items_reload (sv_cheats 1) re-reads it.
+"KartItems"
+{
+	"hubcap"
+	{
+		"leader"	"30"
+		"front"		"35"
+		"middle"	"35"
+		"back"		"10"
+	}
+	"oil_slick"
+	{
+		"leader"	"45"
+		"front"		"25"
+		"middle"	"10"
+		"back"		"5"
+	}
+	"nitro_can"
+	{
+		"leader"	"0"
+		"front"		"15"
+		"middle"	"25"
+		"back"		"35"
+	}
+	"seeker"
+	{
+		"leader"	"0"
+		"front"		"10"
+		"middle"	"25"
+		"back"		"40"
+	}
+	"buffer"
+	{
+		"leader"	"25"
+		"front"		"15"
+		"middle"	"5"
+		"back"		"10"
+	}
+}
