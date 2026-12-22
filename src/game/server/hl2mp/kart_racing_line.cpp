@@ -13,6 +13,9 @@
 // Steps per spline segment when measuring its length before resampling.
 #define KART_RACING_LINE_SUBDIV		32
 
+// How far the minimap outline may stray from the line, in units, if it fits.
+#define KART_RACING_LINE_OUTLINE_TOLERANCE	12.0f
+
 // Defaults and limits of the node keyvalues.
 #define KART_PATH_NODE_WIDTH		128.0f
 #define KART_PATH_NODE_SPEED_MIN	0.1f
@@ -363,6 +366,76 @@ bool CKartRacingLine::GetNearestPointNear( const Vector &vecPos, float flDistanc
 	int iCenter = clamp( (int)( flDistance / flSpacing ), 0, nSamples - 1 );
 	NearestOnSegments( vecPos, iCenter - nHalf + nSamples, 2 * nHalf + 1, point );
 	return true;
+}
+
+// Douglas-Peucker: flags the samples between iFirst and iLast (already kept)
+// needed to stay within flTolerance of the line.
+static void KeepOutlinePoints( const CUtlVector< Vector2D > &line, int iFirst, int iLast, float flTolerance, CUtlVector< bool > &keep )
+{
+	float flFarthest = flTolerance;
+	int iFarthest = -1;
+	for ( int i = iFirst + 1; i < iLast; i++ )
+	{
+		float flDist = CalcDistanceToLineSegment2D( line[i], line[iFirst], line[iLast] );
+		if ( flDist > flFarthest )
+		{
+			flFarthest = flDist;
+			iFarthest = i;
+		}
+	}
+
+	if ( iFarthest < 0 )
+		return;
+
+	keep[iFarthest] = true;
+	KeepOutlinePoints( line, iFirst, iFarthest, flTolerance, keep );
+	KeepOutlinePoints( line, iFarthest, iLast, flTolerance, keep );
+}
+
+void CKartRacingLine::GetOutline( int nMaxPoints, CUtlVector< Vector2D > &points ) const
+{
+	points.RemoveAll();
+	if ( !IsValid() || nMaxPoints < 3 )
+		return;
+
+	// The loop, with its first sample again at the end. It is simplified in two
+	// halves, split at the sample farthest from the first.
+	const int nSamples = m_Samples.Count();
+	CUtlVector< Vector2D > line;
+	int iSplit = 0;
+	for ( int i = 0; i <= nSamples; i++ )
+	{
+		line.AddToTail( m_Samples[i % nSamples].pos.AsVector2D() );
+		if ( ( line[i] - line[0] ).LengthSqr() > ( line[iSplit] - line[0] ).LengthSqr() )
+		{
+			iSplit = i;
+		}
+	}
+
+	// A longer or twistier track gets a coarser outline until it fits.
+	CUtlVector< bool > keep;
+	keep.SetCount( nSamples + 1 );
+	for ( float flTolerance = KART_RACING_LINE_OUTLINE_TOLERANCE; ; flTolerance *= 1.5f )
+	{
+		for ( int i = 0; i <= nSamples; i++ )
+		{
+			keep[i] = ( i == 0 || i == iSplit );
+		}
+		KeepOutlinePoints( line, 0, iSplit, flTolerance, keep );
+		KeepOutlinePoints( line, iSplit, nSamples, flTolerance, keep );
+
+		points.RemoveAll();
+		for ( int i = 0; i < nSamples; i++ )
+		{
+			if ( keep[i] )
+			{
+				points.AddToTail( line[i] );
+			}
+		}
+
+		if ( points.Count() <= nMaxPoints )
+			return;
+	}
 }
 
 void CKartRacingLine::NearestOnSegments( const Vector &vecPos, int iFirst, int nCount, KartRacingLinePoint_t &point ) const

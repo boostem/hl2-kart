@@ -70,6 +70,11 @@ BEGIN_NETWORK_TABLE_NOBASE( CHL2MPRules, DT_HL2MPRules )
 		RecvPropArray3( RECVINFO_ARRAY( m_flKartStandingBestLap ), RecvPropFloat( RECVINFO( m_flKartStandingBestLap[0] ) ) ),
 		RecvPropArray3( RECVINFO_ARRAY( m_flKartStandingTotalTime ), RecvPropFloat( RECVINFO( m_flKartStandingTotalTime[0] ) ) ),
 		RecvPropArray3( RECVINFO_ARRAY( m_flKartStandingLapStartTime ), RecvPropFloat( RECVINFO( m_flKartStandingLapStartTime[0] ) ) ),
+		RecvPropArray3( RECVINFO_ARRAY( m_nKartMapPos ), RecvPropInt( RECVINFO( m_nKartMapPos[0] ) ) ),
+		RecvPropArray3( RECVINFO_ARRAY( m_nKartMapColor ), RecvPropInt( RECVINFO( m_nKartMapColor[0] ) ) ),
+		RecvPropInt( RECVINFO( m_nKartTrackPoints ) ),
+		RecvPropInt( RECVINFO( m_nKartTrackFinish ) ),
+		RecvPropArray3( RECVINFO_ARRAY( m_nKartTrack ), RecvPropInt( RECVINFO( m_nKartTrack[0] ) ) ),
 		RecvPropString( RECVINFO( m_szKartMusic ) ),
 	#else
 		SendPropBool( SENDINFO( m_bTeamPlayEnabled ) ),
@@ -83,6 +88,11 @@ BEGIN_NETWORK_TABLE_NOBASE( CHL2MPRules, DT_HL2MPRules )
 		SendPropArray3( SENDINFO_ARRAY3( m_flKartStandingBestLap ), SendPropFloat( SENDINFO_ARRAY( m_flKartStandingBestLap ), 0, SPROP_NOSCALE ) ),
 		SendPropArray3( SENDINFO_ARRAY3( m_flKartStandingTotalTime ), SendPropFloat( SENDINFO_ARRAY( m_flKartStandingTotalTime ), 0, SPROP_NOSCALE ) ),
 		SendPropArray3( SENDINFO_ARRAY3( m_flKartStandingLapStartTime ), SendPropFloat( SENDINFO_ARRAY( m_flKartStandingLapStartTime ), 0, SPROP_NOSCALE ) ),
+		SendPropArray3( SENDINFO_ARRAY3( m_nKartMapPos ), SendPropInt( SENDINFO_ARRAY( m_nKartMapPos ), KART_NET_MAP_POS_BITS, SPROP_UNSIGNED ) ),
+		SendPropArray3( SENDINFO_ARRAY3( m_nKartMapColor ), SendPropInt( SENDINFO_ARRAY( m_nKartMapColor ), KART_NET_COLOR_BITS, SPROP_UNSIGNED ) ),
+		SendPropInt( SENDINFO( m_nKartTrackPoints ), 7, SPROP_UNSIGNED ),
+		SendPropInt( SENDINFO( m_nKartTrackFinish ), KART_NET_MAP_POS_BITS, SPROP_UNSIGNED ),
+		SendPropArray3( SENDINFO_ARRAY3( m_nKartTrack ), SendPropInt( SENDINFO_ARRAY( m_nKartTrack ), KART_NET_MAP_POS_BITS, SPROP_UNSIGNED ) ),
 		SendPropString( SENDINFO( m_szKartMusic ) ),
 	#endif
 
@@ -239,6 +249,15 @@ CHL2MPRules::CHL2MPRules()
 		m_flKartStandingBestLap.Set( i, 0.0f );
 		m_flKartStandingTotalTime.Set( i, 0.0f );
 		m_flKartStandingLapStartTime.Set( i, 0.0f );
+		m_nKartMapPos.Set( i, 0 );
+		m_nKartMapColor.Set( i, 0 );
+	}
+
+	m_nKartTrackPoints = 0;
+	m_nKartTrackFinish = 0;
+	for ( int i = 0; i < KART_MAP_MAX_TRACK_POINTS; i++ )
+	{
+		m_nKartTrack.Set( i, 0 );
 	}
 
 #ifndef CLIENT_DLL
@@ -265,6 +284,7 @@ CHL2MPRules::CHL2MPRules()
 
 	m_nKartRaceState = KART_RACE_STATE_NONE;
 	m_flKartStateEndTime = 0.0f;
+	m_flNextKartMapPosTime = 0.0f;
 	m_iKartCountdownTick = 0;
 	m_iKartRacesDone = 0;
 	m_bKartRestartPending = false;
@@ -305,6 +325,16 @@ int CHL2MPRules::GetKartStandingLap( int iPlayer ) const
 int CHL2MPRules::GetKartStandingFlags( int iPlayer ) const
 {
 	return KartStandingIndexValid( iPlayer ) ? m_nKartStandingFlags[iPlayer] : 0;
+}
+
+int CHL2MPRules::GetKartMapPos( int iPlayer ) const
+{
+	return KartStandingIndexValid( iPlayer ) ? m_nKartMapPos[iPlayer] : 0;
+}
+
+int CHL2MPRules::GetKartMapColor( int iPlayer ) const
+{
+	return KartStandingIndexValid( iPlayer ) ? m_nKartMapColor[iPlayer] : 0;
 }
 
 float CHL2MPRules::GetKartStandingBestLap( int iPlayer ) const

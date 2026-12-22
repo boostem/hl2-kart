@@ -87,6 +87,34 @@ enum
 };
 #define KART_NET_STANDING_FLAG_BITS	4
 
+// Minimap (kart_hud_minimap.cpp), on the game rules: the track outline as a
+// closed polyline, set by the race manager once per map, and a position per
+// kart every KART_MAP_POS_INTERVAL seconds for the karts outside the PVS.
+#define KART_MAP_MAX_TRACK_POINTS	64
+#define KART_MAP_POS_INTERVAL		0.2f
+
+// Both are sent as "map positions": x and y in KART_MAP_POS_UNIT steps, packed
+// into KART_NET_MAP_POS_BITS. 0 means no position.
+#define KART_MAP_POS_UNIT			8
+#define KART_MAP_POS_AXIS_BITS		12
+#define KART_NET_MAP_POS_BITS		( 2 * KART_MAP_POS_AXIS_BITS )
+
+inline int KartMapPosEncode( const Vector2D &vecPos )
+{
+	const int nHalf = 1 << ( KART_MAP_POS_AXIS_BITS - 1 );
+	int x = clamp( RoundFloatToInt( vecPos.x / KART_MAP_POS_UNIT ) + nHalf, 1, 2 * nHalf - 1 );
+	int y = clamp( RoundFloatToInt( vecPos.y / KART_MAP_POS_UNIT ) + nHalf, 1, 2 * nHalf - 1 );
+	return ( x << KART_MAP_POS_AXIS_BITS ) | y;
+}
+
+inline Vector2D KartMapPosDecode( int nMapPos )
+{
+	const int nHalf = 1 << ( KART_MAP_POS_AXIS_BITS - 1 );
+	int x = ( nMapPos >> KART_MAP_POS_AXIS_BITS ) - nHalf;
+	int y = ( nMapPos & ( 2 * nHalf - 1 ) ) - nHalf;
+	return Vector2D( x * KART_MAP_POS_UNIT, y * KART_MAP_POS_UNIT );
+}
+
 inline const char *KartRaceStateName( int state )
 {
 	static const char *s_pszNames[KART_RACE_STATE_COUNT] = { "none", "waiting", "countdown", "racing", "finishing", "results" };

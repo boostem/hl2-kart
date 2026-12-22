@@ -214,5 +214,5 @@ Current state on the left of each arrow. Code is under `src/game/client/hl2mp/`,
 
 ## Elements still to be built
 
-The minimap, the split, the incoming warning and the icon art have their own tickets; they use the anchors, sizes and
+The split, the incoming warning and the icon art have their own tickets; they use the anchors, sizes and
 colours above. The stock HL2DM elements that mean nothing in a race stay hidden in kart mode.

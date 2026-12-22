@@ -57,6 +57,7 @@ void CHL2MPRules::KartRaceThink( void )
 	bool bRaceMap = kart_enabled.GetBool() && pManager && pManager->HasRoute();
 
 	KartPlayersThink( bRaceMap );
+	KartMapPosThink();
 
 	if ( !bRaceMap )
 	{
@@ -277,6 +278,47 @@ void CHL2MPRules::KartPlayersThink( bool bRaceMap )
 		{
 			pPlayer->KartStartSpectating();
 		}
+	}
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Every KART_MAP_POS_INTERVAL: where each kart on the track is, for
+//			the minimap. Clients don't get the players outside their PVS.
+//-----------------------------------------------------------------------------
+void CHL2MPRules::KartMapPosThink( void )
+{
+	if ( gpGlobals->curtime < m_flNextKartMapPosTime )
+		return;
+
+	m_flNextKartMapPosTime = gpGlobals->curtime + KART_MAP_POS_INTERVAL;
+
+	for ( int i = 1; i < MAX_PLAYERS_ARRAY_SAFE; i++ )
+	{
+		CHL2MP_Player *pPlayer = ( i <= gpGlobals->maxClients ) ? ToHL2MPPlayer( UTIL_PlayerByIndex( i ) ) : NULL;
+		if ( !pPlayer || !pPlayer->IsConnected() || !pPlayer->IsInKart() || pPlayer->IsObserver() || pPlayer->GetTeamNumber() == TEAM_SPECTATOR )
+		{
+			m_nKartMapPos.Set( i, 0 );
+			continue;
+		}
+
+		m_nKartMapPos.Set( i, KartMapPosEncode( pPlayer->GetAbsOrigin().AsVector2D() ) );
+		m_nKartMapColor.Set( i, pPlayer->GetKartColor() );
+	}
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: From the race manager, whenever it builds the racing line: the
+//			minimap's track outline. The same track again sends nothing.
+//-----------------------------------------------------------------------------
+void CHL2MPRules::SetKartTrack( const CUtlVector< Vector2D > &points, const Vector *pVecFinish )
+{
+	int nPoints = MIN( points.Count(), KART_MAP_MAX_TRACK_POINTS );
+
+	m_nKartTrackPoints = nPoints;
+	m_nKartTrackFinish = pVecFinish ? KartMapPosEncode( pVecFinish->AsVector2D() ) : 0;
+	for ( int i = 0; i < KART_MAP_MAX_TRACK_POINTS; i++ )
+	{
+		m_nKartTrack.Set( i, i < nPoints ? KartMapPosEncode( points[i] ) : 0 );
 	}
 }
 

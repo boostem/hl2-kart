@@ -170,6 +170,7 @@ enum KartHitType
 // Kart color palette: cl_kart_color (client userinfo) indexes into it. Tint only,
 // until custom models with $colortint arrive.
 #define KART_COLOR_COUNT	8
+#define KART_NET_COLOR_BITS	3
 extern const color32 g_KartColors[KART_COLOR_COUNT];
 
 #endif // KART_SHAREDDEFS_H

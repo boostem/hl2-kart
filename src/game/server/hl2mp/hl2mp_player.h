@@ -105,6 +105,7 @@ public:
 	void ApplyKartDriverModel( void );
 	static const char *GetKartModelName( void );
 	void ApplyKartColor( void );
+	int GetKartColor( void ) const { return m_iKartColor; }	// g_KartColors index
 
 	// Kart mode: the player entity is the kart. Latched from kart_enabled at spawn.
 	bool IsInKart( void ) const { return m_bKartMode; }
@@ -266,6 +267,7 @@ private:
 	CNetworkVar( float, m_flKartBumpCooldown );	// seconds until the next bump sound may play
 	CNetworkVar( int, m_nKartDriftDir );		// drift direction, the steer sign at entry (+1 right, -1 left), 0 when not drifting
 	CNetworkVar( int, m_nKartDriverModel );	// model index of the driver the client seats in the kart
+	int m_iKartColor;						// g_KartColors index, see ApplyKartColor
 	CNetworkVar( int, m_nKartSteer );		// steer input this tick (KART_NET_STEER_MAX full right, negative left), for the steering animation
 	CNetworkVar( float, m_flKartSlipAngle );	// heading minus velocity yaw, degrees
 	CNetworkVar( float, m_flKartDriftTime );	// seconds into the current drift
