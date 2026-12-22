@@ -25,6 +25,48 @@ tools/venv/bin/python tools/img2vtf.py crate.png props/crate01 --type model --no
   `$envmap env_cubemap` and `$envmaptint`. Colour choices are up to the artist; edit the VMT as needed.
 - Check a result: `vtf2tga -i <file>.vtf -o out.tga` (Linux SDK, `bin/linux64`).
 
+### PBR texture sets
+
+`tools/pbr2source.py` turns a PBR texture set, as downloaded from ambientCG or Poly Haven, into a world material:
+
+```sh
+tools/venv/bin/python tools/pbr2source.py <set dir> <material path> [--blend <second set>] [--shiny] [--surfaceprop NAME] [--max-size N]
+# e.g.
+tools/venv/bin/python tools/pbr2source.py ~/Downloads/Asphalt012_1K-JPG kart/world/asphalt01 --shiny --surfaceprop concrete
+tools/venv/bin/python tools/pbr2source.py sets/grass kart/world/grass_dirt --blend sets/dirt --surfaceprop grass
+```
+
+`<set dir>` holds one set's images (not searched recursively; PNG, JPEG, TGA, TIFF or BMP, not EXR). Maps are told
+apart by the end of the file name, ignoring case and a trailing resolution such as `_2k`:
+
+| Map | File name ends in | Needed |
+| --- | --- | --- |
+| Colour | `Color`, `diff`, `diffuse`, `col`, `albedo` | yes |
+| Normal, DirectX | `NormalDX`, `nor_dx` | one of the two |
+| Normal, OpenGL | `NormalGL`, `nor_gl` | one of the two |
+| Roughness | `Roughness`, `rough` | no (without it the surface reflects nothing) |
+| Ambient occlusion | `AmbientOcclusion`, `ao` | no |
+
+Everything else (Displacement, Opacity, previews, ...) is ignored. It writes:
+
+- `<path>.vtf`: the colour map, multiplied by the ambient occlusion. A colour map's own alpha is kept.
+- `<path>_normal.vtf`: the normal map in Source's DirectX convention (green down). The DirectX one is taken when a
+  set has both; an OpenGL one gets its green channel flipped (decided by the file name, not the pixels). The alpha is
+  the specular mask: inverted roughness.
+- `<path>.vmt`: `LightmappedGeneric` with `$basetexture`, `$bumpmap`, `$surfaceprop` and `%keywords` (the folders of
+  `<material path>`, for Hammer's texture browser filter).
+- `--shiny` adds `$envmap env_cubemap` with `$normalmapalphaenvmapmask`. The map needs `env_cubemap` entities and
+  `buildcubemaps`.
+- `--blend <second set>` adds `<path>_blend.vtf` and `<path>_blend_normal.vtf` and makes it a `WorldVertexTransition`
+  for displacements: the first set where the vertex alpha is 0, the second where it is 255. On an ordinary brush face
+  vbsp uses only the first set. `--surfaceprop` covers both (add `$surfaceprop2` by hand if they differ). With
+  `--shiny` it also writes `<path>_blendmod.vtf`, a flat `$blendmodulatetexture`: without one the shader applies the
+  first set's specular mask to both.
+- `--max-size` caps the longer side: a power of two, default 1024, at most 2048 (for large world surfaces; models
+  stay at 512, see [modeling-guide.md](modeling-guide.md)). Sides are rounded to the nearest power of two.
+
+Commit only the converted `.vtf` and `.vmt` files, with a `CREDITS.md` row, never the downloaded pack.
+
 ## Sounds
 
 ```sh
