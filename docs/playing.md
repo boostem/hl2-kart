@@ -90,8 +90,24 @@ Open the console and type the name alone to see its value, or the name and a val
 | `kart_steer_curve` | 1.5 | Analog steering curve: 1 is linear, higher is finer near the centre (server) |
 | `kart_debug` | 0 | Overlay with speed, yaw and inputs (needs `sv_cheats 1`) |
 
-Commands: `kart_respawn` (back on the track), `kart_bot_add`, `kart_bot_kick` (host only), `kart_results`. Tuning values (speed, acceleration, drift) are in
-`cfg/kart_tuning.cfg`; reload with `exec kart_tuning`.
+Commands: `kart_respawn` (back on the track), `kart_bot_add`, `kart_bot_kick` (host only), `kart_results`. Tuning values
+(speed, acceleration, steering, drift) are in `cfg/kart_tuning.cfg`, with a comment on each; reload with `exec kart_tuning`.
+
+### Steering feel
+
+Server settings in `cfg/kart_tuning.cfg`. They apply at once, so try values in the console while driving.
+
+| Variable | Default | Does |
+| --- | --- | --- |
+| `kart_steer_ramp` | 0.12 | Seconds from straight to full steering with a key held. Higher is smoother, lower more direct |
+| `kart_steer_return` | 0.08 | Seconds from full steering back to straight after letting go. Steering the other way is faster than either |
+| `kart_grip` | 14 | Grip at low speed: how fast the kart's direction of travel follows its nose. Lower slides more |
+| `kart_grip_high_speed` | 9 | The same at top speed. Much below 5 the slide gets long, like on ice |
+| `kart_turn_scrub` | 0.08 | Part of the top speed lost while steering fully; drifts and boosts lose none. 0 turns it off |
+
+`kart_drift_slip_rate` (90) sets how quickly the kart swings into a drift and straightens out after it.
+To turn the ramp, the slide and the scrub off, set `kart_steer_ramp 0; kart_steer_return 0; kart_grip 1000;
+kart_grip_high_speed 1000; kart_turn_scrub 0`.
 
 ## Bugs
 

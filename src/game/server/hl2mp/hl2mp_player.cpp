@@ -72,6 +72,8 @@ BEGIN_SEND_TABLE_NOBASE( CHL2MP_Player, DT_HL2MPLocalPlayerExclusive )
 	SendPropFloat( SENDINFO( m_flKartSideSpeed ), -1, SPROP_NOSCALE ),
 	SendPropFloat( SENDINFO( m_flKartReverseTime ), -1, SPROP_NOSCALE ),
 	SendPropFloat( SENDINFO( m_flKartBumpCooldown ), -1, SPROP_NOSCALE ),
+	SendPropFloat( SENDINFO( m_flKartSteerRamp ), -1, SPROP_NOSCALE|SPROP_CHANGES_OFTEN ),
+	SendPropFloat( SENDINFO( m_flKartDriftBlend ), -1, SPROP_NOSCALE|SPROP_CHANGES_OFTEN ),
 	SendPropFloat( SENDINFO( m_flKartSlipAngle ), -1, SPROP_NOSCALE|SPROP_CHANGES_OFTEN ),
 	SendPropFloat( SENDINFO( m_flKartDriftTime ), -1, SPROP_NOSCALE ),
 	SendPropFloat( SENDINFO( m_flKartHopTime ), -1, SPROP_NOSCALE ),
@@ -218,6 +220,8 @@ CHL2MP_Player::CHL2MP_Player() : m_PlayerAnimState( this )
 	m_flKartBumpCooldown = 0.0f;
 	m_nKartDriftDir = 0;
 	m_nKartSteer = 0;
+	m_flKartSteerRamp = 0.0f;
+	m_flKartDriftBlend = 0.0f;
 	m_flKartSlipAngle = 0.0f;
 	m_flKartDriftTime = 0.0f;
 	m_flKartHopTime = 0.0f;
@@ -832,6 +836,8 @@ void CHL2MP_Player::ResetKartMovement( float flYaw )
 	m_flKartBumpCooldown = 0.0f;
 	m_nKartDriftDir = 0;
 	m_nKartSteer = 0;
+	m_flKartSteerRamp = 0.0f;
+	m_flKartDriftBlend = 0.0f;
 	m_flKartSlipAngle = 0.0f;
 	m_flKartDriftTime = 0.0f;
 	m_flKartHopTime = 0.0f;

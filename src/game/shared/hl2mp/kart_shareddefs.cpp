@@ -36,6 +36,11 @@ ConVar kart_coast_decel( "kart_coast_decel", "120", KART_TUNING_FLAGS, "Kart dec
 ConVar kart_turn_rate_low( "kart_turn_rate_low", "120", KART_TUNING_FLAGS, "Kart steering rate at low speed, in degrees per second." );
 ConVar kart_turn_rate_high( "kart_turn_rate_high", "70", KART_TUNING_FLAGS, "Kart steering rate at kart_max_speed, in degrees per second." );
 ConVar kart_turn_min_speed( "kart_turn_min_speed", "20", KART_TUNING_FLAGS, "Below this speed (units per second) the kart cannot turn." );
+ConVar kart_steer_ramp( "kart_steer_ramp", "0.12", KART_TUNING_FLAGS, "Seconds the steering takes to go from straight to full while a steer key is held (0 = at once).", true, 0.0f, false, 0.0f );
+ConVar kart_steer_return( "kart_steer_return", "0.08", KART_TUNING_FLAGS, "Seconds the steering takes to go from full back to straight with no steer key held (0 = at once). Steering the other way unwinds it at this rate and kart_steer_ramp's together.", true, 0.0f, false, 0.0f );
+ConVar kart_grip( "kart_grip", "14", KART_TUNING_FLAGS, "How fast the kart's direction of travel turns toward its heading at a standstill, in fractions per second. Lower slides more.", true, 1.0f, false, 0.0f );
+ConVar kart_grip_high_speed( "kart_grip_high_speed", "9", KART_TUNING_FLAGS, "kart_grip at kart_max_speed; in between it follows the speed.", true, 1.0f, false, 0.0f );
+ConVar kart_turn_scrub( "kart_turn_scrub", "0.08", KART_TUNING_FLAGS, "Fraction of the top speed the kart loses while steering fully (not in a drift, a boost or the air).", true, 0.0f, true, 1.0f );
 
 // Analog input (gamepad sticks and triggers; a held key is always a full input)
 ConVar kart_input_deadzone( "kart_input_deadzone", "0.1", KART_TUNING_FLAGS, "Fraction of a stick's or trigger's travel that does nothing. The rest is stretched over the full range.", true, 0, true, 0.9 );
@@ -62,7 +67,7 @@ ConVar kart_drift_min_steer( "kart_drift_min_steer", "0.2", KART_TUNING_FLAGS, "
 ConVar kart_drift_slip_angle( "kart_drift_slip_angle", "25", KART_TUNING_FLAGS, "Degrees the kart's nose points into the turn past its direction of travel while drifting." );
 ConVar kart_drift_turn_min( "kart_drift_turn_min", "45", KART_TUNING_FLAGS, "Drift turn rate while steering against the drift (widest line), in degrees per second." );
 ConVar kart_drift_turn_max( "kart_drift_turn_max", "105", KART_TUNING_FLAGS, "Drift turn rate while steering into the drift (tightest line), in degrees per second." );
-ConVar kart_drift_slip_rate( "kart_drift_slip_rate", "90", KART_TUNING_FLAGS, "How fast the slip angle builds up in a drift and straightens out after it, in degrees per second." );
+ConVar kart_drift_slip_rate( "kart_drift_slip_rate", "90", KART_TUNING_FLAGS, "How fast, at most, the slip angle builds up in a drift and straightens out after it, in degrees per second. The turn rate eases in and out with it." );
 
 // Mini-turbo and boost
 ConVar kart_turbo_charge_min( "kart_turbo_charge_min", "0.75", KART_TUNING_FLAGS, "Mini-turbo charge per second of drifting while steering against the drift." );
@@ -165,3 +170,34 @@ const color32 g_KartColors[KART_COLOR_COUNT] =
 	{  60, 210, 210, 255 },	// cyan
 	{ 240, 120, 190, 255 },	// pink
 };
+
+//-----------------------------------------------------------------------------
+// Purpose: The weight (0 to 1) of the drift in the turn rate and the slip angle
+//			for a drift blend (m_flKartDriftBlend, signed): eased at both ends, so
+//			neither jumps as a drift starts or ends.
+//-----------------------------------------------------------------------------
+float KartDriftWeight( float flBlend )
+{
+	return SimpleSpline( MIN( fabs( flBlend ), 1.0f ) );
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: The drift's share of the slip angle for a drift blend. Positive yaw is
+//			left and a positive blend is a right drift, which turns the heading to
+//			the right of the velocity: a negative angle.
+//-----------------------------------------------------------------------------
+float KartDriftSlip( float flBlend )
+{
+	float flSlip = KartDriftWeight( flBlend ) * kart_drift_slip_angle.GetFloat();
+	return ( flBlend > 0.0f ) ? -flSlip : flSlip;
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Seconds a drift takes to ease in or out: as long as the slip angle needs
+//			when it moves at kart_drift_slip_rate at its fastest, halfway. 1.5 is the
+//			steepest slope of the ease curve (KartDriftWeight).
+//-----------------------------------------------------------------------------
+float KartDriftBlendTime( void )
+{
+	return 1.5f * kart_drift_slip_angle.GetFloat() / MAX( kart_drift_slip_rate.GetFloat(), 1.0f );
+}

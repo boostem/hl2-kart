@@ -115,6 +115,8 @@ public:
 	int GetKartDriftDir( void ) const { return m_nKartDriftDir; }
 	float GetKartSteer( void ) const { return (float)m_nKartSteer / KART_NET_STEER_MAX; }	// -1 full left to 1 full right
 	float GetKartSlipAngle( void ) const { return m_flKartSlipAngle; }
+	float GetKartSteerRamp( void ) const { return m_flKartSteerRamp; }
+	float GetKartDriftBlend( void ) const { return m_flKartDriftBlend; }
 	float GetKartDriftTime( void ) const { return m_flKartDriftTime; }
 	float GetKartDriftCharge( void ) const { return m_flKartDriftCharge; }
 	int GetKartDriftTier( void ) const { return m_nKartDriftTier; }
@@ -269,6 +271,8 @@ private:
 	CNetworkVar( int, m_nKartDriverModel );	// model index of the driver the client seats in the kart
 	int m_iKartColor;						// g_KartColors index, see ApplyKartColor
 	CNetworkVar( int, m_nKartSteer );		// steer input this tick (KART_NET_STEER_MAX full right, negative left), for the steering animation
+	CNetworkVar( float, m_flKartSteerRamp );	// steering applied, ramping toward the input: +1 full right, -1 full left
+	CNetworkVar( float, m_flKartDriftBlend );	// how far the kart has eased into a drift: +1 fully right, -1 fully left, 0 none
 	CNetworkVar( float, m_flKartSlipAngle );	// heading minus velocity yaw, degrees
 	CNetworkVar( float, m_flKartDriftTime );	// seconds into the current drift
 	CNetworkVar( float, m_flKartHopTime );		// seconds airborne since a hop, 0 when not hopping

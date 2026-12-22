@@ -110,6 +110,8 @@ BEGIN_RECV_TABLE_NOBASE( C_HL2MP_Player, DT_HL2MPLocalPlayerExclusive )
 	RecvPropFloat( RECVINFO( m_flKartSideSpeed ) ),
 	RecvPropFloat( RECVINFO( m_flKartReverseTime ) ),
 	RecvPropFloat( RECVINFO( m_flKartBumpCooldown ) ),
+	RecvPropFloat( RECVINFO( m_flKartSteerRamp ) ),
+	RecvPropFloat( RECVINFO( m_flKartDriftBlend ) ),
 	RecvPropFloat( RECVINFO( m_flKartSlipAngle ) ),
 	RecvPropFloat( RECVINFO( m_flKartDriftTime ) ),
 	RecvPropFloat( RECVINFO( m_flKartHopTime ) ),
@@ -180,6 +182,8 @@ BEGIN_PREDICTION_DATA( C_HL2MP_Player )
 	DEFINE_PRED_FIELD_TOL( m_flKartBumpCooldown, FIELD_FLOAT, FTYPEDESC_INSENDTABLE, 0.001f ),
 	DEFINE_PRED_FIELD( m_nKartDriftDir, FIELD_INTEGER, FTYPEDESC_INSENDTABLE ),
 	DEFINE_PRED_FIELD( m_nKartSteer, FIELD_INTEGER, FTYPEDESC_INSENDTABLE ),
+	DEFINE_PRED_FIELD_TOL( m_flKartSteerRamp, FIELD_FLOAT, FTYPEDESC_INSENDTABLE, 0.001f ),
+	DEFINE_PRED_FIELD_TOL( m_flKartDriftBlend, FIELD_FLOAT, FTYPEDESC_INSENDTABLE, 0.001f ),
 	DEFINE_PRED_FIELD_TOL( m_flKartSlipAngle, FIELD_FLOAT, FTYPEDESC_INSENDTABLE, 0.125f ),
 	DEFINE_PRED_FIELD_TOL( m_flKartDriftTime, FIELD_FLOAT, FTYPEDESC_INSENDTABLE, 0.001f ),
 	DEFINE_PRED_FIELD_TOL( m_flKartHopTime, FIELD_FLOAT, FTYPEDESC_INSENDTABLE, 0.001f ),
@@ -251,6 +255,8 @@ C_HL2MP_Player::C_HL2MP_Player() : m_PlayerAnimState( this ), m_iv_angEyeAngles(
 	m_nKartSteer = 0;
 	m_flKartInputForward = 0.0f;
 	m_flKartInputSide = 0.0f;
+	m_flKartSteerRamp = 0.0f;
+	m_flKartDriftBlend = 0.0f;
 	m_flKartSlipAngle = 0.0f;
 	m_flKartDriftTime = 0.0f;
 	m_flKartHopTime = 0.0f;
@@ -604,12 +610,13 @@ void C_HL2MP_Player::DrawKartDebugOverlay( void )
 	DebugRow( "origin", "%.1f %.1f %.1f", vecOrigin.x, vecOrigin.y, vecOrigin.z );
 	// The input the movement uses, and the usercmd move it comes from.
 	DebugRow( "throttle", "%+.2f (move %+.0f of %.0f)", KartThrottleInput( m_flKartInputForward ), m_flKartInputForward, KART_FULL_MOVE );
-	DebugRow( "steer", "%+.2f (move %+.0f of %.0f)", KartSteerInput( m_flKartInputSide ), m_flKartInputSide, KART_FULL_MOVE );
+	DebugRow( "steer", "%+.2f (move %+.0f of %.0f), applied %+.2f", KartSteerInput( m_flKartInputSide ), m_flKartInputSide, KART_FULL_MOVE, m_flKartSteerRamp );
 	DebugRow( "pred errors", "set cl_showerror 1 to log them" );
 
 	// Drift and boost state
 	DebugRow( "drifting", "%s", m_nKartDriftDir > 0 ? "right" : ( m_nKartDriftDir < 0 ? "left" : "no" ) );
 	DebugRow( "slip angle", "%.1f", m_flKartSlipAngle );
+	DebugRow( "drift blend", "%.2f", m_flKartDriftBlend );
 	DebugRow( "drift time", "%.2f", m_flKartDriftTime );
 	DebugRow( "charge/tier", "%.2f / %d", m_flKartDriftCharge, m_nKartDriftTier );
 	DebugRow( "boost left", "%.2f", MAX( 0.0f, m_flKartBoostEndTime - gpGlobals->curtime ) );
