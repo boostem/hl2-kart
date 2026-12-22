@@ -57,6 +57,14 @@ def has_alpha(img):
     return img.getchannel("A").getextrema()[0] < 255
 
 
+def mip(img, size, flags):
+    if flags & FLAG_NORMAL:
+        # A normal map's alpha is a specular mask, not transparency. Resize the channels one by one, or
+        # Pillow weights the normals by the mask and loses them where it is zero.
+        return Image.merge(img.mode, [c.resize(size, Image.BOX) for c in img.split()])
+    return img.resize(size, Image.BOX)
+
+
 def dxt_blocks(img, fmt):
     """Raw DXT block data for one mip level (DDS header stripped)."""
     if img.width < 4 or img.height < 4:
@@ -75,7 +83,7 @@ def encode_vtf(img, flags=0):
     mips = [img]
     while mips[-1].width > 1 or mips[-1].height > 1:
         w, h = mips[-1].size
-        mips.append(img.resize((max(1, w // 2), max(1, h // 2)), Image.BOX))
+        mips.append(mip(img, (max(1, w // 2), max(1, h // 2)), flags))
     r, g, b = (c / 255.0 for c in img.convert("RGB").resize((1, 1), Image.BOX).getpixel((0, 0)))
     refl = [c ** 2.2 for c in (r, g, b)]
     header = struct.pack(
