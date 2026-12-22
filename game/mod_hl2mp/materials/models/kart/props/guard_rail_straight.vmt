@@ -1,0 +1,5 @@
+"VertexLitGeneric"
+{
+	"$basetexture" "models/kart/props/guard_rail_straight"
+	"$surfaceprop" "metal"
+}

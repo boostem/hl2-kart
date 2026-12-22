@@ -1,0 +1,5 @@
+"VertexLitGeneric"
+{
+	"$basetexture" "models/kart/props/tire_stack"
+	"$surfaceprop" "rubbertire"
+}

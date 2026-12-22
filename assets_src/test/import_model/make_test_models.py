@@ -4,7 +4,8 @@
 
 workbench.gltf  four legs, a top and a vise in a node hierarchy; textured wood and flat colours, so it is baked
 cone.obj/.mtl   a traffic cone in three flat colours, so it gets a palette texture
---extra writes palette.glb (one image shared by the whole model) and cone.fbx to <dir> instead, for the self-test.
+--extra writes palette.glb (one image shared by the whole model), cone.fbx and sign.glb (a pole, a two-sided sheet
+with a material of its own and two UCX_ collision meshes) to <dir> instead, for the self-test.
 """
 import math
 import os
@@ -101,6 +102,22 @@ def palette():
         add(name, bm, mat, None, (0, 0, z))
 
 
+def sign():
+    """A pole with a flat sign that has a front and a back in the same place; 2 metres tall."""
+    steel, face = material("steel", (0.3, 0.3, 0.3)), material("face", (1, 1, 1))
+    add("pole", box(0.1, 0.1, 2), steel, None, (0, 0, 1))
+    bm = bmesh.new()
+    uv = bm.loops.layers.uv.new("UVMap")
+    corners = [(-0.5, -0.06, 1), (0.5, -0.06, 1), (0.5, -0.06, 2), (-0.5, -0.06, 2)]
+    for order in ((0, 1, 2, 3), (3, 2, 1, 0)):
+        quad = bm.faces.new([bm.verts.new(corners[i]) for i in order])
+        for loop, i in zip(quad.loops, order):
+            loop[uv].uv = ((0, 0), (1, 0), (1, 1), (0, 1))[i]
+    add("face", bm, face)
+    add("UCX_pole", box(0.1, 0.1, 0.9), steel, None, (0, 0, 0.45))
+    add("UCX_face", box(1, 0.1, 1), steel, None, (0, 0, 1.5))
+
+
 def main():
     extra = sys.argv[sys.argv.index("--extra") + 1] if "--extra" in sys.argv else None
     clear = lambda: bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -111,6 +128,9 @@ def main():
         clear()
         traffic_cone()
         bpy.ops.export_scene.fbx(filepath=os.path.join(extra, "cone.fbx"))
+        clear()
+        sign()
+        bpy.ops.export_scene.gltf(filepath=os.path.join(extra, "sign.glb"), export_format="GLB")
         return
     workbench()
     bpy.ops.export_scene.gltf(filepath=os.path.join(HERE, "workbench.gltf"), export_format="GLTF_SEPARATE")

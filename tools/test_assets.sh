@@ -42,6 +42,8 @@ def tar(pid, name, link=None):
 
 
 (d / "single.wav").write_bytes(b"RIFF")
+(d / "extra.txt").write_bytes(b"x")
+extra = {k: v for k, v in entry("extra", d / "extra.txt").items() if k in ("url", "sha256")}
 
 
 packs = [
@@ -53,6 +55,9 @@ packs = [
     tar("tarslip", "../escaped.txt"),
     tar("tarlink", "link", link="/etc"),
     entry("single", d / "single.wav"),
+    entry("also", d / "single.wav", also=[dict(extra, path="textures/x.txt")]),
+    entry("alsobad", d / "single.wav", also=[dict(extra, path="x.txt", sha256="0" * 64)]),
+    entry("alsoslip", d / "single.wav", also=[dict(extra, path="../escaped.txt")]),
 ]
 (d / "manifest.json").write_text(json.dumps({"packs": packs}))
 PY
@@ -79,6 +84,12 @@ fetch tar single
 [ -f "$T/cache/single/files/single.wav" ]
 expect_fail 'escapes the unpack directory' tarslip
 expect_fail 'is a link or a device' tarlink
+fetch also
+[ -f "$T/cache/also/files/single.wav" ] && [ -f "$T/cache/also/files/textures/x.txt" ]
+fetch --verify also
+expect_fail 'checksum mismatch' alsobad
+[ ! -e "$T/cache/alsobad/files" ]
+expect_fail 'escapes the unpack directory' alsoslip
 [ -z "$(find "$T" -name escaped.txt)" ]
 [ ! -e "$T/cache/tarlink/files" ]
 expect_fail 'is not allowed' denied

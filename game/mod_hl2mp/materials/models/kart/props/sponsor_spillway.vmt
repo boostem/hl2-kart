@@ -1,0 +1,5 @@
+"VertexLitGeneric"
+{
+	"$basetexture" "models/kart/props/sponsor_spillway"
+	"$surfaceprop" "metal"
+}

@@ -63,15 +63,31 @@ def load_manifest(path):
     return by_id
 
 
+def check_source(item):
+    if not isinstance(item.get("url"), str) or urllib.parse.urlsplit(item["url"]).scheme not in ("https", "http", "file"):
+        raise FetchError("url must be an https, http or file URL")
+    if not isinstance(item.get("sha256"), str) or not re.fullmatch(r"[0-9a-fA-F]{64}", item["sha256"]):
+        raise FetchError("sha256 must be 64 hex digits")
+
+
 def check_entry(pack):
     """Raise if the entry can't be fetched; return the notes to print."""
     reason = licences.refusal(pack.get("licence"))
     if reason:
         raise FetchError(reason)
-    if not isinstance(pack.get("url"), str) or urllib.parse.urlsplit(pack["url"]).scheme not in ("https", "http", "file"):
-        raise FetchError("url must be an https, http or file URL")
-    if not isinstance(pack.get("sha256"), str) or not re.fullmatch(r"[0-9a-fA-F]{64}", pack["sha256"]):
-        raise FetchError("sha256 must be 64 hex digits")
+    also = pack.get("also", [])
+    if not isinstance(also, list):
+        raise FetchError("also must be a list")
+    for part in also:
+        if not isinstance(part, dict) or not isinstance(part.get("path"), str) or not part["path"]:
+            raise FetchError("also: every file needs url, sha256 and path")
+        if safe_name(part["path"]) in ("", "."):
+            raise FetchError("also: bad path")
+        check_source(part)
+    check_source(pack)
+    names = [path.name for _, path in sources(pack)]
+    if len(set(names)) < len(names):
+        raise FetchError("also: two files have the same name in their urls")
     files = pack.get("files")
     if files is not None and not (isinstance(files, list) and files and all(isinstance(f, str) for f in files)):
         raise FetchError("files must be a list of paths")
@@ -88,21 +104,25 @@ def sha256(path):
     return digest.hexdigest()
 
 
-def download_path(pack):
-    name = urllib.parse.unquote(urllib.parse.urlsplit(pack["url"]).path).rsplit("/", 1)[-1]
+def sources(pack):
+    """The pack's own file and those in its "also" list, as (item with url and sha256, cached path)."""
+    return [(item, download_path(pack, item)) for item in [pack] + pack.get("also", [])]
+
+
+def download_path(pack, item=None):
+    name = urllib.parse.unquote(urllib.parse.urlsplit((item or pack)["url"]).path).rsplit("/", 1)[-1]
     name = re.sub(r"[^A-Za-z0-9._-]", "_", name).lstrip(".") or "pack"
     return cache_root() / pack["id"] / "download" / name
 
 
-def download(pack):
-    dest = download_path(pack)
-    want = pack["sha256"].lower()
+def download(item, dest):
+    want = item["sha256"].lower()
     if dest.is_file() and sha256(dest) == want:
         return dest
     dest.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=dest.parent, prefix=".part-")
     try:
-        request = urllib.request.Request(pack["url"], headers={"User-Agent": USER_AGENT})
+        request = urllib.request.Request(item["url"], headers={"User-Agent": USER_AGENT})
         try:
             with os.fdopen(fd, "wb") as out, urllib.request.urlopen(request, timeout=60) as response:
                 shutil.copyfileobj(response, out)
@@ -181,10 +201,12 @@ def fetch(pack):
     # files/ exists only after a successful fetch.
     if files.exists():
         shutil.rmtree(files)
-    archive = download(pack)
+    archive, *also = [download(item, path) for item, path in sources(pack)]
     tmp = Path(tempfile.mkdtemp(dir=pack_dir, prefix=".unpack-"))
     try:
         unpack(archive, pack.get("files"), tmp)
+        for part, path in zip(pack.get("also", []), also):
+            write_member(open(path, "rb"), tmp / safe_name(part["path"]))
         tmp.rename(files)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -194,15 +216,15 @@ def fetch(pack):
 def verify(pack, must_be_cached):
     for note in check_entry(pack):
         print(f"{pack['id']}: note: {note}")
-    path = download_path(pack)
-    if not path.is_file():
+    if not all(path.is_file() for _, path in sources(pack)):
         if must_be_cached:
             raise FetchError("not downloaded")
         print(f"{pack['id']}: manifest OK, not downloaded")
         return
-    got = sha256(path)
-    if got != pack["sha256"].lower():
-        raise FetchError(f"checksum mismatch: {path} is {got}")
+    for item, path in sources(pack):
+        got = sha256(path)
+        if got != item["sha256"].lower():
+            raise FetchError(f"checksum mismatch: {path} is {got}")
     print(f"{pack['id']}: OK")
 
 
@@ -214,7 +236,7 @@ def show(packs):
         state = "refused" if licences.refusal(licence) else ""
         if not state:
             try:
-                state = "downloaded" if download_path(pack).is_file() else "not downloaded"
+                state = "downloaded" if all(p.is_file() for _, p in sources(pack)) else "not downloaded"
             except (KeyError, TypeError, AttributeError, ValueError):
                 state = "bad entry"
         print(f"{pid}\t{licence or '-'}\t{pack.get('author') or '-'}\t{state}")
