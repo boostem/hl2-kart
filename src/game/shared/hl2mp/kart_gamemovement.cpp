@@ -51,6 +51,14 @@ struct KartContact_t
 	float	flDepth;		// how far along the normal the kart has to move
 };
 
+// Most the direction of travel may be off the heading when a kart lands, in
+// degrees. Any more is taken up at once.
+#define KART_MAX_LANDING_SLIP	60.0f
+
+// Below this horizontal speed (units per second) an airborne kart's direction
+// of travel says nothing about its slip.
+#define KART_MIN_SLIP_SPEED		50.0f
+
 //-----------------------------------------------------------------------------
 // Purpose: What a kart's move hits: what a player's does, less other karts. A
 //			solid kart would stop this one dead, on the client at a place where the
@@ -255,8 +263,9 @@ void CKartGameMovement::KartPlayerMove( void )
 //			KartInputAxis), and IN_JUMP (hop and drift), from the usercmd. Never client-only convars:
 //			the server has to reproduce this exactly.
 //			State: m_flKartSpeed, m_flKartYaw, m_flKartSideSpeed, m_flKartReverseTime,
-//			m_flKartBumpCooldown and the hop and drift state (m_nKartDriftDir,
-//			m_flKartSlipAngle, m_flKartDriftTime, m_flKartHopTime), the
+//			m_flKartBumpCooldown, the steering (m_flKartSteerRamp), the slip angle
+//			(m_flKartSlipAngle) and the hop and drift state (m_nKartDriftDir,
+//			m_flKartDriftBlend, m_flKartDriftTime, m_flKartHopTime), the
 //			mini-turbo charge (m_flKartDriftCharge, m_nKartDriftTier), the boost
 //			(m_flKartBoostEndTime, m_flKartBoostScale), the boost pads
 //			(m_nKartPadsTouched, m_flKartPadNextBoost) and the hit reaction
@@ -264,6 +273,12 @@ void CKartGameMovement::KartPlayerMove( void )
 //			Tuning: replicated convars, the same value on both sides.
 //			Time: gpGlobals->frametime, which is TICK_INTERVAL on both sides, and
 //			gpGlobals->curtime (the boost's and the hit's end), the predicted tick's time.
+//
+//			Steering: the input ramps m_flKartSteerRamp, which turns the heading.
+//			The velocity follows the heading at the kart's grip, so it lags a few
+//			degrees in a turn. A drift adds its own, fixed slip to that lag;
+//			m_flKartSlipAngle is the sum. In the air the slip is whatever the real
+//			velocity makes it, and the grip takes it up from there on landing.
 //
 //			Hits: only the server starts one (CHL2MP_Player::KartApplyHit); this
 //			plays it out and ends it. A spin-out takes every input away and skids
@@ -330,6 +345,17 @@ void CKartGameMovement::KartMove( void )
 
 	const bool bOffroad = KartIsOffroad( bOnGround );
 
+	KartUpdateSteer( flSteer, flFrametime );
+	const float flSteerRamp = pKart->m_flKartSteerRamp;
+
+	// The tyres scrub speed off in a hard turn, but not in a drift. Coming out of
+	// one the scrub eases in.
+	float flScrub = 0.0f;
+	if ( bOnGround && pKart->m_nKartDriftDir == 0 )
+	{
+		flScrub = kart_turn_scrub.GetFloat() * flSteerRamp * flSteerRamp * ( 1.0f - KartDriftWeight( pKart->m_flKartDriftBlend ) );
+	}
+
 	float flSpeed;
 	if ( nHit == KART_HIT_SPINOUT )
 	{
@@ -339,13 +365,17 @@ void CKartGameMovement::KartMove( void )
 	}
 	else
 	{
-		flSpeed = KartUpdateSpeed( pKart->m_flKartSpeed, flThrottle, bOffroad, flFrametime );
+		flSpeed = KartUpdateSpeed( pKart->m_flKartSpeed, flThrottle, bOffroad, flScrub, flFrametime );
 
 		if ( nHit == KART_HIT_STUN )
 		{
 			flSpeed = MIN( flSpeed, kart_max_speed.GetFloat() * pKart->GetKartTopSpeedScale() * kart_stun_speed_scale.GetFloat() );
 		}
 	}
+
+	// The part of the slip that is the velocity lagging the heading, not the drift.
+	const float flOldSlip = pKart->m_flKartSlipAngle;
+	float flLag = flOldSlip - KartDriftSlip( pKart->m_flKartDriftBlend );
 
 	KartUpdateHopAndDrift( flSpeed, flSteer, bJumpHeld, bJumpPressed, bOnGround, flFrametime );
 
@@ -358,31 +388,56 @@ void CKartGameMovement::KartMove( void )
 	}
 
 	// Heading: positive yaw is left, so D (positive sidemove) decreases yaw.
-	float flYaw = pKart->m_flKartYaw;
-	const int nDriftDir = pKart->m_nKartDriftDir;
+	// Normal steering and the drift's turn rate are blended as a drift eases in or
+	// out, so the kart never changes its turn rate in one tick.
+	// Off-road there is less grip: both turn rates are lower.
 	const float flGrip = bOffroad ? kart_offroad_grip_scale.GetFloat() : 1.0f;
-	if ( nDriftDir != 0 )
+
+	const float flDriftBlend = pKart->m_flKartDriftBlend;
+	const float flDriftWeight = KartDriftWeight( flDriftBlend );
+
+	// A hop steers like the ground, so it can swing the nose into a corner.
+	const bool bFullSteer = bOnGround || pKart->m_flKartHopTime > 0.0f;
+	const float flSteerYaw = -flSteerRamp * KartTurnRate( flSpeed, bFullSteer ) * ( 1.0f - flDriftWeight ) * flGrip * flFrametime;
+
+	float flDriftYaw = 0.0f;
+	if ( flDriftWeight > 0.0f )
 	{
 		// Drifting: the kart always turns the drift's way. Steering into the drift
 		// tightens the turn, steering against it widens it, no steer is in between.
-		float flRate = RemapVal( flSteer * nDriftDir, -1.0f, 1.0f, kart_drift_turn_min.GetFloat(), kart_drift_turn_max.GetFloat() );
+		const float flDir = ( flDriftBlend > 0.0f ) ? 1.0f : -1.0f;
+		float flRate = RemapVal( flSteerRamp * flDir, -1.0f, 1.0f, kart_drift_turn_min.GetFloat(), kart_drift_turn_max.GetFloat() );
 		if ( !bOnGround )
 		{
 			flRate *= kart_air_turn_scale.GetFloat();
 		}
-		flYaw = AngleNormalize( flYaw - nDriftDir * flRate * flGrip * flFrametime );
-	}
-	else if ( flSteer != 0.0f )
-	{
-		// A hop steers like the ground, so it can swing the nose into a corner.
-		bool bFullSteer = bOnGround || pKart->m_flKartHopTime > 0.0f;
-		flYaw = AngleNormalize( flYaw - flSteer * KartTurnRate( flSpeed, bFullSteer ) * flGrip * flFrametime );
+		flDriftYaw = -flDir * flRate * flDriftWeight * flGrip * flFrametime;
 	}
 
+	const float flYaw = AngleNormalize( pKart->m_flKartYaw + flSteerYaw + flDriftYaw );
+
 	// The kart moves along its velocity yaw, which lags the heading by the slip
-	// angle in and just after a drift: the kart slides with its nose pointing
-	// into the turn. The body (render) yaw stays the heading.
-	Vector vecMoveDir = KartForward( flYaw - pKart->m_flKartSlipAngle );
+	// angle. On the ground normal steering turns only the heading and the grip
+	// brings the velocity after it; in a drift the velocity turns along, held at
+	// the drift's angle. In the air there is no grip, only air control toward
+	// the heading. The body (render) yaw stays the heading.
+	float flSlip = KartDriftSlip( flDriftBlend );
+	if ( bOnGround )
+	{
+		flLag = clamp( flLag + flSteerYaw, -KART_MAX_LANDING_SLIP, KART_MAX_LANDING_SLIP );
+		flSlip += flLag * ( 1.0f - MIN( KartGrip( flSpeed ) * flFrametime, 1.0f ) );
+
+		// A drift takes over the slip the kart comes into it with (from the hop or
+		// the turn before it): up to the drift's angle, the grip doesn't take it back.
+		if ( pKart->m_nKartDriftDir != 0 )
+		{
+			const float flSide = -pKart->m_nKartDriftDir;	// the sign of the drift's slip
+			const float flHeld = MIN( flOldSlip * flSide, kart_drift_slip_angle.GetFloat() );
+			flSlip = MAX( flSlip * flSide, flHeld ) * flSide;
+		}
+	}
+	pKart->m_flKartSlipAngle = flSlip;
+	Vector vecMoveDir = KartForward( flYaw - flSlip );
 
 	// The slide from another kart's bump, across the direction of travel.
 	const Vector vecSideDir( vecMoveDir.y, -vecMoveDir.x, 0.0f );
@@ -400,8 +455,8 @@ void CKartGameMovement::KartMove( void )
 
 	if ( bOnGround )
 	{
-		// On the ground the velocity is the velocity yaw times the speed, no
-		// momentum sideways but a bump's: the kart goes where it points, less the slip.
+		// On the ground the velocity is the velocity yaw times the speed, plus a
+		// bump's slide: the kart goes where it points, less the slip.
 		mv->m_vecVelocity.x = vecMoveDir.x * flSpeed + vecSideDir.x * flSide;
 		mv->m_vecVelocity.y = vecMoveDir.y * flSpeed + vecSideDir.y * flSide;
 		mv->m_vecVelocity.z = 0.0f;
@@ -508,6 +563,23 @@ void CKartGameMovement::KartMove( void )
 		flSide = clamp( flSideLeft, MIN( flSide, 0.0f ), MAX( flSide, 0.0f ) );
 	}
 
+	// Off the ground the slip is where the kart really goes, so it lands on that
+	// line and the grip turns it from there instead of it snapping to the heading.
+	if ( !bOnGround )
+	{
+		Vector2D vecTravel( mv->m_vecVelocity.x, mv->m_vecVelocity.y );
+		vecTravel.x -= vecSideDir.x * flSide;	// a bump's slide isn't slip: it has its own state
+		vecTravel.y -= vecSideDir.y * flSide;
+		if ( flSpeed < 0.0f )
+		{
+			vecTravel *= -1.0f;		// reversing: the velocity points out of the back
+		}
+		if ( vecTravel.LengthSqr() > KART_MIN_SLIP_SPEED * KART_MIN_SLIP_SPEED )
+		{
+			pKart->m_flKartSlipAngle = AngleDiff( flYaw, RAD2DEG( atan2( vecTravel.y, vecTravel.x ) ) );
+		}
+	}
+
 	pKart->m_flKartSideSpeed = flSide;
 	pKart->m_flKartSpeed = flSpeed;
 	pKart->m_flKartYaw = flYaw;
@@ -553,9 +625,9 @@ bool CKartGameMovement::KartIsOffroad( bool bOnGround )
 //			jump ends the drift with a boost of that tier's duration. A drift that
 //			ends below the minimum speed (here) or on a bump (KartMove) gives none.
 //
-//			Slip: the slip angle (heading minus velocity yaw) moves toward the
-//			drift's at kart_drift_slip_rate, and back to zero the same way once
-//			the drift ends, so the kart straightens out instead of snapping.
+//			Blend: m_flKartDriftBlend moves to the drift's side while it lasts and
+//			back to zero once it ends. KartMove eases the turn rate and the slip
+//			angle with it, over KartDriftBlendTime seconds.
 //-----------------------------------------------------------------------------
 void CKartGameMovement::KartUpdateHopAndDrift( float flSpeed, float flSteer, bool bJumpHeld, bool bJumpPressed, bool &bOnGround, float flFrametime )
 {
@@ -608,10 +680,7 @@ void CKartGameMovement::KartUpdateHopAndDrift( float flSpeed, float flSteer, boo
 	}
 	pKart->m_nKartDriftTier = KartTurboTier( pKart->m_flKartDriftCharge );
 
-	// Positive yaw is left and +1 is a right drift, which turns the heading to the
-	// right of the velocity: a negative slip angle.
-	float flSlipTarget = -nDir * kart_drift_slip_angle.GetFloat();
-	pKart->m_flKartSlipAngle = Approach( flSlipTarget, pKart->m_flKartSlipAngle, kart_drift_slip_rate.GetFloat() * flFrametime );
+	pKart->m_flKartDriftBlend = Approach( nDir, pKart->m_flKartDriftBlend, flFrametime / MAX( KartDriftBlendTime(), 0.001f ) );
 }
 
 //-----------------------------------------------------------------------------
@@ -700,9 +769,11 @@ void CKartGameMovement::KartTouchBoostPads( void )
 //			Top speed is kart_max_speed times the kart's top speed scale (kart
 //			bots' difficulty and rubber-banding), and kart_offroad_speed_scale
 //			off-road: driving onto grass slows the kart like a boost ending does.
-//			Braking and reversing are the same everywhere.
+//			Braking and reversing are the same everywhere. A hard turn takes flScrub
+//			of the top speed off: above what is left the kart slows down to it,
+//			throttle or not.
 //-----------------------------------------------------------------------------
-float CKartGameMovement::KartUpdateSpeed( float flSpeed, float flThrottle, bool bOffroad, float flFrametime )
+float CKartGameMovement::KartUpdateSpeed( float flSpeed, float flThrottle, bool bOffroad, float flScrub, float flFrametime )
 {
 	CHL2MP_Player *pKart = GetKartPlayer();
 
@@ -721,11 +792,18 @@ float CKartGameMovement::KartUpdateSpeed( float flSpeed, float flThrottle, bool 
 		return Approach( flMaxSpeed, flSpeed, flRate * flFrametime );
 	}
 
+	const float flTurnSpeed = flMaxSpeed * ( 1.0f - flScrub );
+	if ( flSpeed > flTurnSpeed && flThrottle >= 0.0f )
+	{
+		pKart->m_flKartReverseTime = 0.0f;
+		return Approach( flTurnSpeed, flSpeed, kart_accel.GetFloat() * flFrametime );
+	}
+
 	if ( flThrottle > 0.0f )
 	{
 		pKart->m_flKartReverseTime = 0.0f;
 
-		const float flTarget = flMaxSpeed * flThrottle;
+		const float flTarget = MIN( flMaxSpeed * flThrottle, flTurnSpeed );
 		if ( flSpeed > flTarget )
 			return Approach( flTarget, flSpeed, kart_coast_decel.GetFloat() * flFrametime );
 
@@ -767,6 +845,41 @@ float CKartGameMovement::KartUpdateSpeed( float flSpeed, float flThrottle, bool 
 
 	pKart->m_flKartReverseTime = 0.0f;
 	return Approach( 0.0f, flSpeed, kart_coast_decel.GetFloat() * flFrametime );
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Moves the applied steering toward the input: full in kart_steer_ramp
+//			seconds, back to straight in kart_steer_return, and at both rates
+//			together while it is still turned the other way (counter-steer).
+//-----------------------------------------------------------------------------
+void CKartGameMovement::KartUpdateSteer( float flInput, float flFrametime )
+{
+	CHL2MP_Player *pKart = GetKartPlayer();
+	const float flSteer = pKart->m_flKartSteerRamp;
+
+	// The floor is under a tick, so 0 seconds is at once.
+	const float flRampStep = flFrametime / MAX( kart_steer_ramp.GetFloat(), 0.001f );
+	const float flReturnStep = flFrametime / MAX( kart_steer_return.GetFloat(), 0.001f );
+
+	float flStep;
+	if ( flInput * flSteer < 0.0f )
+		flStep = flRampStep + flReturnStep;
+	else if ( fabs( flInput ) < fabs( flSteer ) )
+		flStep = flReturnStep;
+	else
+		flStep = flRampStep;
+
+	pKart->m_flKartSteerRamp = Approach( flInput, flSteer, flStep );
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Grip for a speed: kart_grip at a standstill to kart_grip_high_speed at
+//			top speed.
+//-----------------------------------------------------------------------------
+float CKartGameMovement::KartGrip( float flSpeed )
+{
+	const float flMaxSpeed = MAX( kart_max_speed.GetFloat(), 1.0f );
+	return RemapValClamped( fabs( flSpeed ) / flMaxSpeed, 0.0f, 1.0f, kart_grip.GetFloat(), kart_grip_high_speed.GetFloat() );
 }
 
 //-----------------------------------------------------------------------------

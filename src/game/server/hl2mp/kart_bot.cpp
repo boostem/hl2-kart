@@ -389,6 +389,32 @@ static int KartBot_SteerToward( float flError, int nLastSteer, float flDeadzone 
 	return 0;
 }
 
+// The yaw a kart that isn't drifting ends up travelling along if it lets go of the
+// steering now: the steering takes kart_steer_return to straighten out, and the
+// turn of a drift that just ended fades with its blend. Without this a bot
+// steers past its aim point and weaves.
+static float KartBot_SettledYaw( const CHL2MP_Player *pBot, float flMaxSpeed )
+{
+	const float flSpeed = pBot->GetKartSpeed();
+	float flRate = RemapValClamped( fabs( flSpeed ) / flMaxSpeed, 0.0f, 1.0f, kart_turn_rate_low.GetFloat(), kart_turn_rate_high.GetFloat() );
+	if ( flSpeed < 0.0f )
+	{
+		flRate = -flRate;
+	}
+
+	const float flSteer = pBot->GetKartSteerRamp();
+	float flTurn = 0.5f * flSteer * fabs( flSteer ) * flRate * kart_steer_return.GetFloat();
+
+	// The area under what is left of the blend's ease curve (KartDriftWeight).
+	const float flBlend = pBot->GetKartDriftBlend();
+	const float b = fabs( flBlend );
+	const float flArea = b * b * b * ( 1.0f - 0.5f * b ) * KartDriftBlendTime();
+	const float flDriftRate = 0.5f * ( kart_drift_turn_min.GetFloat() + kart_drift_turn_max.GetFloat() );
+	flTurn += ( flBlend > 0.0f ? 1.0f : -1.0f ) * flDriftRate * flArea;
+
+	return pBot->GetKartYaw() - flTurn;		// steering right decreases yaw
+}
+
 // Fastest speed, up to flTopSpeed, at which the steering (or a drift) can
 // follow a line turning flCurve degrees per unit. The steering rate follows
 // the speed as a fraction of kart_max_speed (flMaxSpeed), times flGrip (less
@@ -769,11 +795,13 @@ void CKartBotSystem::BuildCommand( CHL2MP_Player *pBot, KartBotState_t &st, CUse
 	const float flDeadzone = kart_bot_steer_deadzone.GetFloat() * skill.flDeadzoneScale;
 
 	// Pure pursuit: the aim point ahead on the line, and how far it is off the
-	// direction the kart travels (its heading less the drift's slip).
+	// direction the kart travels: in a drift its heading less the drift's slip,
+	// else where it settles once the grip has caught up with the steering.
 	float flLookahead = Lerp( clamp( fabs( flSpeed ) / flMaxSpeed, 0.0f, 1.0f ), kart_bot_lookahead_min.GetFloat(), kart_bot_lookahead.GetFloat() );
 	KartRacingLinePoint_t aim;
 	line.GetPoint( st.flDistance + flLookahead, aim );
-	float flTravelYaw = pBot->GetKartYaw() - pBot->GetKartSlipAngle();
+	float flTravelYaw = pBot->IsDrifting() ? pBot->GetKartYaw() - KartDriftSlip( pBot->GetKartDriftBlend() )
+		: KartBot_SettledYaw( pBot, flMaxSpeed );
 	float flError = AngleDiff( UTIL_VecToYaw( aim.pos - vecOrigin ), flTravelYaw );	// positive: to the left
 
 	// Steering noise: the aim wanders slowly, more at lower difficulty.

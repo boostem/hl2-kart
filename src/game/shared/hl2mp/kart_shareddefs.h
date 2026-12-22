@@ -48,6 +48,11 @@ extern ConVar kart_turn_rate_high;
 extern ConVar kart_turn_min_speed;
 extern ConVar kart_input_deadzone;
 extern ConVar kart_steer_curve;
+extern ConVar kart_steer_ramp;
+extern ConVar kart_steer_return;
+extern ConVar kart_grip;
+extern ConVar kart_grip_high_speed;
+extern ConVar kart_turn_scrub;
 extern ConVar kart_air_turn_scale;
 extern ConVar kart_air_control;
 extern ConVar kart_bump_threshold;
@@ -114,6 +119,15 @@ inline float KartSteerInput( float flSideMove )			{ return KartInputAxis( flSide
 // left) to KART_NET_STEER_MAX.
 #define KART_NET_STEER_MAX	15
 #define KART_NET_STEER_BITS	5	// signed
+
+// For a drift blend (m_flKartDriftBlend: +1 fully in a right drift, -1 a left one,
+// 0 none): the drift's weight in the turn rate (0 to 1) and its share of the slip
+// angle in degrees. The rest of the slip is the velocity lagging in a turn.
+float KartDriftWeight( float flBlend );
+float KartDriftSlip( float flBlend );
+
+// Seconds the drift blend takes from 0 to 1.
+float KartDriftBlendTime( void );
 
 // What an item does to the kart it hits (CHL2MP_Player::KartApplyHit). The
 // kart movement plays the state out until m_flKartHitEndTime.

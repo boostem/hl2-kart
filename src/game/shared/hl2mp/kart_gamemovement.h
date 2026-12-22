@@ -60,14 +60,21 @@ protected:
 	void			KartMove( void );
 
 	// The speed after one tick of throttle, signed (negative is reversing).
-	float			KartUpdateSpeed( float flSpeed, float flThrottle, bool bOffroad, float flFrametime );
+	// flScrub is the fraction of the top speed lost to a hard turn.
+	float			KartUpdateSpeed( float flSpeed, float flThrottle, bool bOffroad, float flScrub, float flFrametime );
 
 	// True while the off-road penalty applies this tick.
 	bool			KartIsOffroad( bool bOnGround );
 
+	// Moves the applied steering one tick toward the input.
+	void			KartUpdateSteer( float flInput, float flFrametime );
+
+	// How fast the velocity turns toward the heading (fraction per second) for a speed.
+	static float	KartGrip( float flSpeed );
+
 	// Hop and drift state for one tick: starts a hop (which takes the kart off
 	// the ground, so bOnGround can change), enters, keeps or ends the drift and
-	// moves the slip angle toward the drift's.
+	// eases the drift blend in or out.
 	void			KartUpdateHopAndDrift( float flSpeed, float flSteer, bool bJumpHeld, bool bJumpPressed, bool &bOnGround, float flFrametime );
 
 	// Mini-turbo tier (0-3) for a drift charge.

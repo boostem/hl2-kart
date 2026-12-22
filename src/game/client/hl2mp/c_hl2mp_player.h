@@ -273,6 +273,8 @@ private:
 	float	m_flKartBumpCooldown;	// seconds until the next bump sound may play
 	int		m_nKartDriftDir;	// drift direction, the steer sign at entry (+1 right, -1 left), 0 when not drifting
 	int		m_nKartSteer;		// steer input this tick (KART_NET_STEER_MAX full right, negative left)
+	float	m_flKartSteerRamp;	// steering applied, ramping toward the input: +1 full right, -1 full left (local player only)
+	float	m_flKartDriftBlend;	// how far the kart has eased into a drift: +1 fully right, -1 fully left, 0 none (local player only)
 	float	m_flKartSlipAngle;	// heading minus velocity yaw, degrees
 	float	m_flKartDriftTime;	// seconds into the current drift
 	float	m_flKartHopTime;	// seconds airborne since a hop, 0 when not hopping
