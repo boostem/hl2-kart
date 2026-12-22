@@ -39,7 +39,9 @@ run() {
     summary+=("$name ok ($((SECONDS - start))s)")
   else
     echo "--- $name failed (full log: $log)"
-    grep -E -A3 '(^|[ :])([Ee]rror|ERROR)[: ]|^FAILED:|^FAIL\b|^Traceback' "$log" | head -n 60 | grep . || tail -n 30 "$log"
+    # Compiler command lines are thousands of characters long, hence the cut.
+    { grep -E -A3 '(^|[ :])([Ee]rror|ERROR)[: ]|undefined reference|^FAILED:|^FAIL\b|^Traceback' "$log" |
+      head -n 60 | grep . || tail -n 30 "$log"; } | cut -c1-300
     summary+=("$name FAILED")
     failed=1
   fi
