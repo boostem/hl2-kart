@@ -18,7 +18,7 @@ How to build a kart track in Hammer (Windows).
 
 | Entity | Type | Purpose |
 | --- | --- | --- |
-| `kart_race_manager` | point | One per map. Keyvalues `laps`, `track_name`, `kill_z` (optional: karts below this height respawn, see [Respawning](#respawning)); outputs `OnRaceStart` (at GO), `OnRaceFinish` (first kart home). |
+| `kart_race_manager` | point | One per map. Keyvalues `laps`, `track_name`, `kill_z` (optional: karts below this height respawn, see [Respawning](#respawning)), `music` and `music_final` (see [Music](#music)); outputs `OnRaceStart` (at GO), `OnRaceFinish` (first kart home). |
 | `kart_start` | point | A grid slot (`grid`, lowest first). Karts spawn on the lowest free slot; at each race start they line up by the last race's finish order. |
 | `kart_checkpoint` | brush trigger | Passed in `index` order (1, 2, 3...). Optional `respawn_target`: where karts that hit it last respawn. |
 | `kart_finish` | brush trigger | The start/finish line (checkpoint 0). Optional `respawn_target` too. |
@@ -70,6 +70,21 @@ While the race runs, a kart that faces more than ~100° away from the line betwe
 or drives backwards along it, for `kart_wrongway_time` (1 s) is flagged as going the wrong way (the HUD warns); it
 clears after half a second facing forward. Keep checkpoints close enough that the straight line between two of them
 follows the track roughly, especially around hairpins.
+
+### Music
+
+`kart_race_manager` picks the race music. Each player hears their own copy, at `kart_music_volume`.
+
+| Keyvalue | Default | Plays |
+| --- | --- | --- |
+| `music` | `music/hl2_song20_submix0.mp3` | From GO until the player finishes. Empty uses the default; `none` plays no music. |
+| `music_final` | empty | On the final lap: a 1 s cross-fade from `music`, after the `Kart.FinalLap` jingle. Empty keeps `music` playing. Not used in 1-lap races. |
+
+- Name a track by file (`music/hl2_song14.mp3`) or by entry (`Kart.Music.hl2_song14`). Either way it needs a
+  `Kart.Music.<file name>` entry in `game/mod_hl2mp/scripts/game_sounds_kart.txt`; a track without one is ignored, with
+  a warning in the server console.
+- A spectator hears the track for the lap of the kart they watch.
+- `music/hl2_song20_submix4.mp3` is another mix of the default track, so the two make a pair.
 
 ## 4. Racing line for bots
 
