@@ -762,6 +762,7 @@ void CKartBotSystem::BuildCommand( CHL2MP_Player *pBot, KartBotState_t &st, CUse
 	{
 		if ( KartBot_PutOnLine( pBot, line, st.flDistance ) )
 		{
+			KartRace_LogRespawn( pBot, "stuck", vecOrigin );
 			DevMsg( "[kart] Kart bot %s was stuck; put it back on the racing line.\n", pBot->GetPlayerName() );
 			st.bOnLine = false;
 			return;

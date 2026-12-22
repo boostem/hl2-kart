@@ -1136,7 +1136,7 @@ void CHL2MP_Player::ResetKartRaceState( void )
 //			without a route. The race state is left alone, so a respawn loses
 //			no lap or checkpoint, only the time it takes.
 //-----------------------------------------------------------------------------
-bool CHL2MP_Player::KartRespawnAtCheckpoint( void )
+bool CHL2MP_Player::KartRespawnAtCheckpoint( const char *pszReason )
 {
 	if ( !IsInKart() || !IsAlive() || IsObserver() )
 		return false;
@@ -1152,6 +1152,8 @@ bool CHL2MP_Player::KartRespawnAtCheckpoint( void )
 		vecOrigin = pSpot->GetAbsOrigin() + Vector( 0, 0, 1 );
 		angFacing = QAngle( 0, pSpot->GetAbsAngles()[YAW], 0 );
 	}
+
+	KartRace_LogRespawn( this, pszReason, GetAbsOrigin() );
 
 	Teleport( &vecOrigin, &angFacing, &vec3_origin );
 	SnapEyeAngles( angFacing );
@@ -1909,7 +1911,7 @@ bool CHL2MP_Player::ClientCommand( const CCommand &args )
 		if ( ShouldRunRateLimitedCommand( args ) && gpGlobals->curtime >= m_flKartNextRespawnCommand
 			&& IsInKart() && !( GetFlags() & FL_FROZEN ) )
 		{
-			if ( KartRespawnAtCheckpoint() )
+			if ( KartRespawnAtCheckpoint( "command" ) )
 			{
 				m_flKartNextRespawnCommand = gpGlobals->curtime + kart_respawn_cooldown.GetFloat();
 			}

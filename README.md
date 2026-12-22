@@ -187,6 +187,7 @@ There is no hosted build: run the checks on your machine and paste the summary i
 
 ```sh
 tools/check.sh
+tools/test/soak_race.sh    # gameplay changes: bot races on the dedicated server, about a minute
 ```
 
 ## Maps
