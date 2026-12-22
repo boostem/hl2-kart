@@ -130,7 +130,7 @@ public:
 	float GetKartYaw( void ) const { return m_flKartYaw; }
 	bool IsDrifting( void ) const { return m_nKartDriftDir != 0; }
 	int GetKartDriftDir( void ) const { return m_nKartDriftDir; }
-	int GetKartSteer( void ) const { return m_nKartSteer; }
+	float GetKartSteer( void ) const { return (float)m_nKartSteer / KART_NET_STEER_MAX; }	// -1 full left to 1 full right
 	// Drawn steering: the front wheels' angle in degrees (+ right), smoothed, counter-steering in a drift.
 	// The driver's lean and hands (grip_l/grip_r attachments) follow it.
 	float GetKartSteerAngle( void ) const { return m_flKartSteerAngle; }
@@ -264,7 +264,7 @@ private:
 	float	m_flKartReverseTime;	// seconds the brake has been held at a standstill
 	float	m_flKartBumpCooldown;	// seconds until the next bump sound may play
 	int		m_nKartDriftDir;	// drift direction, the steer sign at entry (+1 right, -1 left), 0 when not drifting
-	int		m_nKartSteer;		// steer input this tick (+1 right, -1 left, 0 none)
+	int		m_nKartSteer;		// steer input this tick (KART_NET_STEER_MAX full right, negative left)
 	float	m_flKartSlipAngle;	// heading minus velocity yaw, degrees
 	float	m_flKartDriftTime;	// seconds into the current drift
 	float	m_flKartHopTime;	// seconds airborne since a hop, 0 when not hopping
@@ -278,6 +278,9 @@ private:
 	int		m_nKartHitState;	// KartHitType being played out, KART_HIT_NONE when none
 	float	m_flKartHitEndTime;	// time the hit ends (and kart_hit_immunity starts counting)
 	float	m_flKartBufferEndTime;	// time the buffer runs out, in the past when there is none
+	void	KartReadMoveInput( CUserCmd *pCmd );
+	float	m_flKartInputForward;	// forwardmove and sidemove of the last command, for kart_debug
+	float	m_flKartInputSide;
 	QAngle	m_angKartRenderAngles;	// what GetRenderAngles() returns in kart mode
 
 	// Kart race state, from the server's race manager.

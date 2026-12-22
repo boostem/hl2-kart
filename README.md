@@ -70,8 +70,8 @@ Drive through the checkpoints in order to finish laps and drive through item box
 
 All keys are rebindable in *Options > Keyboard*; if you played an older version, press *Use defaults* there once.
 
-**Gamepad:** the mod ships no controller layout and gamepad play is untested. With a gamepad or on a Steam Deck,
-use Steam Input to map the controller to the keys above.
+**Gamepad or Steam Deck:** type `exec kart_gamepad` in the console once. The left stick steers, the triggers are
+throttle and brake. The [player guide](docs/playing.md#gamepad) has the buttons. Not yet tested with a real controller.
 
 ## Host a game or join a friend
 

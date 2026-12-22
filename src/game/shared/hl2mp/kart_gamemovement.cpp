@@ -12,19 +12,6 @@
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
-//-----------------------------------------------------------------------------
-// Purpose: -1, 0 or +1 for an analog usercmd axis. mathlib's Sign() returns +1
-//			for zero, which would drive the kart with no key held.
-//-----------------------------------------------------------------------------
-static inline float KartInputSign( float flMove )
-{
-	if ( flMove > 0.0f )
-		return 1.0f;
-	if ( flMove < 0.0f )
-		return -1.0f;
-	return 0.0f;
-}
-
 CKartGameMovement::CKartGameMovement()
 {
 }
@@ -140,8 +127,8 @@ void CKartGameMovement::KartPlayerMove( void )
 //-----------------------------------------------------------------------------
 // Purpose: One tick of kart physics.
 //
-//			Inputs: the sign of forwardmove (throttle) and sidemove (steer), and
-//			IN_JUMP (hop and drift), from the usercmd. Never client-only convars:
+//			Inputs: forwardmove (throttle) and sidemove (steer), both analog (see
+//			KartInputAxis), and IN_JUMP (hop and drift), from the usercmd. Never client-only convars:
 //			the server has to reproduce this exactly.
 //			State: m_flKartSpeed, m_flKartYaw, m_flKartReverseTime,
 //			m_flKartBumpCooldown and the hop and drift state (m_nKartDriftDir,
@@ -188,8 +175,8 @@ void CKartGameMovement::KartMove( void )
 	bool bJumpPressed = false;
 	if ( !bFrozen && nHit != KART_HIT_SPINOUT )
 	{
-		flThrottle = KartInputSign( mv->m_flForwardMove );
-		flSteer = KartInputSign( mv->m_flSideMove );
+		flThrottle = KartThrottleInput( mv->m_flForwardMove );
+		flSteer = KartSteerInput( mv->m_flSideMove );
 		if ( nHit == KART_HIT_NONE )
 		{
 			bJumpHeld = ( mv->m_nButtons & IN_JUMP ) != 0;
@@ -206,7 +193,7 @@ void CKartGameMovement::KartMove( void )
 		pKart->m_flKartBoostEndTime = 0.0f;
 	}
 
-	pKart->m_nKartSteer = (int)flSteer;	// only drawn: the wheels and steering wheel turn with it
+	pKart->m_nKartSteer = RoundFloatToInt( flSteer * KART_NET_STEER_MAX );	// only drawn: the wheels and steering wheel turn with it
 
 	float flSpeed;
 	if ( nHit == KART_HIT_SPINOUT )
@@ -382,7 +369,7 @@ void CKartGameMovement::KartMove( void )
 //			airtime and clears on landing. There is no hop in the air.
 //
 //			Drift: on the ground (including the tick a hop lands) with jump held,
-//			a steer key down and at least kart_drift_min_speed forward, the kart
+//			at least kart_drift_min_steer of steering and kart_drift_min_speed forward, the kart
 //			drifts the way it is steering, and keeps that direction until jump is
 //			released, the speed drops below the minimum or it bumps a wall (see
 //			KartMove). The direction is the steer sign: +1 right, -1 left.
@@ -429,7 +416,7 @@ void CKartGameMovement::KartUpdateHopAndDrift( float flSpeed, float flSteer, boo
 		}
 		nDir = 0;
 	}
-	else if ( nDir == 0 && bOnGround && bJumpHeld && flSteer != 0.0f && flSpeed >= flMinSpeed )
+	else if ( nDir == 0 && bOnGround && bJumpHeld && flSteer != 0.0f && fabs( flSteer ) >= kart_drift_min_steer.GetFloat() && flSpeed >= flMinSpeed )
 	{
 		nDir = ( flSteer > 0.0f ) ? 1 : -1;
 	}
@@ -486,8 +473,12 @@ void CKartGameMovement::KartReleaseTurbo( int nTier )
 }
 
 //-----------------------------------------------------------------------------
-// Purpose: The kart's speed after one tick of throttle (+1 W, -1 S, 0 none).
-//			Signed: negative is reversing. Also runs the reverse delay timer.
+// Purpose: The kart's speed after one tick of throttle (1 full, -1 full brake or
+//			reverse, 0 none). Signed: negative is reversing. Also runs the reverse
+//			delay timer.
+//			Part throttle holds that part of top speed and gets there that much
+//			slower; above it the kart coasts down. Part brake brakes that much
+//			softer, and reverses that much slower.
 //			Above top speed (a boost just ended) it slows back down to it at
 //			kart_boost_decay whatever the throttle, or harder when braking.
 //			Top speed is kart_max_speed times the kart's top speed scale (kart
@@ -505,7 +496,7 @@ float CKartGameMovement::KartUpdateSpeed( float flSpeed, float flThrottle, float
 		float flRate = kart_boost_decay.GetFloat();
 		if ( flThrottle < 0.0f )
 		{
-			flRate = MAX( flRate, kart_brake_decel.GetFloat() );
+			flRate = MAX( flRate, kart_brake_decel.GetFloat() * -flThrottle );
 		}
 
 		return Approach( flMaxSpeed, flSpeed, flRate * flFrametime );
@@ -514,6 +505,10 @@ float CKartGameMovement::KartUpdateSpeed( float flSpeed, float flThrottle, float
 	if ( flThrottle > 0.0f )
 	{
 		pKart->m_flKartReverseTime = 0.0f;
+
+		const float flTarget = flMaxSpeed * flThrottle;
+		if ( flSpeed > flTarget )
+			return Approach( flTarget, flSpeed, kart_coast_decel.GetFloat() * flFrametime );
 
 		// Still rolling backwards: brake. Otherwise a punchy launch, then a slower
 		// climb to top speed (and a slow-down to it if above).
@@ -525,16 +520,19 @@ float CKartGameMovement::KartUpdateSpeed( float flSpeed, float flThrottle, float
 		else
 			flRate = kart_accel.GetFloat();
 
-		return Approach( flMaxSpeed, flSpeed, flRate * flFrametime );
+		return Approach( flTarget, flSpeed, flRate * flThrottle * flFrametime );
 	}
 
 	if ( flThrottle < 0.0f )
 	{
+		const float flBrakeStep = kart_brake_decel.GetFloat() * -flThrottle * flFrametime;
+		const float flReverseSpeed = kart_reverse_speed.GetFloat() * -flThrottle;
+
 		if ( flSpeed > KART_STOPPED_SPEED )
 		{
 			// Rolling forward: brake.
 			pKart->m_flKartReverseTime = 0.0f;
-			return Approach( 0.0f, flSpeed, kart_brake_decel.GetFloat() * flFrametime );
+			return Approach( 0.0f, flSpeed, flBrakeStep );
 		}
 
 		if ( flSpeed >= -KART_STOPPED_SPEED && pKart->m_flKartReverseTime < kart_reverse_delay.GetFloat() )
@@ -542,10 +540,10 @@ float CKartGameMovement::KartUpdateSpeed( float flSpeed, float flThrottle, float
 			// Stopped: hold still for kart_reverse_delay before backing up, so
 			// braking to a stop does not roll straight into reverse.
 			pKart->m_flKartReverseTime += flFrametime;
-			return Approach( 0.0f, flSpeed, kart_brake_decel.GetFloat() * flFrametime );
+			return Approach( 0.0f, flSpeed, flBrakeStep );
 		}
 
-		return Approach( -kart_reverse_speed.GetFloat(), flSpeed, kart_reverse_accel.GetFloat() * flFrametime );
+		return Approach( -flReverseSpeed, flSpeed, kart_reverse_accel.GetFloat() * -flThrottle * flFrametime );
 	}
 
 	pKart->m_flKartReverseTime = 0.0f;

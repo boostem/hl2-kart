@@ -31,6 +31,30 @@ To install by hand instead, unzip the release into Steam's `sourcemods/` folder,
 - Native: `~/.local/share/Steam/steamapps/sourcemods/`
 - Flatpak: `~/.var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/sourcemods/`
 
+## Gamepad
+
+Open the console and type `exec kart_gamepad` once. The settings are saved, and the keyboard keeps working.
+
+| Control | Does |
+| --- | --- |
+| Left stick | Steer; the further, the tighter |
+| Right / left trigger | Accelerate / brake and reverse; half pressed is half throttle |
+| `A` or right bumper | Hop; hold it in a turn to drift, release to get a boost |
+| `X` or left bumper | Use the item (hold the left trigger to use it backward) |
+| `B` | Use the item backward |
+| `Y` | Look back while held |
+| D-pad left / right | Steer, full |
+| D-pad up | Scoreboard |
+| Back | Back on the track (`kart_respawn`) |
+| Start | Menu |
+
+It is for Xbox-style controllers and whatever Steam Input shows as one. On a **Steam Deck**, or with any other
+controller, pick a *Gamepad* template (with analog triggers) in Steam's controller settings for HL2 Kart, not a
+keyboard and mouse one. Connect the controller before starting the game.
+
+To change a button, edit `cfg/kart_gamepad.cfg` or use `bind`. If the kart pulls to one side, raise `joy_sidethreshold`
+(try `0.1`). `joystick 0` turns the gamepad off.
+
 ## Console variables
 
 Open the console and type the name alone to see its value, or the name and a value to set it. Settings marked
@@ -50,6 +74,9 @@ Open the console and type the name alone to see its value, or the name and a val
 | `kart_cam_dist`, `kart_cam_height`, `kart_cam_fov` | | Chase camera |
 | `kart_cam_follow` | 6 | How tightly the camera follows turns; the other `kart_cam_*` values are in `cfg/kart_tuning.cfg` |
 | `kart_music_volume` | 0.6 | Race music volume, 0 to 1 (0 is off) |
+| `kart_gamepad_triggers` | 0 | 1: the triggers are an analog throttle and brake; `kart_gamepad.cfg` sets it |
+| `kart_input_deadzone` | 0.1 | Part of a stick's or trigger's travel that does nothing (server) |
+| `kart_steer_curve` | 1.5 | Analog steering curve: 1 is linear, higher is finer near the centre (server) |
 | `kart_debug` | 0 | Overlay with speed, yaw and inputs (needs `sv_cheats 1`) |
 
 Commands: `kart_respawn` (back on the track), `kart_bot_add`, `kart_bot_kick` (host only), `kart_results`. Tuning values (speed, acceleration, drift) are in

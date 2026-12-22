@@ -79,9 +79,6 @@ ConVar kart_bot_items( "kart_bot_items", "1", FCVAR_NONE, "Kart bots steer towar
 ConVar kart_bot_item_hold_max( "kart_bot_item_hold_max", "15", FCVAR_NONE, "Seconds a kart bot holds an item with no reason to use it before using it anyway. 0: never." );
 ConVar kart_bot_debug( "kart_bot_debug", "0", FCVAR_NONE, "1: draw each kart bot's aim point, the racing line it plans along and what it is doing." );
 
-// forwardmove and sidemove of a held key (cl_forwardspeed); the kart only reads their sign.
-#define KART_BOT_INPUT				450.0f
-
 // Spacing of the probes along the racing line ahead.
 #define KART_BOT_PROBE_STEP			64.0f
 #define KART_BOT_MAX_PROBES			64
@@ -918,8 +915,8 @@ void CKartBotSystem::BuildCommand( CHL2MP_Player *pBot, KartBotState_t &st, CUse
 	}
 	st.nSteer = bReversing ? 0 : nSteer;
 
-	cmd.forwardmove = nThrottle * KART_BOT_INPUT;
-	cmd.sidemove = nSteer * KART_BOT_INPUT;
+	cmd.forwardmove = nThrottle * KART_FULL_MOVE;
+	cmd.sidemove = nSteer * KART_FULL_MOVE;
 
 	UseItem( pBot, st, skill, flTravelYaw, flTurn, flError, bReversing, cmd );
 

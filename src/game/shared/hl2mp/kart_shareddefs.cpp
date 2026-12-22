@@ -35,6 +35,10 @@ ConVar kart_turn_rate_low( "kart_turn_rate_low", "120", KART_TUNING_FLAGS, "Kart
 ConVar kart_turn_rate_high( "kart_turn_rate_high", "70", KART_TUNING_FLAGS, "Kart steering rate at kart_max_speed, in degrees per second." );
 ConVar kart_turn_min_speed( "kart_turn_min_speed", "20", KART_TUNING_FLAGS, "Below this speed (units per second) the kart cannot turn." );
 
+// Analog input (gamepad sticks and triggers; a held key is always a full input)
+ConVar kart_input_deadzone( "kart_input_deadzone", "0.1", KART_TUNING_FLAGS, "Fraction of a stick's or trigger's travel that does nothing. The rest is stretched over the full range.", true, 0, true, 0.9 );
+ConVar kart_steer_curve( "kart_steer_curve", "1.5", KART_TUNING_FLAGS, "Response curve of analog steering: the stick's travel to this power. 1 is linear, higher is finer near the centre.", true, 0.25, true, 4 );
+
 // Air
 ConVar kart_air_turn_scale( "kart_air_turn_scale", "0.5", KART_TUNING_FLAGS, "Steering rate multiplier while the kart is airborne." );
 ConVar kart_air_control( "kart_air_control", "2", KART_TUNING_FLAGS, "How fast the airborne kart's velocity turns toward its heading, in fractions per second (0 = none)." );
@@ -47,6 +51,7 @@ ConVar kart_bump_cooldown( "kart_bump_cooldown", "0.3", KART_TUNING_FLAGS, "Mini
 // Hop and drift
 ConVar kart_hop_velocity( "kart_hop_velocity", "160", KART_TUNING_FLAGS, "Upward speed of the kart's hop (jump tapped on the ground), in units per second." );
 ConVar kart_drift_min_speed( "kart_drift_min_speed", "250", KART_TUNING_FLAGS, "Below this forward speed (units per second) the kart cannot drift, and a drift ends." );
+ConVar kart_drift_min_steer( "kart_drift_min_steer", "0.2", KART_TUNING_FLAGS, "Steering (0 to 1, after kart_steer_curve) it takes to start a drift, so a stick just off centre does not pick a side.", true, 0, true, 1 );
 ConVar kart_drift_slip_angle( "kart_drift_slip_angle", "25", KART_TUNING_FLAGS, "Degrees the kart's nose points into the turn past its direction of travel while drifting." );
 ConVar kart_drift_turn_min( "kart_drift_turn_min", "45", KART_TUNING_FLAGS, "Drift turn rate while steering against the drift (widest line), in degrees per second." );
 ConVar kart_drift_turn_max( "kart_drift_turn_max", "105", KART_TUNING_FLAGS, "Drift turn rate while steering into the drift (tightest line), in degrees per second." );
@@ -72,6 +77,26 @@ ConVar kart_spinout_decel( "kart_spinout_decel", "500", KART_TUNING_FLAGS, "How 
 ConVar kart_stun_time( "kart_stun_time", "0.5", KART_TUNING_FLAGS, "Seconds a kart is stunned for: it steers and drives, but cannot hop or drift and is held to kart_stun_speed_scale." );
 ConVar kart_stun_speed_scale( "kart_stun_speed_scale", "0.5", KART_TUNING_FLAGS, "A stunned kart's speed is cut to this fraction when hit and held under this fraction of kart_max_speed until the stun ends." );
 ConVar kart_hit_immunity( "kart_hit_immunity", "1.0", KART_TUNING_FLAGS, "Seconds after a spin-out or stun ends during which the kart cannot be hit again." );
+
+//-----------------------------------------------------------------------------
+// Purpose: A usercmd move (forwardmove or sidemove) as an input from -1 to 1:
+//			KART_FULL_MOVE or more is full, the dead zone is cut out and the rest
+//			raised to flCurve. A full move is exactly 1 whatever the tuning, so
+//			keys and bots don't depend on it.
+//-----------------------------------------------------------------------------
+float KartInputAxis( float flMove, float flCurve )
+{
+	if ( !IsFinite( flMove ) )		// straight from the client
+		return 0.0f;
+
+	const float flDeadzone = clamp( kart_input_deadzone.GetFloat(), 0.0f, 0.9f );
+	const float flTravel = MIN( fabs( flMove ) / KART_FULL_MOVE, 1.0f );
+	if ( flTravel <= flDeadzone )
+		return 0.0f;
+
+	const float flInput = powf( ( flTravel - flDeadzone ) / ( 1.0f - flDeadzone ), flCurve );
+	return ( flMove < 0.0f ) ? -flInput : flInput;
+}
 
 const color32 g_KartColors[KART_COLOR_COUNT] =
 {
