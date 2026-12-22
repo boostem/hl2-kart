@@ -66,6 +66,31 @@ again until it leaves, and the same pad won't boost it again within `cooldown` s
   (seen with `cl_showerror 1`): a pad with a filter entity, and a pad that was just enabled or disabled by an input.
 - A map can have up to 32 pads. The server's console warns about any beyond that; those don't boost.
 
+### Off-road
+
+Karts are slower off the road: on the surfaces below, top speed and acceleration drop to 60% and steering to 85%
+(`kart_offroad_speed_scale`, `kart_offroad_accel_scale`, `kart_offroad_grip_scale` in `cfg/kart_tuning.cfg`), and the rear
+wheels throw up dust. A boost (mini-turbo, nitro, boost pad) ignores the penalty, so a shortcut across grass is worth an
+item. No entity is needed: it follows the ground material's `$surfaceprop`.
+
+| Off-road `$surfaceprop` | Stock materials with it (`nature/`) |
+| --- | --- |
+| `grass` | None of the ones listed in `valve-content.md`: HL2's grass floors are `dirt` |
+| `dirt` | `dirtfloor*`, `grassfloor*`, most `gravelfloor*`, `mudfloor002a`, `mudfloor004a`/`b` |
+| `mud` | `mudfloor001a`, `mudfloor005a` |
+| `sand`, `antlionsand` | `sandfloor005a`, `sandfloor010a`, `blendsandsand008a`/`b` |
+| `gravel` | `gravelfloor001a`, `gravelfloor002a_lowfriction` |
+
+Everything else is road, including `concrete`, `rock`, `snow`, `ice`, `slipperyslime`, `metal`, `wood` and `default` (a
+material without a `$surfaceprop`).
+
+- What is under the kart's center counts, so two wheels on the grass cost nothing.
+- A road that should be fast can't use a material from the table, however much it looks like a track.
+- A blend material on a displacement has a second `$surfaceprop2` for its other texture. Many stock blends set only
+  `$surfaceprop`, and then the whole displacement counts as that one, whatever is painted on it.
+- Check a surface in the game: `sv_cheats 1; kart_debug 1` shows it in the `surface` row.
+- Bots don't look for grass; keep the racing line on the road.
+
 ### Wrong way
 
 While the race runs, a kart that faces more than ~100° away from the line between its last and next checkpoint centers,

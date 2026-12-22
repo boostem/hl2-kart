@@ -81,10 +81,12 @@ ConVar kart_boost_fov_kick( "kart_boost_fov_kick", "12", FCVAR_ARCHIVE, "Degrees
 ConVar kart_boost_cam_pullback( "kart_boost_cam_pullback", "30", FCVAR_ARCHIVE, "Units the kart chase camera pulls back while boosting." );
 ConVar kart_boost_cam_blend( "kart_boost_cam_blend", "0.2", FCVAR_ARCHIVE, "Seconds the boost FOV kick and pull-back take to ease in and out." );
 ConVar kart_boost_fx( "kart_boost_fx", "1", FCVAR_ARCHIVE, "Draw the boost exhaust flame and mini-turbo drift sparks on karts." );
+ConVar kart_offroad_fx( "kart_offroad_fx", "1", FCVAR_ARCHIVE, "Draw dust from the rear wheels of karts driving off-road." );
 ConVar kart_tilt_smooth( "kart_tilt_smooth", "10", FCVAR_ARCHIVE, "How quickly a kart's model pitches and rolls to the ground under it. Higher is snappier, 0 draws karts level." );
 
 CLIENTEFFECT_REGISTER_BEGIN( PrecacheKartBoostFX )
 CLIENTEFFECT_MATERIAL( "effects/kart_glow" )
+CLIENTEFFECT_MATERIAL( "particle/particle_smokegrenade" )
 CLIENTEFFECT_MATERIAL( "sprites/light_glow02_add" )
 CLIENTEFFECT_MATERIAL( "sprites/flamelet1" )
 CLIENTEFFECT_MATERIAL( "sprites/flamelet2" )
@@ -296,6 +298,7 @@ C_HL2MP_Player::C_HL2MP_Player() : m_PlayerAnimState( this ), m_iv_angEyeAngles(
 
 	m_flKartExhaustAccum = 0.0f;
 	m_flKartSparkAccum = 0.0f;
+	m_flKartDustAccum = 0.0f;
 
 	m_flKartCamYaw = 0.0f;
 	m_flKartCamYawVel = 0.0f;
@@ -558,6 +561,7 @@ void C_HL2MP_Player::ClientThink( void )
 	UpdateKartBuffer();
 	UpdateKartSkidmarks();
 	UpdateKartBoostFX();
+	UpdateKartOffroadFX();
 
 	if ( IsLocalPlayer() && kart_debug.GetBool() )
 	{
@@ -594,6 +598,9 @@ void C_HL2MP_Player::DrawKartDebugOverlay( void )
 		( nHit == KART_HIT_NONE && IsKartHitImmune() ) ? " (immune)" : "" );
 	DebugRow( "grounded", "%s", ( GetFlags() & FL_ONGROUND ) ? "yes" : "no" );
 	DebugRow( "ground normal", "%.2f %.2f %.2f", m_vecKartGroundNormal.x, m_vecKartGroundNormal.y, m_vecKartGroundNormal.z );
+	int nSurface = KartGroundSurface( vecOrigin, this );
+	DebugRow( "surface", "%s%s", KartSurfaceName( nSurface ),
+		!KartIsOffroadSurface( nSurface ) ? "" : ( IsKartBoosting() ? " (off-road, ignored: boosting)" : " (off-road)" ) );
 	DebugRow( "origin", "%.1f %.1f %.1f", vecOrigin.x, vecOrigin.y, vecOrigin.z );
 	// The input the movement uses, and the usercmd move it comes from.
 	DebugRow( "throttle", "%+.2f (move %+.0f of %.0f)", KartThrottleInput( m_flKartInputForward ), m_flKartInputForward, KART_FULL_MOVE );
@@ -1756,6 +1763,130 @@ void C_HL2MP_Player::EmitKartDriftSparks( int nCount )
 			pParticle->m_uchEndAlpha = 0;
 			pParticle->m_uchStartSize = RandomInt( 3, 5 );
 			pParticle->m_uchEndSize = 1;
+		}
+	}
+}
+
+// Dust puffs per second from each rear wheel at kart_max_speed, and the speed
+// (units per second) below which there are none.
+#define KART_DUST_RATE			24.0f
+#define KART_DUST_MIN_SPEED		60.0f
+
+// Dust color of a surface, before the light at the kart.
+static color24 KartDustColor( const char *pszSurface )
+{
+	static const struct
+	{
+		const char	*pszSurface;
+		color24		color;
+	} s_Colors[] =
+	{
+		{ "grass",			{ 128, 122,  88 } },
+		{ "mud",			{  92,  74,  56 } },
+		{ "sand",			{ 204, 180, 136 } },
+		{ "antlionsand",	{ 204, 180, 136 } },
+		{ "gravel",			{ 150, 146, 138 } },
+	};
+	for ( int i = 0; i < ARRAYSIZE( s_Colors ); i++ )
+	{
+		if ( !Q_stricmp( pszSurface, s_Colors[i].pszSurface ) )
+			return s_Colors[i].color;
+	}
+
+	color24 dirt = { 150, 122, 90 };
+	return dirt;
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Dust from the rear wheels of a kart driving on off-road ground, more
+//			of it the faster it goes. Works from the kart's place and speed, so
+//			remote karts get it too, and a boosting kart as well.
+//-----------------------------------------------------------------------------
+void C_HL2MP_Player::UpdateKartOffroadFX( void )
+{
+	float flSpeed = fabs( m_flKartSpeed );
+	if ( !kart_offroad_fx.GetBool() || !IsInKart() || !IsAlive() || IsDormant() || !( GetFlags() & FL_ONGROUND ) || flSpeed < KART_DUST_MIN_SPEED )
+	{
+		m_flKartDustAccum = 0.0f;
+		return;
+	}
+
+	m_flKartDustAccum += gpGlobals->frametime * KART_DUST_RATE * MIN( flSpeed / MAX( kart_max_speed.GetFloat(), 1.0f ), 1.5f );
+	int nCount = (int)m_flKartDustAccum;
+	if ( nCount <= 0 )
+		return;
+	m_flKartDustAccum -= nCount;
+
+	// Only traced when a puff is due.
+	int nSurface = KartGroundSurface( GetAbsOrigin(), this );
+	if ( !KartIsOffroadSurface( nSurface ) )
+		return;
+
+	EmitKartDust( MIN( nCount, KART_FX_MAX_PER_THINK ), KartDustColor( KartSurfaceName( nSurface ) ) );
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: nCount dust puffs at each rear wheel: they trail behind the kart,
+//			rise, grow and fade out.
+//-----------------------------------------------------------------------------
+void C_HL2MP_Player::EmitKartDust( int nCount, const color24 &color )
+{
+	if ( !m_pKartFXEmitter )
+	{
+		m_pKartFXEmitter = CSimpleEmitter::Create( "C_HL2MP_Player::KartBoostFX" );
+		if ( !m_pKartFXEmitter )
+			return;
+	}
+	m_pKartFXEmitter->SetSortOrigin( GetAbsOrigin() );
+
+	Vector vecForward, vecRight, vecUp;
+	AngleVectors( QAngle( 0, m_flKartYaw, 0 ), &vecForward, &vecRight, &vecUp );
+
+	Vector vecKartVel;
+	EstimateAbsVelocity( vecKartVel );
+
+	// The puffs aren't lit, so they take the light here: no bright dust in the shade.
+	Vector vecLight = WorldGetLightForPoint( GetAbsOrigin() + Vector( 0, 0, 16 ), true );
+	float flRed = color.r * clamp( vecLight.x, 0.1f, 1.0f );
+	float flGreen = color.g * clamp( vecLight.y, 0.1f, 1.0f );
+	float flBlue = color.b * clamp( vecLight.z, 0.1f, 1.0f );
+
+	PMaterialHandle hDust = m_pKartFXEmitter->GetPMaterial( "particle/particle_smokegrenade" );
+
+	static const char *s_pszWheels[] = { "wheel_rl", "wheel_rr" };
+	for ( int iWheel = 0; iWheel < 2; iWheel++ )
+	{
+		float flSide = iWheel == 0 ? -1.0f : 1.0f;	// along vecRight
+
+		Vector vecWheel;
+		QAngle angWheel;
+		int iAttachment = LookupAttachment( s_pszWheels[iWheel] );
+		if ( iAttachment <= 0 || !GetAttachment( iAttachment, vecWheel, angWheel ) )
+		{
+			vecWheel = GetAbsOrigin() + vecForward * ( KART_HULL_MIN.x * 0.75f ) + vecRight * ( flSide * KART_HULL_MAX.y * 0.75f );
+		}
+
+		for ( int i = 0; i < nCount; i++ )
+		{
+			Vector vecPos = vecWheel + vecUp * 4.0f + vecRight * RandomFloat( -5.0f, 5.0f );
+			SimpleParticle *pParticle = m_pKartFXEmitter->AddSimpleParticle( hDust, vecPos, RandomFloat( 0.5f, 0.9f ), 8 );
+			if ( !pParticle )
+				return;
+
+			pParticle->m_vecVelocity = vecKartVel * RandomFloat( 0.1f, 0.25f )
+				+ vecRight * ( flSide * RandomFloat( 0.0f, 30.0f ) )
+				+ vecUp * RandomFloat( 15.0f, 45.0f );
+
+			float flShade = RandomFloat( 0.85f, 1.1f );
+			pParticle->m_uchColor[0] = (unsigned char)MIN( flRed * flShade, 255.0f );
+			pParticle->m_uchColor[1] = (unsigned char)MIN( flGreen * flShade, 255.0f );
+			pParticle->m_uchColor[2] = (unsigned char)MIN( flBlue * flShade, 255.0f );
+			pParticle->m_uchStartAlpha = RandomInt( 70, 110 );
+			pParticle->m_uchEndAlpha = 0;
+			pParticle->m_uchStartSize = RandomInt( 6, 10 );
+			pParticle->m_uchEndSize = RandomInt( 28, 44 );
+			pParticle->m_flRoll = RandomFloat( 0.0f, 360.0f );
+			pParticle->m_flRollDelta = RandomFloat( -1.5f, 1.5f );
 		}
 	}
 }

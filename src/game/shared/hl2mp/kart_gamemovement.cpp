@@ -217,6 +217,9 @@ void CKartGameMovement::KartPlayerMove( void )
 //			Its push along the travel is in m_flKartSpeed, the push across it is
 //			m_flKartSideSpeed: a slide on top of the drive that the tires stop at
 //			kart_bump_kart_decay and a wall stops at once.
+//
+//			Off-road: see KartIsOffroad. Lower top speed and acceleration, and
+//			slower turning for the lost grip.
 //-----------------------------------------------------------------------------
 void CKartGameMovement::KartMove( void )
 {
@@ -266,6 +269,8 @@ void CKartGameMovement::KartMove( void )
 
 	pKart->m_nKartSteer = RoundFloatToInt( flSteer * KART_NET_STEER_MAX );	// only drawn: the wheels and steering wheel turn with it
 
+	const bool bOffroad = KartIsOffroad( bOnGround );
+
 	float flSpeed;
 	if ( nHit == KART_HIT_SPINOUT )
 	{
@@ -275,7 +280,7 @@ void CKartGameMovement::KartMove( void )
 	}
 	else
 	{
-		flSpeed = KartUpdateSpeed( pKart->m_flKartSpeed, flThrottle, flFrametime );
+		flSpeed = KartUpdateSpeed( pKart->m_flKartSpeed, flThrottle, bOffroad, flFrametime );
 
 		if ( nHit == KART_HIT_STUN )
 		{
@@ -296,6 +301,7 @@ void CKartGameMovement::KartMove( void )
 	// Heading: positive yaw is left, so D (positive sidemove) decreases yaw.
 	float flYaw = pKart->m_flKartYaw;
 	const int nDriftDir = pKart->m_nKartDriftDir;
+	const float flGrip = bOffroad ? kart_offroad_grip_scale.GetFloat() : 1.0f;
 	if ( nDriftDir != 0 )
 	{
 		// Drifting: the kart always turns the drift's way. Steering into the drift
@@ -305,13 +311,13 @@ void CKartGameMovement::KartMove( void )
 		{
 			flRate *= kart_air_turn_scale.GetFloat();
 		}
-		flYaw = AngleNormalize( flYaw - nDriftDir * flRate * flFrametime );
+		flYaw = AngleNormalize( flYaw - nDriftDir * flRate * flGrip * flFrametime );
 	}
 	else if ( flSteer != 0.0f )
 	{
 		// A hop steers like the ground, so it can swing the nose into a corner.
 		bool bFullSteer = bOnGround || pKart->m_flKartHopTime > 0.0f;
-		flYaw = AngleNormalize( flYaw - flSteer * KartTurnRate( flSpeed, bFullSteer ) * flFrametime );
+		flYaw = AngleNormalize( flYaw - flSteer * KartTurnRate( flSpeed, bFullSteer ) * flGrip * flFrametime );
 	}
 
 	// The kart moves along its velocity yaw, which lags the heading by the slip
@@ -443,6 +449,24 @@ void CKartGameMovement::KartMove( void )
 
 	// Only drawn: the client tilts the kart model with it.
 	pKart->m_vecKartGroundNormal = KartGroundNormal();
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Whether the kart is on off-road ground and not boosting. Worked out
+//			from the predicted origin every tick, so there is no state to network.
+//			A hop counts as being on the ground below it, or hopping across grass
+//			would dodge the penalty; a kart in the air off a ramp is not off-road.
+//-----------------------------------------------------------------------------
+bool CKartGameMovement::KartIsOffroad( bool bOnGround )
+{
+	CHL2MP_Player *pKart = GetKartPlayer();
+	if ( pKart->IsKartBoosting() )
+		return false;
+
+	if ( !bOnGround && pKart->m_flKartHopTime <= 0.0f )
+		return false;
+
+	return KartIsOffroadSurface( KartGroundSurface( mv->GetAbsOrigin(), player ) );
 }
 
 //-----------------------------------------------------------------------------
@@ -609,13 +633,16 @@ void CKartGameMovement::KartTouchBoostPads( void )
 //			Above top speed (a boost just ended) it slows back down to it at
 //			kart_boost_decay whatever the throttle, or harder when braking.
 //			Top speed is kart_max_speed times the kart's top speed scale (kart
-//			bots' difficulty and rubber-banding).
+//			bots' difficulty and rubber-banding), and kart_offroad_speed_scale
+//			off-road: driving onto grass slows the kart like a boost ending does.
+//			Braking and reversing are the same everywhere.
 //-----------------------------------------------------------------------------
-float CKartGameMovement::KartUpdateSpeed( float flSpeed, float flThrottle, float flFrametime )
+float CKartGameMovement::KartUpdateSpeed( float flSpeed, float flThrottle, bool bOffroad, float flFrametime )
 {
 	CHL2MP_Player *pKart = GetKartPlayer();
 
-	const float flMaxSpeed = kart_max_speed.GetFloat() * pKart->GetKartTopSpeedScale();
+	const float flMaxSpeed = kart_max_speed.GetFloat() * pKart->GetKartTopSpeedScale() * ( bOffroad ? kart_offroad_speed_scale.GetFloat() : 1.0f );
+	const float flAccelScale = bOffroad ? kart_offroad_accel_scale.GetFloat() : 1.0f;
 	if ( flSpeed > flMaxSpeed )
 	{
 		pKart->m_flKartReverseTime = 0.0f;
@@ -643,9 +670,9 @@ float CKartGameMovement::KartUpdateSpeed( float flSpeed, float flThrottle, float
 		if ( flSpeed < 0.0f )
 			flRate = kart_brake_decel.GetFloat();
 		else if ( flSpeed < kart_accel_low_threshold.GetFloat() )
-			flRate = kart_accel_low.GetFloat();
+			flRate = kart_accel_low.GetFloat() * flAccelScale;
 		else
-			flRate = kart_accel.GetFloat();
+			flRate = kart_accel.GetFloat() * flAccelScale;
 
 		return Approach( flTarget, flSpeed, flRate * flThrottle * flFrametime );
 	}
