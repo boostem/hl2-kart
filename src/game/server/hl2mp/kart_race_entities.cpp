@@ -20,7 +20,7 @@ extern ISoundEmitterSystemBase *soundemitterbase;
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
-ConVar kart_debug_server( "kart_debug_server", "0", 0, "1: draw kart race checkpoints, the finish line, grid slots and each kart model's attachments with debug overlays, and log checkpoint and boost pad touches. 2: also draw the bots' racing line. The drawings only show on a listen server, for its host." );
+ConVar kart_debug_server( "kart_debug_server", "0", 0, "1: draw kart race checkpoints, the finish line, grid slots, each kart model's attachments and the probes that keep karts out of walls with debug overlays, and log checkpoint and boost pad touches. 2: also draw the bots' racing line. The drawings only show on a listen server, for its host." );
 
 ConVar kart_laps( "kart_laps", "0", FCVAR_NOTIFY, "Laps per race, overriding the kart_race_manager laps keyvalue. 0 uses the map's value.", true, 0, true, KART_MAX_LAPS );
 ConVar kart_wrongway_time( "kart_wrongway_time", "1", FCVAR_NOTIFY, "Seconds a kart has to face or drive against the track before it is told it is going the wrong way.", true, 0, false, 0 );

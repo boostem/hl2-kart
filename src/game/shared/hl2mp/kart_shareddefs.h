@@ -132,13 +132,20 @@ enum KartHitType
 // Kart collision hull and eye position. A kart does not crouch, so the duck
 // hull is the standing hull and the duck view is the standing view.
 // The hull is an axis-aligned box that doesn't turn with the kart, so it can't
-// match the 123 x 71 x 43 kart model: it is as wide as the model's half-width
-// allows (the sides stop at walls, the nose and tail go in about 30 units) and
-// tall enough for the wing (and the scrap kart's roll hoop). The view is at the model's vehicle_driver_eyes.
+// match the 123 x 71 x 43 kart model: it is about as wide as the model and tall
+// enough for the wing (and the scrap kart's roll hoop). The kart movement covers
+// the nose and tail with the body below. The view is at the model's vehicle_driver_eyes.
 #define KART_HULL_MIN	Vector( -32, -32, 0 )
 #define KART_HULL_MAX	Vector( 32, 32, 48 )
 #define KART_VIEW		Vector( 0, 0, 40 )
 #define KART_DEAD_VIEW	Vector( 0, 0, 14 )
+
+// The kart's body, which does turn with it: how far the kart model reaches from
+// the origin to the nose, to the tail and to each side. The kart
+// movement keeps it out of walls (CKartGameMovement::KartCollideBody).
+#define KART_BODY_NOSE			60.0f
+#define KART_BODY_TAIL			63.0f
+#define KART_BODY_HALF_WIDTH	35.0f
 
 // The racer kart, built for this mod (assets_src/kart_racer/). Its attachments,
 // which every kart model built for the mod has: wheel_fl/fr/rl/rr (tyre contact

@@ -130,7 +130,7 @@ Launch with the playtest line above, then in the console:
 
 ```
 kart_debug 1          // client overlay: kart mode, speed, yaw, grounded, origin, inputs
-kart_debug_server 1   // server draws each kart's heading line and hull box
+kart_debug_server 1   // server draws each kart's heading line, hull box and wall probes (red: touching)
 cl_showerror 1        // log prediction errors
 cl_showpos 1
 net_graph 1
