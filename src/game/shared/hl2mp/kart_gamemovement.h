@@ -50,6 +50,9 @@ public:
 
 protected:
 
+	// Ground check, with the kart's idea of ground (hills, banks, crests).
+	virtual void	CategorizePosition( void ) OVERRIDE;
+
 	// True while the current player should drive the kart model instead of walking.
 	bool			ShouldKartMove( void ) const;
 
@@ -60,8 +63,9 @@ protected:
 	void			KartMove( void );
 
 	// The speed after one tick of throttle, signed (negative is reversing).
-	// flScrub is the fraction of the top speed lost to a hard turn.
-	float			KartUpdateSpeed( float flSpeed, float flThrottle, bool bOffroad, float flScrub, float flFrametime );
+	// flDownhill is the sine of the slope ahead, positive going down, and flScrub the
+	// fraction of the top speed lost to a hard turn.
+	float			KartUpdateSpeed( float flSpeed, float flThrottle, float flDownhill, bool bOffroad, float flScrub, float flFrametime );
 
 	// True while the off-road penalty applies this tick.
 	bool			KartIsOffroad( bool bOnGround );
@@ -81,6 +85,9 @@ protected:
 	CHL2MP_Player	*KartFindDraftLeader( void );
 #endif
 
+	// A deceleration changed by gravity along the slope (forward is positive).
+	static float	KartSlowRate( float flRate, float flGravity );
+
 	// Hop and drift state for one tick: starts a hop (which takes the kart off
 	// the ground, so bOnGround can change), enters, keeps or ends the drift and
 	// eases the drift blend in or out.
@@ -98,8 +105,30 @@ protected:
 	// Signed steering rate (degrees per second) for a speed.
 	static float	KartTurnRate( float flSpeed, bool bOnGround );
 
-	// Upward speed for a kart that just left the ground it stood on at vecStart.
-	float			KartLaunchSpeed( const Vector &vecStart );
+	// One tick along the ground at flSpeed (and flSide sideways), following the slope. False when it
+	// hit something other than road.
+	bool			KartGroundMove( float flSpeed, float flSide );
+
+	// Steps over a joint in a bank toward vecDest, false when there is none.
+	bool			KartBankStep( const Vector &vecDest );
+
+	// True when that move took the kart off a crest, or the end of a ramp (bJump).
+	bool			KartLeavesRoad( const Vector &vecStart, const Vector &vecRoadVelocity, bool bRoad, float flRoadHeight, bool &bJump ) const;
+
+	// Puts the kart back down on the road after a move.
+	void			KartStayOnGround( void );
+
+	// The velocity of that speed and slide on a slope.
+	Vector			KartRoadVelocity( const Vector &vecNormal, float flSpeed, float flSide ) const;
+
+	// Whether ground with this normal can be driven on right now.
+	bool			KartIsRoad( const Vector &vecNormal ) const;
+
+	// Normal and height of the road under the kart's middle, false for none.
+	bool			KartRoadUnder( const Vector &vecOrigin, Vector &vecNormal, float &flHeight ) const;
+
+	// Whether a kart there, touching vecNormal, is on the road, and the road's normal.
+	bool			KartOnRoad( const Vector &vecOrigin, Vector &vecNormal ) const;
 
 	// Normal of the ground the kart stands on, (0,0,1) in the air.
 	Vector			KartGroundNormal( void );
@@ -122,7 +151,15 @@ protected:
 	// The kart's forward direction (unit, horizontal) for a heading.
 	static Vector	KartForward( float flYaw );
 
+	// That direction along a slope (unit).
+	static Vector	KartAlongGround( const Vector &vecDir, const Vector &vecNormal );
+
 	CHL2MP_Player	*GetKartPlayer( void ) const { return static_cast< CHL2MP_Player * >( player ); }
+
+	// The current command's direction of travel (unit, horizontal) and speed, for
+	// KartIsRoad. Set from the player's state each command, never kept between them.
+	Vector			m_vecKartDir;
+	float			m_flKartDirSpeed;
 };
 
 #endif // KART_GAMEMOVEMENT_H

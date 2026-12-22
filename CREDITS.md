@@ -12,7 +12,7 @@ Every non-Valve asset in this repository must have a row in the table below.
 | `assets_src/test/import_model/` | Test models for the model importer (workbench, traffic cone): original, made for this mod by `make_test_models.py` | HL2 Kart (the mod) | - | To be decided in M9 |
 | `game/mod_hl2mp/models/kart/driver_anims.mdl`, `assets_src/kart_driver/` | Driver animation model: original, made for this mod by `build_kart_driver.py` | HL2 Kart (the mod) | - | To be decided in M9 |
 | `game/mod_hl2mp/materials/vgui/kart/items/*` | HUD icons of the items: original, made for this mod | HL2 Kart (the mod) | - | To be decided in M9 |
-| `game/mod_hl2mp/maps/kart_*.bsp`, `assets_src/maps/` | Maps `kart_arena` and `kart_bg` (menu background): original, written by `kart_arena.py` and `kart_bg.py` | HL2 Kart (the mod) | - | To be decided in M9 |
+| `game/mod_hl2mp/maps/kart_*.bsp`, `assets_src/maps/` | Maps `kart_arena`, `kart_test_slopes` and `kart_bg` (menu background): original, written by `kart_arena.py`, `kart_test_slopes.py` and `kart_bg.py` | HL2 Kart (the mod) | - | To be decided in M9 |
 | `game/mod_hl2mp/materials/vgui/kart/tracks/*` | Track pictures in the Quick Race dialog: in-game screenshots of the mod's own maps (sources in `assets_src/textures/tracks/`) | HL2 Kart (the mod) | - | To be decided in M9 |
 | `game/mod_hl2mp/materials/console/*`, `assets_src/textures/` | Main menu background and logo: original, made for this mod (`make_logo.py`) | HL2 Kart (the mod) | - | To be decided in M9 |
 | `game/mod_hl2mp/materials/effects/kart_glow.vmt` | Drift and boost glow material: original (uses Valve's glow texture by path, which is not shipped) | HL2 Kart (the mod) | - | To be decided in M9 |

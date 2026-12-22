@@ -360,6 +360,31 @@ code is the package `assets_src/maps/kartmap/` (see [mapping-guide.md](mapping-g
    1-5 kart_checkpoint (c cone at each end)   c cones   b, B barriers   L lampposts
 ```
 
+### Slope test map (`kart_test_slopes`)
+
+`assets_src/maps/kart_test_slopes.vmf` is written by `assets_src/maps/kart_test_slopes.py` (standard library only, reusing
+`kart_arena.py`'s brush and VMF writer) and compiled with `tools/wine/compile_map.sh assets_src/maps/kart_test_slopes.vmf`.
+It is for trying the slope handling (`kart_slope_*`, `kart_crest_speed`, `kart_bank_*`) and is not in the map cycle.
+A lap, driven counter-clockwise, 3 laps, 8 grid slots and a racing line for bots (about 33 s a lap):
+
+- **Hills** (south side, driven east): three lanes, from the left 10, 20 and 30 degrees, each 640 up, a 512 plateau and
+  640 down. The grid faces the 20 degree lane.
+- **Banked U-turn** (east end): an inner ring at 25 degrees (radius 1344 to 1600) and an outer one at 50 (1600 to 1856),
+  with a rail on the outer edge. The bank grows from flat over 768 units of the straight on either side.
+- **Crest** (north side, driven west): 15 degrees up, straight into 15 down, 640 each. A boost pad before it covers the
+  left half of the road: over the pad karts jump the crest, past it they stay on the road.
+
+Speeds to expect in the `speed` row of `kart_debug 1`, holding W, with the default tuning:
+
+| Where | Speed |
+| --- | --- |
+| Flat | 650 |
+| 10 / 20 / 30 degree hill, near the top going up | 605 / 561 / 520 |
+| Same, near the bottom going down | 695 / 739 / 780 |
+| Banked U-turn, either ring | about 620 to 670 |
+| Crest beside the pad: up / down | 583 / 717, `grounded` stays `yes` |
+| Crest over the pad | 910, airborne from the top for about 1.2 s |
+
 ### Main menu background (`kart_bg`)
 
 `assets_src/maps/kart_bg.vmf` is written by `assets_src/maps/kart_bg.py` (standard library only, on the

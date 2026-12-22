@@ -50,6 +50,13 @@ ConVar kart_steer_curve( "kart_steer_curve", "1.5", KART_TUNING_FLAGS, "Response
 ConVar kart_air_turn_scale( "kart_air_turn_scale", "0.5", KART_TUNING_FLAGS, "Steering rate multiplier while the kart is airborne." );
 ConVar kart_air_control( "kart_air_control", "2", KART_TUNING_FLAGS, "How fast the airborne kart's velocity turns toward its heading, in fractions per second (0 = none)." );
 
+// Slopes
+ConVar kart_slope_gravity( "kart_slope_gravity", "0.5", KART_TUNING_FLAGS, "How much of gravity along a slope pulls on the kart: slows it uphill, speeds it up downhill (0 = none, 1 = all of it)." );
+ConVar kart_slope_top_speed( "kart_slope_top_speed", "0.4", KART_TUNING_FLAGS, "How much a slope changes top speed: by this times the sine of the slope, so at 0.4 a 30 degree hill is 20% slower up and faster down." );
+ConVar kart_crest_speed( "kart_crest_speed", "700", KART_TUNING_FLAGS, "Up to this speed (units per second) the kart follows the road over a crest; faster it takes off. A ramp that ends in a drop throws it at any speed." );
+ConVar kart_bank_normal( "kart_bank_normal", "0.5", KART_TUNING_FLAGS, "Steepest bank the kart can drive along, as its normal's z (0.5 = 60 degrees). Ground down to 0.7 (45 degrees) can always be driven on." );
+ConVar kart_bank_min_speed( "kart_bank_min_speed", "200", KART_TUNING_FLAGS, "Below this speed (units per second) the kart slides off a bank steeper than 45 degrees." );
+
 // Wall bumps
 ConVar kart_bump_threshold( "kart_bump_threshold", "100", KART_TUNING_FLAGS, "Speed (units per second) a collision has to take off the kart for a bump." );
 ConVar kart_bump_restitution( "kart_bump_restitution", "0.5", KART_TUNING_FLAGS, "Fraction of the speed left along the heading that the kart keeps after a bump." );

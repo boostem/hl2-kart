@@ -313,6 +313,9 @@ C_HL2MP_Player::C_HL2MP_Player() : m_PlayerAnimState( this ), m_iv_angEyeAngles(
 	m_flKartHitEndTime = 0.0f;
 	m_flKartBufferEndTime = 0.0f;
 	m_angKartRenderAngles.Init();
+	m_vecKartRenderOrigin.Init();
+	m_vecKartRenderBase.Init();
+	m_vecKartRenderTilt.Init( 0.0f, 0.0f, 1.0f );
 
 	m_nKartLap = 0;
 	m_nKartNextCheckpoint = 0;
@@ -673,6 +676,7 @@ void C_HL2MP_Player::DrawKartDebugOverlay( void )
 		( nHit == KART_HIT_NONE && IsKartHitImmune() ) ? " (immune)" : "" );
 	DebugRow( "grounded", "%s", ( GetFlags() & FL_ONGROUND ) ? "yes" : "no" );
 	DebugRow( "ground normal", "%.2f %.2f %.2f", m_vecKartGroundNormal.x, m_vecKartGroundNormal.y, m_vecKartGroundNormal.z );
+	DebugRow( "slope", "%.0f degrees", RAD2DEG( acosf( clamp( m_vecKartGroundNormal.z, -1.0f, 1.0f ) ) ) );
 	int nSurface = KartGroundSurface( vecOrigin, this );
 	DebugRow( "surface", "%s%s", KartSurfaceName( nSurface ),
 		!KartIsOffroadSurface( nSurface ) ? "" : ( IsKartBoosting() ? " (off-road, ignored: boosting)" : " (off-road)" ) );
@@ -2629,7 +2633,7 @@ const QAngle& C_HL2MP_Player::GetRenderAngles()
 			}
 
 			Vector vecUp = m_vecKartTiltNormal;
-			if ( VectorNormalize( vecUp ) > 0.5f && vecUp.z > 0.5f )
+			if ( VectorNormalize( vecUp ) > 0.3f && vecUp.z > 0.3f )
 			{
 				Vector vecForward;
 				AngleVectors( m_angKartRenderAngles, &vecForward );
@@ -2645,6 +2649,41 @@ const QAngle& C_HL2MP_Player::GetRenderAngles()
 	{
 		return m_PlayerAnimState.GetRenderAngles();
 	}
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Where the kart is drawn. The collision hull is a level box that stands
+//			on a slope with one edge, so the kart's middle would hang above the
+//			road (18 units on a 30 degree ramp): draw it that much lower, but never
+//			below the road under its middle.
+//-----------------------------------------------------------------------------
+const Vector& C_HL2MP_Player::GetRenderOrigin()
+{
+	const Vector &vecUp = m_vecKartTiltNormal;
+	if ( IsRagdoll() || !IsInKart() || kart_tilt_smooth.GetFloat() <= 0.0f || vecUp.z > 0.999f || vecUp.z < 0.3f )
+		return BaseClass::GetRenderOrigin();
+
+	// Asked for many times a frame: trace only when something moved.
+	const Vector &vecOrigin = GetAbsOrigin();
+	if ( vecOrigin != m_vecKartRenderBase || vecUp != m_vecKartRenderTilt )
+	{
+		m_vecKartRenderBase = vecOrigin;
+		m_vecKartRenderTilt = vecUp;
+
+		const float flDrop = KART_HULL_MAX.x * ( fabs( vecUp.x ) + fabs( vecUp.y ) ) / vecUp.z;
+		trace_t tr;
+		CTraceFilterNoNPCsOrPlayer filter( this, COLLISION_GROUP_PLAYER_MOVEMENT );	// karts can overlap
+		UTIL_TraceLine( vecOrigin + Vector( 0.0f, 0.0f, 8.0f ), vecOrigin - Vector( 0.0f, 0.0f, flDrop ),
+			MASK_PLAYERSOLID, &filter, &tr );
+
+		m_vecKartRenderOrigin = vecOrigin;
+		if ( !tr.startsolid )
+		{
+			m_vecKartRenderOrigin.z = MIN( tr.endpos.z, vecOrigin.z );
+		}
+	}
+
+	return m_vecKartRenderOrigin;
 }
 
 bool C_HL2MP_Player::ShouldDraw( void )
