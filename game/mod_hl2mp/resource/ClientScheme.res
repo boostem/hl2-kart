@@ -1364,6 +1364,10 @@ Scheme
 		"13"	"resource/GorDIN-Semibold.ttf"
 		"14"	"resource/GorDIN-Black.ttf"
 		"15"	"resource/GorDIN-Light.ttf"
+
+		// Kart HUD faces (docs/hud-style.md), both SIL OFL 1.1, licences beside them.
+		"16"	"resource/LilitaOne-Regular.ttf"		// display: "Lilita One"
+		"17"	"resource/PT_Sans-Narrow-Web-Bold.ttf"	// text: "PT Sans Narrow"
 	}
 
 }
