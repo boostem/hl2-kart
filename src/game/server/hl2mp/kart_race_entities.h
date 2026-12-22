@@ -275,6 +275,9 @@ CBaseEntity *KartRace_SelectGridSpawn( CHL2MP_Player *pPlayer );
 // slot, whoever stands where. Players past the last slot spawn as usual.
 void KartRace_RespawnOnGrid( const CUtlVector< CHL2MP_Player * > &order );
 
+// Prints a kart_log_race line for a kart put back on the track from vecFrom.
+void KartRace_LogRespawn( CHL2MP_Player *pPlayer, const char *pszReason, const Vector &vecFrom );
+
 // Prints console warnings for a broken race setup. Silent on maps without any
 // race entity.
 void KartRace_ValidateMap( void );

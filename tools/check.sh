@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The check to run before opening a pull request. It builds the hl2mp client and server (release, in
-# the Steam Runtime container through podman), then runs the asset checks and the tests in tools/test/.
-# Prints only errors and a one-line summary.
+# the Steam Runtime container through podman), then runs the asset checks and the tests in tools/test/ (test_*;
+# soak_race.sh needs a dedicated server and is run by hand). Prints only errors and a one-line summary.
 #
 # Usage: tools/check.sh [--no-build] [--only build|assets|tests]
 set -uo pipefail
@@ -90,7 +90,7 @@ fi
 
 if wanted tests; then
   found=0
-  for t in tools/test/*.sh tools/test/test_*.py; do
+  for t in tools/test/test_*.sh tools/test/test_*.py; do
     [ -f "$t" ] || continue
     found=1
     case $t in

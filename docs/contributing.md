@@ -78,6 +78,7 @@ Steam puts your environment variables in it.
 | `tools/mapedit/ingame_shot.sh` | In-game screenshots of a map from given cameras; starts the game ([`map-editor.md`](map-editor.md)) |
 | `tools/snd_convert.sh`, `tools/wav_loop.py` | Sound conversion |
 | `tools/check.sh` | The check to run before a pull request: build, asset checks, tests ([Before you open a PR](#before-you-open-a-pr)) |
+| `tools/test/soak_race.sh` | Bot races on the dedicated server, checked from its log ([Bot race soak test](#bot-race-soak-test)) |
 | `install.sh` (repository root) | Installs the mod into Steam's `sourcemods/` ([`playing.md`](playing.md#install)); tested by `tools/test/test_install.sh` |
 | `tools/test_assets.sh` | Self-test of the texture and sound tools |
 | `tools/debug/stackwalk.sh` | Reads a crash dump: process, time, stack, log ([When the game crashes](#when-the-game-crashes)) |
@@ -114,10 +115,41 @@ tools/check.sh
 ```
 
 It builds the hl2mp client and server (release, in the Steam Runtime container through podman, with ccache), then runs
-`tools/test_assets.sh`, the credits audit and, when present, `tools/check_assets.sh` and the tests in `tools/test/`. It
+`tools/test_assets.sh`, the credits audit and, when present, `tools/check_assets.sh` and the tests in `tools/test/` (`test_*`). It
 prints only errors and a one-line summary. `--no-build` skips the build; `--only build`, `--only assets` or
 `--only tests` runs one part. It needs `podman`, `python3`, ImageMagick (`magick`) and `ffmpeg`, and creates
 `tools/venv` on the first run.
+
+### Bot race soak test
+
+Before a pull request that changes gameplay (movement, items, bots, checkpoints, the race flow or a map), also run:
+
+```sh
+tools/test/soak_race.sh                          # kart_arena, about a minute
+tools/test/soak_race.sh --races 1 <map>          # another map; --help lists the options
+```
+
+It needs a build of the mod and the dedicated server, Steam app 244310: install it once with
+`tools/setup_dedicated_server.sh` (see the README's [dedicated server](../README.md#dedicated-server) section). There is
+no GitHub Action for it and `tools/check.sh` doesn't run it: people and agents run it by hand.
+
+It starts `game/run_server.sh` with 8 bots, runs 2 races of 2 laps at 4 times the speed and prints a table for each: bot,
+finish position, total time, best lap and respawns. It exits with 1 and lists the problems when a bot didn't finish, a lap
+took less than 20 or more than 60 seconds (`--lap-min`, `--lap-max`: set them for other maps), a bot was put back on the
+track more than 5 times in a race, the server stopped or ran out of time, or the log has a script error, a failed assert
+(debug builds only) or a `Host_Error`. Paste the table into the pull request.
+
+Bots don't drive the same race twice. If a run fails, run it a few times on `master` too before you blame your change.
+`--log <file>` checks the log of an earlier run again.
+
+The lines it reads come from the server convar `kart_log_race 1`, which works on any server:
+
+```
+[kart_log] start 2 laps 8 karts
+[kart_log] lap "Alyx" 1/2 34.29                              (seconds)
+[kart_log] respawn "Eli" stuck lap 1 next 3 from 10 20 30    (zone, kill_z, command or stuck; next checkpoint; position)
+[kart_log] finish "Alyx" 1 68.86 34.29                       (position, total, best lap; dnf instead of finish)
+```
 
 ## Pull requests
 

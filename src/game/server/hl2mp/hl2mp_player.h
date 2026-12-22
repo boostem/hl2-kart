@@ -192,7 +192,7 @@ public:
 	// next one, stopped and briefly frozen (kart_respawn_zone, kill_z and the
 	// kart_respawn command). Lap and checkpoint progress are kept. False when
 	// the kart can't be respawned (dead, observing, not a kart).
-	bool KartRespawnAtCheckpoint( void );
+	bool KartRespawnAtCheckpoint( const char *pszReason );	// the reason is for kart_log_race
 
 	// Kart item (see kart_items.h). Server-authoritative, not predicted.
 	int GetKartItem( void ) const { return m_nKartItem; }

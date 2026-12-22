@@ -23,6 +23,7 @@ extern ISoundEmitterSystemBase *soundemitterbase;
 ConVar kart_debug_server( "kart_debug_server", "0", 0, "1: draw kart race checkpoints, the finish line, grid slots, each kart model's attachments and the probes that keep karts out of walls with debug overlays, and log checkpoint and boost pad touches. 2: also draw the bots' racing line. The drawings only show on a listen server, for its host." );
 
 ConVar kart_laps( "kart_laps", "0", FCVAR_NOTIFY, "Laps per race, overriding the kart_race_manager laps keyvalue. 0 uses the map's value.", true, 0, true, KART_MAX_LAPS );
+ConVar kart_log_race( "kart_log_race", "0", 0, "1: print a line to the server console for every race start, lap, respawn and finish, in a fixed format for scripts (tools/test/soak_race.sh)." );
 ConVar kart_wrongway_time( "kart_wrongway_time", "1", FCVAR_NOTIFY, "Seconds a kart has to face or drive against the track before it is told it is going the wrong way.", true, 0, false, 0 );
 
 // Seconds a wrong-way kart has to face forward again before the warning clears.
@@ -184,7 +185,7 @@ void CKartRespawnZone::StartTouch( CBaseEntity *pOther )
 	CHL2MP_Player *pPlayer = ToHL2MPPlayer( pOther );
 	if ( pPlayer && pPlayer->IsInKart() )
 	{
-		pPlayer->KartRespawnAtCheckpoint();
+		pPlayer->KartRespawnAtCheckpoint( "zone" );
 	}
 }
 
@@ -645,6 +646,10 @@ void CKartRaceManager::OnKartTouchedCheckpoint( CHL2MP_Player *pPlayer, int inde
 	KartRace_PlaySound( pPlayer, KART_SOUND_LAP_COMPLETE );
 
 	DevMsg( "[kart] %s completed lap %d/%d in %.2f\n", pPlayer->GetPlayerName(), pPlayer->m_nKartLap.Get(), m_iLaps, flLapTime );
+	if ( kart_log_race.GetBool() )
+	{
+		Msg( "[kart_log] lap \"%s\" %d/%d %.2f\n", pPlayer->GetPlayerName(), pPlayer->m_nKartLap.Get(), m_iLaps, flLapTime );
+	}
 
 	if ( pPlayer->m_nKartLap >= m_iLaps )
 	{
@@ -706,6 +711,12 @@ void CKartRaceManager::FinishRace( CHL2MP_Player *pPlayer, bool bDNF )
 		gameeventmanager->FireEvent( event );
 	}
 
+	if ( kart_log_race.GetBool() )
+	{
+		Msg( "[kart_log] %s \"%s\" %d %.2f %.2f\n", bDNF ? "dnf" : "finish", pPlayer->GetPlayerName(), nPosition,
+			pPlayer->m_flKartTotalTime.Get(), pPlayer->m_flKartBestLap.Get() );
+	}
+
 	if ( bDNF )
 	{
 		Msg( "[kart] %s did not finish, placed %d\n", pPlayer->GetPlayerName(), nPosition );
@@ -742,6 +753,19 @@ void CKartRaceManager::FireRaceEnd( void )
 
 void CKartRaceManager::StartRace( void )
 {
+	if ( kart_log_race.GetBool() )
+	{
+		int nKarts = 0;
+		for ( int i = 1; i <= gpGlobals->maxClients; i++ )
+		{
+			if ( IsRacing( ToHL2MPPlayer( UTIL_PlayerByIndex( i ) ) ) )
+			{
+				nKarts++;
+			}
+		}
+		Msg( "[kart_log] start %d laps %d karts\n", m_iLaps, nKarts );
+	}
+
 	m_OnRaceStart.FireOutput( this, this );
 }
 
@@ -780,6 +804,19 @@ void CKartRaceManager::RaceThink( void )
 }
 
 //-----------------------------------------------------------------------------
+// Purpose: The kart_log_race line for a kart put back on the track, and why:
+//			"zone", "kill_z", "command" or "stuck" (a bot).
+//-----------------------------------------------------------------------------
+void KartRace_LogRespawn( CHL2MP_Player *pPlayer, const char *pszReason, const Vector &vecFrom )
+{
+	if ( !kart_log_race.GetBool() )
+		return;
+
+	Msg( "[kart_log] respawn \"%s\" %s lap %d next %d from %.0f %.0f %.0f\n", pPlayer->GetPlayerName(), pszReason,
+		pPlayer->GetKartLap(), pPlayer->GetKartNextCheckpoint(), vecFrom.x, vecFrom.y, vecFrom.z );
+}
+
+//-----------------------------------------------------------------------------
 // Purpose: Every kart that has fallen below kill_z goes back to its last
 //			checkpoint. Late joiners and free drive too: anyone in a kart.
 //-----------------------------------------------------------------------------
@@ -800,7 +837,7 @@ void CKartRaceManager::CheckKillZ( void )
 
 		if ( pPlayer->GetAbsOrigin().z < m_flKillZ )
 		{
-			pPlayer->KartRespawnAtCheckpoint();
+			pPlayer->KartRespawnAtCheckpoint( "kill_z" );
 		}
 	}
 }
