@@ -23,6 +23,10 @@
 //						if mp_timelimit has run out, else WAITING again on a
 //						clean map and the grid.
 //
+//			The kart_start_lights follow along: off while waiting, red with
+//			each countdown second, green for KART_START_LIGHTS_GREEN_TIME at
+//			GO, then off (KartStartLightsThink).
+//
 //=============================================================================//
 
 #include "cbase.h"
@@ -40,6 +44,21 @@ ConVar kart_finish_timeout( "kart_finish_timeout", "30", FCVAR_NOTIFY, "Seconds 
 ConVar kart_races_per_map( "kart_races_per_map", "1", FCVAR_NOTIFY, "Races run on a map before the server goes on to the next map of the mapcycle (a one-entry cycle restarts the map).", true, 1, false, 0 );
 ConVar kart_results_time( "kart_results_time", "10", FCVAR_NOTIFY, "Seconds the results are shown before the next race (or the next map once mp_timelimit has run out).", true, 0, false, 0 );
 ConVar kart_spectate_delay( "kart_spectate_delay", "2", FCVAR_NOTIFY, "Seconds a kart that finished drives on before it spectates the karts still racing.", true, 0, false, 0 );
+
+// Seconds the start lights stay green after GO.
+#define KART_START_LIGHTS_GREEN_TIME	3.0f
+// Seconds they are dark before the next countdown second, so the red lamp
+// flashes once with each beep.
+#define KART_START_LIGHTS_DARK_TIME		0.25f
+
+static void KartSetStartLights( int iLights )
+{
+	CBaseEntity *pEntity = NULL;
+	while ( ( pEntity = gEntList.FindEntityByClassname( pEntity, "kart_start_lights" ) ) != NULL )
+	{
+		static_cast< CKartStartLights * >( pEntity )->SetLights( iLights );
+	}
+}
 
 static void KartFormatTime( float flSeconds, char *pszOut, int nSize )
 {
@@ -188,6 +207,36 @@ void CHL2MPRules::KartRaceThink( void )
 }
 
 //-----------------------------------------------------------------------------
+// Purpose: Every think, after KartRaceThink: sets every kart_start_lights to
+//			match the race. Set each time rather than on changes, so lights
+//			recreated by a map cleanup or added mid-race are right too. Free
+//			drive maps keep the skin the map gives them.
+//-----------------------------------------------------------------------------
+void CHL2MPRules::KartStartLightsThink( void )
+{
+	if ( GetKartRaceState() == KART_RACE_STATE_NONE )
+		return;
+
+	int iLights = KART_START_LIGHTS_OFF;
+	if ( GetKartRaceState() == KART_RACE_STATE_COUNTDOWN )
+	{
+		// Time left in the second the HUD shows: the same seconds as the
+		// kart_countdown events.
+		float flLeft = m_flKartStateEndTime - gpGlobals->curtime;
+		if ( flLeft - ( ceil( flLeft ) - 1.0f ) > KART_START_LIGHTS_DARK_TIME )
+		{
+			iLights = KART_START_LIGHTS_RED;
+		}
+	}
+	else if ( GetKartRaceState() != KART_RACE_STATE_WAITING && gpGlobals->curtime < m_flKartStartLightsGreenEndTime )
+	{
+		iLights = KART_START_LIGHTS_GREEN;
+	}
+
+	KartSetStartLights( iLights );
+}
+
+//-----------------------------------------------------------------------------
 // Purpose: Switches the race state and freezes or frees every kart to match.
 //-----------------------------------------------------------------------------
 void CHL2MPRules::KartSetState( KartRaceState_t state, float flEndTime )
@@ -199,6 +248,12 @@ void CHL2MPRules::KartSetState( KartRaceState_t state, float flEndTime )
 
 	m_nKartRaceState = state;
 	m_flKartStateEndTime = flEndTime;
+
+	if ( state == KART_RACE_STATE_NONE )
+	{
+		// The race stops driving them: don't leave one lit.
+		KartSetStartLights( KART_START_LIGHTS_OFF );
+	}
 
 	if ( state == KART_RACE_STATE_COUNTDOWN )
 	{
@@ -538,6 +593,7 @@ void CHL2MPRules::KartStartRace( void )
 {
 	KartSetState( KART_RACE_STATE_RACING, 0.0f );
 	KartMarkInRace();
+	m_flKartStartLightsGreenEndTime = gpGlobals->curtime + KART_START_LIGHTS_GREEN_TIME;
 
 	CKartRaceManager *pManager = KartRaceManager();
 	if ( pManager )
@@ -649,6 +705,8 @@ void CHL2MPRules::OnKartRaceReset( void )
 		|| GetKartRaceState() == KART_RACE_STATE_RESULTS )
 	{
 		KartSetState( KART_RACE_STATE_RACING, 0.0f );
+		// No GO: the lights go off.
+		m_flKartStartLightsGreenEndTime = 0.0f;
 		// Marked first, so the spectators back on the track race this one.
 		KartMarkInRace();
 		KartRespawnSpectators();

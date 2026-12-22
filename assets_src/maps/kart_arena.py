@@ -254,6 +254,9 @@ def build():
     for g in range(8):
         row, col = divmod(g, 2)
         m.entity("kart_start", (FINISH_X - 96 - row * 96, -LANE_MID + 48 - col * 96, 8), angles="0 0 0", grid=str(g))
+    # Start lights at both edges of the lane, far enough past the line to be in view from the grid, facing it.
+    for y in (-ISLAND - 48, -INNER + 48):
+        m.entity("kart_start_lights", (FINISH_X + 640, y, 0), angles="0 180 0")
     # Deathmatch spawns behind the grid, for players beyond the 8 grid slots: a row across the lane, facing east.
     sx = -ISLAND - 640
     for i in range(8):

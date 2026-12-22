@@ -286,6 +286,7 @@ CHL2MPRules::CHL2MPRules()
 	m_flKartStateEndTime = 0.0f;
 	m_flNextKartMapPosTime = 0.0f;
 	m_iKartCountdownTick = 0;
+	m_flKartStartLightsGreenEndTime = 0.0f;
 	m_iKartRacesDone = 0;
 	m_bKartRestartPending = false;
 
@@ -474,6 +475,7 @@ void CHL2MPRules::Think( void )
 	// A kart race decides itself when the map ends (after the results), and
 	// karts score no frags.
 	KartRaceThink();
+	KartStartLightsThink();
 	if ( g_fGameOver )
 		return;
 
