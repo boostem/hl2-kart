@@ -386,6 +386,9 @@ void C_HL2MP_Player::Initialize( void )
 	GetPoseParameterRange( m_headPitchPoseParam, m_headPitchMin, m_headPitchMax );
 
 	CStudioHdr *hdr = GetModelPtr();
+	if ( !hdr )
+		return;
+
 	for ( int i = 0; i < hdr->GetNumPoseParameters() ; i++ )
 	{
 		SetPoseParameter( hdr, i, 0.0 );
@@ -757,11 +760,14 @@ public:
 	virtual void SetupWeights( const matrix3x4_t *pBoneToWorld, int nFlexWeightCount, float *pFlexWeights, float *pFlexDelayedWeights ) OVERRIDE;
 
 private:
+	void LockAnims( void );
+	void UnlockAnims( void );
 	bool PoseFromAnims( CStudioHdr *pStudioHdr, Quaternion q[] );
 	void PoseUpperBodyInCode( CStudioHdr *pStudioHdr, int boneMask, matrix3x4_t *pBones, const matrix3x4_t &matKart, const Vector &vecSeat );
 
 	C_HL2MP_Player *m_pKart;	// owns this entity and removes it before it goes
 	CStudioHdr *m_pAnims;	// KART_DRIVER_ANIMS; NULL when it isn't there
+	MDLHandle_t m_hAnims;	// m_pAnims' model, locked in the model cache while m_pAnims is set
 	int		m_iAnimsSequence;
 	int		m_iAnimsLean;
 	int		m_iAnimsHeadYaw;
@@ -773,15 +779,63 @@ private:
 	int		m_iPalm[2];	// Anim_Attachment_LH/RH, where the hands hold the grips; -1 when the model lacks one
 };
 
-C_KartDriver::C_KartDriver( C_HL2MP_Player *pKart ) : m_pKart( pKart ), m_pAnims( NULL ), m_iAnimsSequence( -1 ),
+C_KartDriver::C_KartDriver( C_HL2MP_Player *pKart ) : m_pKart( pKart ), m_pAnims( NULL ), m_hAnims( MDLHANDLE_INVALID ), m_iAnimsSequence( -1 ),
 	m_iAnimsLean( -1 ), m_iAnimsHeadYaw( -1 ), m_iPelvis( -1 ), m_iSpine( -1 ), m_iHead( -1 )
 {
 	m_iPalm[0] = m_iPalm[1] = -1;
+	for ( int i = 0; i < MAXSTUDIOBONES; ++i )
+	{
+		m_iAnimsBone[i] = -1;
+	}
 }
 
 C_KartDriver::~C_KartDriver( void )
 {
+	UnlockAnims();
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Loads KART_DRIVER_ANIMS (precached by the server) and locks it in
+//			the model cache, as C_BaseAnimating::LockStudioHdr does for an
+//			entity's own model. m_pAnims points into the cache for as long as
+//			the driver lives: without the lock the cache is free to throw the
+//			data away under it.
+//-----------------------------------------------------------------------------
+void C_KartDriver::LockAnims( void )
+{
+	if ( m_pAnims )
+		return;
+
+	const model_t *pModel = modelinfo->GetModel( modelinfo->GetModelIndex( KART_DRIVER_ANIMS ) );
+	MDLHandle_t hAnims = pModel ? modelinfo->GetCacheHandle( pModel ) : MDLHANDLE_INVALID;
+	if ( hAnims == MDLHANDLE_INVALID )
+		return;
+
+	const studiohdr_t *pStudioHdr = mdlcache->LockStudioHdr( hAnims );
+	if ( !pStudioHdr )
+		return;
+
+	m_hAnims = hAnims;
+	m_pAnims = new CStudioHdr( pStudioHdr, mdlcache );
+	if ( m_pAnims->GetVirtualModel() )
+	{
+		mdlcache->LockStudioHdr( VoidPtrToMDLHandle( pStudioHdr->VirtualModel() ) );
+	}
+}
+
+void C_KartDriver::UnlockAnims( void )
+{
+	if ( !m_pAnims )
+		return;
+
+	if ( m_pAnims->GetVirtualModel() )
+	{
+		mdlcache->UnlockStudioHdr( VoidPtrToMDLHandle( m_pAnims->GetRenderHdr()->VirtualModel() ) );
+	}
 	delete m_pAnims;
+	m_pAnims = NULL;
+	mdlcache->UnlockStudioHdr( m_hAnims );
+	m_hAnims = MDLHANDLE_INVALID;
 }
 
 CStudioHdr *C_KartDriver::OnNewModel( void )
@@ -808,14 +862,11 @@ CStudioHdr *C_KartDriver::OnNewModel( void )
 	m_iPalm[0] = LookupBone( "ValveBiped.Anim_Attachment_LH" );
 	m_iPalm[1] = LookupBone( "ValveBiped.Anim_Attachment_RH" );
 
-	// The animations, precached by the server.
 	if ( !m_pAnims )
 	{
-		const model_t *pAnims = modelinfo->GetModel( modelinfo->GetModelIndex( KART_DRIVER_ANIMS ) );
-		studiohdr_t *pAnimsStudio = pAnims ? modelinfo->GetStudiomodel( pAnims ) : NULL;
-		if ( pAnimsStudio )
+		LockAnims();
+		if ( m_pAnims )
 		{
-			m_pAnims = new CStudioHdr( pAnimsStudio, mdlcache );
 			m_iAnimsSequence = ::LookupSequence( m_pAnims, "kart_drive_idle" );
 			m_iAnimsLean = LookupPoseParameter( m_pAnims, "lean" );
 			m_iAnimsHeadYaw = LookupPoseParameter( m_pAnims, "head_yaw" );
@@ -1443,6 +1494,8 @@ void C_HL2MP_Player::ShootKartSkidmark( const char *pszAttachment, float flSide,
 
 	static const char *s_pszSkidDecals[] = { "decals/decal_skidmark01", "decals/decal_skidmark02" };
 	int iDecal = effects->Draw_DecalIndexFromName( (char *)s_pszSkidDecals[ RandomInt( 0, ARRAYSIZE( s_pszSkidDecals ) - 1 ) ] );
+	if ( iDecal < 0 )
+		return;
 
 	// The decal textures are long in V: putting S across the direction of
 	// travel lays the streak along it.

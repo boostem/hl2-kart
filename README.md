@@ -17,13 +17,13 @@ Every pull request is built by CI (`.github/workflows/build.yml`, hl2mp client a
 Steam must be running and signed in.
 
 ```sh
-cd game && ./mod_hl2mp_linux64
+cd game && ./mod_hl2mp_linux64 -condebug
 ```
 
 Playtest launch line:
 
 ```sh
-cd game && ./mod_hl2mp_linux64 -windowed -w 1600 -h 900 -novid +sv_cheats 1 +map dm_lockdown
+cd game && ./mod_hl2mp_linux64 -condebug -windowed -w 1600 -h 900 -novid +sv_cheats 1 +map dm_lockdown
 ```
 
 ## Playtesting

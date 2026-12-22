@@ -54,7 +54,7 @@ kart is widened by `kart_proj_lag_slop` × that kart's latency (20 units at 100 
 ## 1. Fake lag on a listen server
 
 ```sh
-cd game && ./mod_hl2mp_linux64 -windowed -w 1600 -h 900 -novid +sv_cheats 1 +map kart_arena
+cd game && ./mod_hl2mp_linux64 -condebug -windowed -w 1600 -h 900 -novid +sv_cheats 1 +map kart_arena
 ```
 
 Then in the console:
@@ -81,14 +81,16 @@ copy needs its own client port; the second one also gets a different window posi
 Host a listen server in the first one:
 
 ```sh
-cd game && ./mod_hl2mp_linux64 -multirun -windowed -w 960 -h 540 -novid +sv_lan 1 +sv_cheats 1 +maxplayers 4 +map kart_arena
+cd game && ./mod_hl2mp_linux64 -condebug -multirun -windowed -w 960 -h 540 -novid +sv_lan 1 +sv_cheats 1 +maxplayers 4 +map kart_arena
 ```
 
 Join it from the second one:
 
 ```sh
-cd game && ./mod_hl2mp_linux64 -multirun -windowed -w 960 -h 540 -novid +clientport 27006 +connect 127.0.0.1:27015
+cd game && ./mod_hl2mp_linux64 -condebug -multirun -windowed -w 960 -h 540 -novid +clientport 27006 +connect 127.0.0.1:27015
 ```
+
+Both write to the same `console.log`, so their lines are mixed.
 
 Then in the **second** client's console: `net_fakelag 100; net_fakeloss 2`, and throw hubcaps at the host's kart
 (`kart_give_item hubcap 3` gives you three). The second client is the one with the lag, so it is the one whose

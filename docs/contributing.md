@@ -10,12 +10,58 @@ Requirements: Source SDK Base 2013 Multiplayer from Steam, and podman (the build
 cd src && ./buildallprojects
 ```
 
-If a change adds or removes source files in a `.vpc`, delete `src/_vpc_/ninja/sdk_everything_release.ninja` first. Never
+If a change adds or removes source files in a `.vpc`, delete `src/_vpc_/sdk_everything_release/` first. Never
 commit build output. CI builds every pull request (`.github/workflows/build.yml`). On Windows use `src/createallprojects.bat`
 and Visual Studio.
 
-Run the mod with `cd game && ./mod_hl2mp_linux64 -windowed -novid +sv_cheats 1 +map kart_arena`, or a dedicated
-server with `game/run_server.sh` (see the README for playtest commands).
+Run the mod with `cd game && ./mod_hl2mp_linux64 -condebug -windowed -novid +sv_cheats 1 +map kart_arena`, or a dedicated
+server with `game/run_server.sh` (see the README for playtest commands). Keep `-condebug`: it writes the console to
+`game/mod_hl2mp/console.log`, which is half of any crash report.
+
+## When the game crashes
+
+**Before you start the game again**, copy the log (the next run adds to the same file) and find the dump:
+
+```sh
+cp game/mod_hl2mp/console.log ~/crash-console.log
+ls -lt /tmp/dumps/                      # Steam's crash handler writes crash_<date>_<n>.dmp here
+```
+
+Every Steam process on the machine dumps into `/tmp/dumps`, not just the game: the Steam client's own browser
+(`steamwebhelper`) leaves `assert_*.dmp` files there without anything having crashed. The folder is usually emptied at
+reboot. If there is no dump from the time of the crash, look for a core with `coredumpctl list` and open it with
+`coredumpctl gdb <pid>`.
+
+**Read the dump** with:
+
+```sh
+tools/debug/stackwalk.sh /tmp/dumps/crash_20261222120000_1.dmp     # --all-threads for more than the crashing one
+```
+
+It prints which process the dump is from (and says so when that isn't the game), when, the stack with functions and
+lines, and the end of `console.log`. The first run builds Google Breakpad's tools into `tools/debug/breakpad`
+(gitignored; needs `git`, `make` and `g++`).
+
+- Function names and lines need the very build that crashed (`client.so`, `server.so` and the `.dbg` files beside them in
+  `game/mod_hl2mp/bin/linux64/`): rebuilding replaces it. The script compares build IDs and
+  warns when they differ. Read the dump before you rebuild, or check out the commit the game was built from and build that.
+- Valve's libraries (`engine.so`, `vphysics.so`, ...) have no symbols, so their frames show the nearest exported name or
+  only an offset. The first `client.so` or `server.so` frame below them is where to look.
+- Frames marked `stack scanning` are guesses.
+
+**Run the client under gdb** when it crashes repeatedly or leaves no dump:
+
+```sh
+cd game && GAME_DEBUGGER=gdb ./mod_hl2mp_linux64 -allowdebug -condebug -windowed -w 1600 -h 900 -novid +sv_cheats 1 +map kart_arena
+```
+
+The SDK's `hl2.sh` starts gdb and stops at `main`: type `continue`. After the crash, `bt` prints the stack and
+`thread apply all bt` every thread's. `-allowdebug` lets the engine load debug builds (`./buildallprojects debug`, slower
+but with every variable readable) and does no harm with a release build. Keep `-windowed`: a full-screen game that stops
+in the debugger covers it.
+
+Put the script's output (or the `bt`), what you were doing and the commit in the ticket. Don't attach the `.dmp` itself:
+Steam puts your environment variables in it.
 
 ## Tools
 
@@ -28,6 +74,7 @@ server with `game/run_server.sh` (see the README for playtest commands).
 | `tools/wine/` | Wine setup for the Windows-only Source compilers (`studiomdl`, `vbsp`, `vvis`, `vrad`) |
 | `tools/snd_convert.sh`, `tools/wav_loop.py` | Sound conversion |
 | `tools/test_assets.sh` | Checks the built assets |
+| `tools/debug/stackwalk.sh` | Reads a crash dump: process, time, stack, log ([When the game crashes](#when-the-game-crashes)) |
 | `tools/release/build_release.sh` | Builds the release zip ([`release.md`](release.md)) |
 | `tools/release/credits_audit.py` | Checks `CREDITS.md` covers every non-Valve file |
 

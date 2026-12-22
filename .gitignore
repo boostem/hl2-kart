@@ -504,6 +504,7 @@ FodyWeavers.xsd
 *.sln.iml
 # Local build output
 game/*_linux64
+game/*_linux64.dbg
 src/.ninja_deps
 src/.ninja_log
 src/compile_commands.json
@@ -531,3 +532,8 @@ game/mod_hl2mp/models/**/*.dx80.vtx
 # Release packages (tools/release/build_release.sh)
 /release/
 !/tools/release/
+
+# tools/debug/stackwalk.sh; not Breakpad and the symbols it reads
+!/tools/debug/
+tools/debug/breakpad/
+tools/debug/symbols/
