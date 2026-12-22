@@ -521,6 +521,9 @@ game/*/screenshots/
 game/*/save/
 game/*/downloadlists/
 
+# install.sh --link: the localisation file under the installed folder's name
+game/mod_hl2mp/resource/hl2kart_*.txt
+
 # Python venv for tools/
 tools/venv/
 __pycache__/

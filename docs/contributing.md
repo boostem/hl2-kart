@@ -73,6 +73,7 @@ Steam puts your environment variables in it.
 | `tools/wine/` | Wine setup for the Windows-only Source compilers (`studiomdl`, `vbsp`, `vvis`, `vrad`) |
 | `tools/snd_convert.sh`, `tools/wav_loop.py` | Sound conversion |
 | `tools/check.sh` | The check to run before a pull request: build, asset checks, tests ([Before you open a PR](#before-you-open-a-pr)) |
+| `install.sh` (repository root) | Installs the mod into Steam's `sourcemods/` ([`playing.md`](playing.md#install)); tested by `tools/test/test_install.sh` |
 | `tools/test_assets.sh` | Self-test of the texture and sound tools |
 | `tools/debug/stackwalk.sh` | Reads a crash dump: process, time, stack, log ([When the game crashes](#when-the-game-crashes)) |
 | `tools/release/build_release.sh` | Builds the release zip ([`release.md`](release.md)) |

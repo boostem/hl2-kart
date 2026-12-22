@@ -31,8 +31,9 @@ The version comes from `VERSION` at the repository root. Bump it before a releas
 | `maps/` | `kart_*.bsp` |
 | `cfg/`, `resource/`, `scripts/`, `motd.txt` | Loose, as in `game/mod_hl2mp/` |
 | `bin/linux64/` | `client.so`, `server.so`, shader library (debug info stripped) |
+| `install.sh` | The Linux installer, from the repository root |
 
-Only files tracked in git go in, so local `config.cfg`, logs, screenshots and caches stay out. `resource/mod_hl2mp_*.txt`
+Apart from the binaries, only files tracked in git go in, so local `config.cfg`, logs, screenshots and caches stay out. `resource/mod_hl2mp_*.txt`
 is renamed to `hl2kart_*.txt`, since the localisation file is looked up by the mod folder's name.
 
 Left out on purpose: Valve's `dm_lockdown.bsp` and the SDK's example shader (`example_model_*`) files, which are Valve
@@ -46,8 +47,9 @@ SDK="$HOME/.local/share/Steam/steamapps/common/Source SDK Base 2013 Multiplayer"
 LD_LIBRARY_PATH="$SDK/bin/linux64" "$SDK/bin/linux64/vpk" l release/build/hl2kart/hl2kart_pak.vpk
 ```
 
-**Windows.** The package has Linux binaries only. Windows players need `client.dll` and `server.dll` in `bin/x64/`, built
-on Windows (`src/createallprojects.bat`, then Visual Studio); `bin/README.txt` in the package says so.
+**Linux only, for now.** The package has Linux binaries only and there is no Windows installer. A Windows build would
+need `client.dll` and `server.dll` in `bin/x64/`, built on Windows (`src/createallprojects.bat`, then Visual Studio);
+`bin/README.txt` in the package says so.
 
 ## Uploading
 
@@ -56,8 +58,7 @@ Upload `release/hl2kart-<version>.zip` (for example as a GitHub release asset, t
 
 ## Installing (players)
 
-1. Install **Source SDK Base 2013 Multiplayer** from the Steam library (Tools).
-2. Unzip the release into Steam's `sourcemods/` folder so it holds `sourcemods/hl2kart/gameinfo.txt`:
-   - Linux: `~/.local/share/Steam/steamapps/sourcemods/`
-   - Windows: `C:\Program Files (x86)\Steam\steamapps\sourcemods\`
-3. Restart Steam. **HL2 Kart** appears in the library; launch it from there.
+On Linux, unzip the release anywhere and run `bash hl2kart/install.sh`. [`playing.md`](playing.md#install) has the
+details, the options and how to install by hand.
+
+`tools/test/test_install.sh` tests the installer against fake Steam trees; `tools/check.sh` runs it.
