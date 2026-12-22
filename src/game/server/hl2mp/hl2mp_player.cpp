@@ -76,6 +76,8 @@ BEGIN_SEND_TABLE_NOBASE( CHL2MP_Player, DT_HL2MPLocalPlayerExclusive )
 	SendPropFloat( SENDINFO( m_flKartHopTime ), -1, SPROP_NOSCALE ),
 	SendPropFloat( SENDINFO( m_flKartDriftCharge ), -1, SPROP_NOSCALE ),
 	SendPropFloat( SENDINFO( m_flKartBoostScale ), -1, SPROP_NOSCALE ),
+	SendPropInt( SENDINFO( m_nKartPadsTouched ), KART_MAX_BOOST_PADS, SPROP_UNSIGNED ),
+	SendPropArray3( SENDINFO_ARRAY3( m_flKartPadNextBoost ), SendPropFloat( SENDINFO_ARRAY( m_flKartPadNextBoost ), -1, SPROP_NOSCALE ) ),
 	SendPropVector( SENDINFO( m_vecKartGroundNormal ), -1, SPROP_NOSCALE|SPROP_CHANGES_OFTEN ),
 
 END_SEND_TABLE()
@@ -221,6 +223,11 @@ CHL2MP_Player::CHL2MP_Player() : m_PlayerAnimState( this )
 	m_nKartDriftTier = 0;
 	m_flKartBoostEndTime = 0.0f;
 	m_flKartBoostScale = 1.0f;
+	m_nKartPadsTouched = 0;
+	for ( int i = 0; i < KART_MAX_BOOST_PADS; i++ )
+	{
+		m_flKartPadNextBoost.Set( i, 0.0f );
+	}
 	m_vecKartGroundNormal.Init( 0.0f, 0.0f, 1.0f );
 	m_nKartHitState = KART_HIT_NONE;
 	m_flKartHitEndTime = 0.0f;
@@ -828,6 +835,7 @@ void CHL2MP_Player::ResetKartMovement( float flYaw )
 	m_nKartDriftTier = 0;
 	m_flKartBoostEndTime = 0.0f;
 	m_flKartBoostScale = 1.0f;
+	m_nKartPadsTouched = 0;		// put down on a pad counts as entering it; the cooldowns run on
 	m_vecKartGroundNormal.Init( 0.0f, 0.0f, 1.0f );
 	m_nKartHitState = KART_HIT_NONE;
 	m_flKartHitEndTime = 0.0f;

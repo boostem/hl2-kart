@@ -110,6 +110,8 @@ BEGIN_RECV_TABLE_NOBASE( C_HL2MP_Player, DT_HL2MPLocalPlayerExclusive )
 	RecvPropFloat( RECVINFO( m_flKartHopTime ) ),
 	RecvPropFloat( RECVINFO( m_flKartDriftCharge ) ),
 	RecvPropFloat( RECVINFO( m_flKartBoostScale ) ),
+	RecvPropInt( RECVINFO( m_nKartPadsTouched ) ),
+	RecvPropArray3( RECVINFO_ARRAY( m_flKartPadNextBoost ), RecvPropFloat( RECVINFO( m_flKartPadNextBoost[0] ) ) ),
 	RecvPropVector( RECVINFO( m_vecKartGroundNormal ) ),
 END_RECV_TABLE()
 
@@ -179,6 +181,8 @@ BEGIN_PREDICTION_DATA( C_HL2MP_Player )
 	DEFINE_PRED_FIELD( m_nKartDriftTier, FIELD_INTEGER, FTYPEDESC_INSENDTABLE ),
 	DEFINE_PRED_FIELD_TOL( m_flKartBoostEndTime, FIELD_FLOAT, FTYPEDESC_INSENDTABLE, 0.001f ),
 	DEFINE_PRED_FIELD_TOL( m_flKartBoostScale, FIELD_FLOAT, FTYPEDESC_INSENDTABLE, 0.001f ),
+	DEFINE_PRED_FIELD( m_nKartPadsTouched, FIELD_INTEGER, FTYPEDESC_INSENDTABLE ),
+	DEFINE_PRED_ARRAY_TOL( m_flKartPadNextBoost, FIELD_FLOAT, KART_MAX_BOOST_PADS, FTYPEDESC_INSENDTABLE, 0.001f ),
 	DEFINE_PRED_FIELD_TOL( m_vecKartGroundNormal, FIELD_VECTOR, FTYPEDESC_INSENDTABLE, 0.01f ),
 	DEFINE_PRED_FIELD( m_nKartHitState, FIELD_INTEGER, FTYPEDESC_INSENDTABLE ),
 	DEFINE_PRED_FIELD_TOL( m_flKartHitEndTime, FIELD_FLOAT, FTYPEDESC_INSENDTABLE, 0.001f ),
@@ -247,6 +251,11 @@ C_HL2MP_Player::C_HL2MP_Player() : m_PlayerAnimState( this ), m_iv_angEyeAngles(
 	m_nKartDriftTier = 0;
 	m_flKartBoostEndTime = 0.0f;
 	m_flKartBoostScale = 1.0f;
+	m_nKartPadsTouched = 0;
+	for ( int i = 0; i < KART_MAX_BOOST_PADS; i++ )
+	{
+		m_flKartPadNextBoost.Set( i, 0.0f );
+	}
 	m_vecKartGroundNormal.Init( 0.0f, 0.0f, 1.0f );
 	m_vecKartTiltNormal.Init( 0.0f, 0.0f, 1.0f );
 	m_flKartTiltTime = 0.0f;

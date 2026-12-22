@@ -7,6 +7,7 @@
 #include "cbase.h"
 #include "kart_gamemovement.h"
 #include "kart_shareddefs.h"
+#include "kart_boost_pad.h"
 #include "in_buttons.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
@@ -119,6 +120,8 @@ void CKartGameMovement::KartPlayerMove( void )
 		KartMove();
 	}
 
+	KartTouchBoostPads();
+
 	// The entity faces its heading: the server's FinishMove writes these to the
 	// entity angles, so the body yaw is the predicted kart yaw and nothing else.
 	mv->m_vecAngles.Init( 0.0f, pKart->m_flKartYaw, 0.0f );
@@ -134,7 +137,8 @@ void CKartGameMovement::KartPlayerMove( void )
 //			m_flKartBumpCooldown and the hop and drift state (m_nKartDriftDir,
 //			m_flKartSlipAngle, m_flKartDriftTime, m_flKartHopTime), the
 //			mini-turbo charge (m_flKartDriftCharge, m_nKartDriftTier), the boost
-//			(m_flKartBoostEndTime, m_flKartBoostScale) and the hit reaction
+//			(m_flKartBoostEndTime, m_flKartBoostScale), the boost pads
+//			(m_nKartPadsTouched, m_flKartPadNextBoost) and the hit reaction
 //			(m_nKartHitState, m_flKartHitEndTime) on the player, all predicted.
 //			Tuning: replicated convars, the same value on both sides.
 //			Time: gpGlobals->frametime, which is TICK_INTERVAL on both sides, and
@@ -470,6 +474,49 @@ void CKartGameMovement::KartReleaseTurbo( int nTier )
 	}
 
 	GetKartPlayer()->KartGiveBoost( flDuration, kart_boost_scale.GetFloat() );
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Boost pads, tested where the command left the kart, after the move:
+//			the boost starts with the next command's speed. Only entering a pad
+//			counts, so m_nKartPadsTouched remembers which ones the kart was in. An
+//			entry that gives nothing (hit, or the pad's cooldown for this kart is
+//			running) is used up: the kart has to leave and come back.
+//-----------------------------------------------------------------------------
+void CKartGameMovement::KartTouchBoostPads( void )
+{
+	CHL2MP_Player *pKart = GetKartPlayer();
+	const unsigned int nWasTouching = (unsigned int)pKart->m_nKartPadsTouched;
+	unsigned int nTouching = 0;
+
+	for ( int i = 0; i < KART_MAX_BOOST_PADS; i++ )
+	{
+		CKartBoostPad *pPad = CKartBoostPad::GetPad( i );
+		if ( !pPad || !pPad->IsTouchingHull( mv->GetAbsOrigin(), GetPlayerMins(), GetPlayerMaxs() ) )
+			continue;
+
+		nTouching |= ( 1u << i );
+		if ( nWasTouching & ( 1u << i ) )
+			continue;
+
+		// A hit stops any boost (see KartMove), so a kart that is hit gets nothing.
+		if ( pKart->IsKartHit() || gpGlobals->curtime < pKart->m_flKartPadNextBoost[i] )
+			continue;
+
+#ifdef CLIENT_DLL
+		if ( !pPad->IsPredicted() )
+			continue;
+#else
+		if ( !pPad->PassesTriggerFilters( pKart ) )
+			continue;
+#endif
+
+		pKart->m_flKartPadNextBoost.Set( i, gpGlobals->curtime + pPad->GetCooldown() );
+		pKart->KartGiveBoost( pPad->GetBoostDuration(), pPad->GetBoostScale() );
+		pPad->OnKartBoosted( pKart );
+	}
+
+	pKart->m_nKartPadsTouched = (int)nTouching;
 }
 
 //-----------------------------------------------------------------------------

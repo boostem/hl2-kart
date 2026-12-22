@@ -34,6 +34,8 @@ Things to check with lag on:
 
 - **Driving**: no `cl_showerror` errors, and no rubber-banding on straights, drifts, boost pads or ramps. A few
   errors when you crash into another kart are expected.
+- **Boost pads**: the boost starts as the kart enters the pad, with no `cl_showerror` line and one sound, even with
+  `net_fakelag 100`. Other players and bots speed up on it too, and their boost sound is heard once.
 - **Hubcaps**: a hubcap thrown at a kart that is in front of you on your screen hits it, even with
   `net_fakelag 100`. The hit is decided by the server, so with lag the spin-out shows up a round trip after the
   hubcap reaches the kart on your screen.

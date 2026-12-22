@@ -61,8 +61,10 @@ again until it leaves, and the same pad won't boost it again within `cooldown` s
   `models/kart/props/boost_pad.mdl`, 128 x 96, chevrons along its facing; see [dressing-kit.md](dressing-kit.md)), or
   paint the road with `dev/dev_hazzardstripe01a`, `props/hazardstrip001a`, or `effects/com_shield002a`..`004a`
   (translucent, for a glowing look over the road).
-- The boost is given by the server. The driver's kart gets it through the networked boost state, so it shows up
-  a moment later than its own prediction would, as one small speed correction (seen with `cl_showerror 1`).
+- The boost is predicted: the driver's client knows every pad and starts the boost on the same command as the server,
+  whatever the latency. Two things only the server knows, so they still cause one small correction
+  (seen with `cl_showerror 1`): a pad with a filter entity, and a pad that was just enabled or disabled by an input.
+- A map can have up to 32 pads. The server's console warns about any beyond that; those don't boost.
 
 ### Wrong way
 
