@@ -17,6 +17,8 @@ Sources for assets before compilation.
   (see `docs/tracks/kart_spillway.md`).
 - `assets_src/textures/`: texture originals, e.g. `logo.png` (main menu logo, drawn by `make_logo.py`) and `kart_bg.png`
   (the menu background still).
+- `assets_src/textures/world/`: `build_world.py` builds the track materials in `materials/kart/world/` and
+  `contact_sheet.py` previews them (see `docs/dressing-kit.md`, "Track materials").
 - `assets_src/sounds/`: sound originals before conversion.
 - `assets_src/third_party/manifest.json`: downloaded asset packs, fetched by `tools/assets/fetch.py` into a cache
   outside the repository (see `docs/asset-pipeline.md`). Raw packs are never committed.

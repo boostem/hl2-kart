@@ -1,0 +1,10 @@
+"WorldVertexTransition"
+{
+	"$basetexture" "kart/world/grass"
+	"$bumpmap" "kart/world/grass_normal"
+	"$basetexture2" "kart/world/dirt"
+	"$bumpmap2" "kart/world/dirt_normal"
+	"$surfaceprop" "grass"
+	"$surfaceprop2" "dirt"
+	"%keywords" "kart,world"
+}

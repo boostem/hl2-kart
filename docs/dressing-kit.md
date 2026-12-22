@@ -1,6 +1,6 @@
 # Track dressing kit
 
-Props for dressing kart tracks that Source's own content lacks: tyre walls, ramps, a finish gantry, start lights, sign
+Props and [materials](#track-materials) for dressing kart tracks that Source's own content lacks: tyre walls, ramps, a finish gantry, start lights, sign
 boards and a boost pad. HL2 wasteland style (rusted steel, weathered wood, worn tyres, faded paint), all original and
 built here in Blender (asset tier 3, see [modeling-guide.md](modeling-guide.md)).
 
@@ -63,6 +63,56 @@ The board is 14 to 46 units up; behind a 32-unit tyre wall, raise the sign 16-24
 Lay a `prop_static` of `boost_pad.mdl` on the road under each `kart_boost_pad` trigger, facing the way karts drive (see
 [mapping-guide.md](mapping-guide.md#boost-pads)). The trigger does the boosting; the model only shows where it is. Its
 edges are bevelled and only 1.5 units high, so karts drive straight over it.
+
+## Track materials
+
+Road, ground, wall and metal materials in `game/mod_hl2mp/materials/kart/world/`. In Hammer, filter the texture browser
+by the keyword `kart`. All are `%keywords kart,world`.
+
+![Every track material tiled 2x2](images/track-materials.jpg)
+
+Sizes are one repeat at Hammer's default texture scale of 0.25. Off-road surfaces slow karts down
+([mapping-guide.md](mapping-guide.md#off-road)).
+
+| Material (`kart/world/`) | Intended use | `$surfaceprop` | Size |
+| --- | --- | --- | --- |
+| `asphalt_clean` | The race surface | `concrete` | 256 x 256 |
+| `asphalt_worn` | Cracked road: older stretches, pit lane, shortcuts that stay fast | `concrete` | 256 x 256 |
+| `asphalt_wet` | Wet road with reflecting puddles: tunnels, halls, bridge approaches | `concrete` | 256 x 256 |
+| `kerb_red_white` | Kerbs on the inside and outside of corners (brush faces) | `concrete` | 256 x 64, blocks of 64 |
+| `line_white` | Overlay: road edge line, 12 wide | `concrete` | 128 x 16 |
+| `line_yellow` | Overlay: centre line, pit lane edge | `concrete` | 128 x 16 |
+| `line_dashed` | Overlay: lane line, dash and gap of 64 | `concrete` | 128 x 16 |
+| `grid_slot` | Overlay: one starting box on the grid, one per slot | `concrete` | 128 x 128 |
+| `finish_chequer` | Overlay: the finish line, squares of 32 | `concrete` | 256 x 64 |
+| `concrete_wall` | Track walls, dam faces | `concrete` | 256 x 128 |
+| `concrete_slab` | Jointed floor slabs: paddock, pit floor, hall floor | `concrete` | 256 x 256 |
+| `concrete_stained` | Old walls and floors: retaining walls, underpasses | `concrete` | 256 x 256 |
+| `grass` | Verges and infield (off-road) | `grass` | 256 x 256 |
+| `dirt` | Bare ground (off-road) | `dirt` | 256 x 256 |
+| `gravel` | Run-off beds (off-road) | `gravel` | 256 x 256 |
+| `cliff_rock` | Cliffs and cuttings | `rock` | 256 x 256 |
+| `blend_grass_dirt` | Displacements: `grass`, painted to `dirt` with vertex alpha | `grass`, `dirt` | 256 x 256 |
+| `blend_rock_grass` | Displacements: `cliff_rock`, painted to `grass` with vertex alpha | `rock`, `grass` | 256 x 256 |
+| `metal_painted` | Gates, bridge steel, machinery: green paint with rust | `metal` | 256 x 256 |
+| `metal_rusty` | Old plate, pipes, scrap walls | `metal` | 256 x 256 |
+| `chainlink` | Fences (alpha tested, seen from both sides) | `chainlink` | 128 x 128 |
+
+- **Overlays** (`line_*`, `grid_slot`, `finish_chequer`): place with Hammer's overlay tool on the road faces. Lines run
+  along U (the texture's width); set the overlay's U range to its length / 128 to repeat them. The front bar of
+  `grid_slot` is at the top of the texture: turn it so the bar is ahead of the kart.
+- **`asphalt_wet` and `metal_painted`** reflect `env_cubemap`: place cubemaps and run `buildcubemaps`.
+- **`chainlink`**: put it on the two big faces of a thin brush with `tools/toolsnodraw` elsewhere, and tie it to
+  `func_detail`. From far away the wires thin out.
+
+Rebuild them from the CC0 sets (the packs are downloaded to a cache outside the repository):
+
+```sh
+tools/setup_venv.sh
+tools/assets/fetch.py --all
+tools/venv/bin/python assets_src/textures/world/build_world.py
+tools/venv/bin/python assets_src/textures/world/contact_sheet.py
+```
 
 ## Sources and rebuilding
 

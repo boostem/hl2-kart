@@ -1,0 +1,9 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "kart/world/finish_chequer"
+	"$translucent" "1"
+	"$decal" "1"
+	"$vertexalpha" "1"
+	"$surfaceprop" "concrete"
+	"%keywords" "kart,world"
+}

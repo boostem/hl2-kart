@@ -109,7 +109,7 @@ tools/venv/bin/python tools/img2vtf.py crate.png props/crate01 --type model --no
 `tools/pbr2source.py` turns a PBR texture set, as downloaded from ambientCG or Poly Haven, into a world material:
 
 ```sh
-tools/venv/bin/python tools/pbr2source.py <set dir> <material path> [--blend <second set>] [--shiny] [--surfaceprop NAME] [--max-size N]
+tools/venv/bin/python tools/pbr2source.py <set dir> <material path> [--blend <second set>] [--shiny] [--surfaceprop NAME] [--max-size N] [--normal-max-size N]
 # e.g.
 tools/venv/bin/python tools/pbr2source.py ~/Downloads/Asphalt012_1K-JPG kart/world/asphalt01 --shiny --surfaceprop concrete
 tools/venv/bin/python tools/pbr2source.py sets/grass kart/world/grass_dirt --blend sets/dirt --surfaceprop grass
@@ -143,6 +143,7 @@ Everything else (Displacement, Opacity, previews, ...) is ignored. It writes:
   first set's specular mask to both.
 - `--max-size` caps the longer side: a power of two, default 1024, at most 2048 (for large world surfaces; models
   stay at 512, see [modeling-guide.md](modeling-guide.md)). Sides are rounded to the nearest power of two.
+- `--normal-max-size` caps the normal map alone, to save space where only the colour map needs the detail.
 
 Commit only the converted `.vtf` and `.vmt` files, with a `CREDITS.md` row, never the downloaded pack.
 

@@ -1,3 +1,179 @@
 {
-  "packs": []
+  "packs": [
+    {
+      "id": "ambientcg-asphalt025c",
+      "url": "https://ambientcg.com/get?file=Asphalt025C_1K-JPG.zip",
+      "sha256": "5a21213be4892b152c544ac20d2ee376fd6d332257ab4572920a459b9c4042e0",
+      "licence": "CC0-1.0",
+      "licence_url": "https://docs.ambientcg.com/license/",
+      "author": "ambientCG (Lennart Demes)",
+      "source_page": "https://ambientcg.com/a/Asphalt025C",
+      "files": [
+        "*_Color.jpg",
+        "*_NormalDX.jpg",
+        "*_Roughness.jpg",
+        "*_AmbientOcclusion.jpg"
+      ]
+    },
+    {
+      "id": "ambientcg-asphalt026c",
+      "url": "https://ambientcg.com/get?file=Asphalt026C_1K-JPG.zip",
+      "sha256": "4f437fd9134fdb810e6e92c16c52aa80eaaefee8d6fe917d8b5a178cb8a1d5fa",
+      "licence": "CC0-1.0",
+      "licence_url": "https://docs.ambientcg.com/license/",
+      "author": "ambientCG (Lennart Demes)",
+      "source_page": "https://ambientcg.com/a/Asphalt026C",
+      "files": [
+        "*_Color.jpg",
+        "*_NormalDX.jpg",
+        "*_Roughness.jpg",
+        "*_AmbientOcclusion.jpg"
+      ]
+    },
+    {
+      "id": "ambientcg-concrete034",
+      "url": "https://ambientcg.com/get?file=Concrete034_1K-JPG.zip",
+      "sha256": "5839d284d94ffb8d2a56df742ec522b13dd311c52dbd42b8fd33f0409ceedb81",
+      "licence": "CC0-1.0",
+      "licence_url": "https://docs.ambientcg.com/license/",
+      "author": "ambientCG (Lennart Demes)",
+      "source_page": "https://ambientcg.com/a/Concrete034",
+      "files": [
+        "*_Color.jpg",
+        "*_NormalDX.jpg",
+        "*_Roughness.jpg"
+      ]
+    },
+    {
+      "id": "ambientcg-concrete031",
+      "url": "https://ambientcg.com/get?file=Concrete031_1K-JPG.zip",
+      "sha256": "3068e551435d3cdae3942017799d8871b940c88ebfaf5c2b87376972ae448fd6",
+      "licence": "CC0-1.0",
+      "licence_url": "https://docs.ambientcg.com/license/",
+      "author": "ambientCG (Lennart Demes)",
+      "source_page": "https://ambientcg.com/a/Concrete031",
+      "files": [
+        "*_Color.jpg",
+        "*_NormalDX.jpg",
+        "*_Roughness.jpg",
+        "*_AmbientOcclusion.jpg"
+      ]
+    },
+    {
+      "id": "ambientcg-concrete036",
+      "url": "https://ambientcg.com/get?file=Concrete036_1K-JPG.zip",
+      "sha256": "fc46d520135bb9c8aec364ea2694a4794facd58bee1c124b3f64f119a9b74603",
+      "licence": "CC0-1.0",
+      "licence_url": "https://docs.ambientcg.com/license/",
+      "author": "ambientCG (Lennart Demes)",
+      "source_page": "https://ambientcg.com/a/Concrete036",
+      "files": [
+        "*_Color.jpg",
+        "*_NormalDX.jpg",
+        "*_Roughness.jpg"
+      ]
+    },
+    {
+      "id": "ambientcg-grass004",
+      "url": "https://ambientcg.com/get?file=Grass004_1K-JPG.zip",
+      "sha256": "4b63495f459db8481f4d5144e4e9069345c81cf898cc71f2216f5dd3bb344469",
+      "licence": "CC0-1.0",
+      "licence_url": "https://docs.ambientcg.com/license/",
+      "author": "ambientCG (Lennart Demes)",
+      "source_page": "https://ambientcg.com/a/Grass004",
+      "files": [
+        "*_Color.jpg",
+        "*_NormalDX.jpg",
+        "*_Roughness.jpg",
+        "*_AmbientOcclusion.jpg"
+      ]
+    },
+    {
+      "id": "ambientcg-ground048",
+      "url": "https://ambientcg.com/get?file=Ground048_1K-JPG.zip",
+      "sha256": "3decfdd20e6c8f8c1ff02840cbd336922fca678e23987111af4bebb0a7a89c96",
+      "licence": "CC0-1.0",
+      "licence_url": "https://docs.ambientcg.com/license/",
+      "author": "ambientCG (Lennart Demes)",
+      "source_page": "https://ambientcg.com/a/Ground048",
+      "files": [
+        "*_Color.jpg",
+        "*_NormalDX.jpg",
+        "*_Roughness.jpg",
+        "*_AmbientOcclusion.jpg"
+      ]
+    },
+    {
+      "id": "ambientcg-gravel022",
+      "url": "https://ambientcg.com/get?file=Gravel022_1K-JPG.zip",
+      "sha256": "7049ff2bd4d8f87317c26bbffb8c5621208fbfcc615765038eef92fd227c220f",
+      "licence": "CC0-1.0",
+      "licence_url": "https://docs.ambientcg.com/license/",
+      "author": "ambientCG (Lennart Demes)",
+      "source_page": "https://ambientcg.com/a/Gravel022",
+      "files": [
+        "*_Color.jpg",
+        "*_NormalDX.jpg",
+        "*_Roughness.jpg",
+        "*_AmbientOcclusion.jpg"
+      ]
+    },
+    {
+      "id": "ambientcg-rock030",
+      "url": "https://ambientcg.com/get?file=Rock030_1K-JPG.zip",
+      "sha256": "2fd0bc2d214e2487c19062ed0798a85dd135b41cfc12bbaed42d5acae238f989",
+      "licence": "CC0-1.0",
+      "licence_url": "https://docs.ambientcg.com/license/",
+      "author": "ambientCG (Lennart Demes)",
+      "source_page": "https://ambientcg.com/a/Rock030",
+      "files": [
+        "*_Color.jpg",
+        "*_NormalDX.jpg",
+        "*_Roughness.jpg",
+        "*_AmbientOcclusion.jpg"
+      ]
+    },
+    {
+      "id": "ambientcg-paintedmetal006",
+      "url": "https://ambientcg.com/get?file=PaintedMetal006_1K-JPG.zip",
+      "sha256": "2d142c777379f913d2b819dd33fb8b6999f5ec06dff9aeb1d0557c26c836554d",
+      "licence": "CC0-1.0",
+      "licence_url": "https://docs.ambientcg.com/license/",
+      "author": "ambientCG (Lennart Demes)",
+      "source_page": "https://ambientcg.com/a/PaintedMetal006",
+      "files": [
+        "*_Color.jpg",
+        "*_NormalDX.jpg",
+        "*_Roughness.jpg",
+        "*_AmbientOcclusion.jpg"
+      ]
+    },
+    {
+      "id": "ambientcg-rust004",
+      "url": "https://ambientcg.com/get?file=Rust004_1K-JPG.zip",
+      "sha256": "ffb700094aa35ad150da75b94db8b7f014c61b66932461c7777fdc9e566053e3",
+      "licence": "CC0-1.0",
+      "licence_url": "https://docs.ambientcg.com/license/",
+      "author": "ambientCG (Lennart Demes)",
+      "source_page": "https://ambientcg.com/a/Rust004",
+      "files": [
+        "*_Color.jpg",
+        "*_NormalDX.jpg",
+        "*_Roughness.jpg"
+      ]
+    },
+    {
+      "id": "ambientcg-fence006",
+      "url": "https://ambientcg.com/get?file=Fence006_1K-JPG.zip",
+      "sha256": "83cfa08955c1d3bb1df128044691adafe9db7be306e1060d08483cc77007637c",
+      "licence": "CC0-1.0",
+      "licence_url": "https://docs.ambientcg.com/license/",
+      "author": "ambientCG (Lennart Demes)",
+      "source_page": "https://ambientcg.com/a/Fence006",
+      "files": [
+        "*_Color.jpg",
+        "*_Opacity.jpg"
+      ]
+    }
+  ]
 }
