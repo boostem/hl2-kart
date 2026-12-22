@@ -136,6 +136,14 @@ public:
 	// False when it can't be hit: immune, not a live kart, frozen, or its
 	// buffer took the hit.
 	bool KartApplyHit( KartHitType type, CBaseEntity *pAttacker );
+	// Another kart bumped this one: changes its velocity by vecImpulse
+	// (horizontal, u/s). See kart_contact.cpp.
+	void KartApplyBump( const Vector &vecImpulse );
+	const Vector &GetKartGroundNormal( void ) const { return m_vecKartGroundNormal; }
+	float GetKartSideSpeed( void ) const { return m_flKartSideSpeed; }
+	// Seconds until the next bump sound (kart_bump_cooldown, shared with wall bumps).
+	float GetKartBumpCooldown( void ) const { return m_flKartBumpCooldown; }
+	void StartKartBumpCooldown( void ) { m_flKartBumpCooldown = kart_bump_cooldown.GetFloat(); }
 
 	// Buffer item: a shield that takes the next hit, until it does or the
 	// time it was raised for runs out. Server-side, networked to everyone.
@@ -253,6 +261,7 @@ private:
 	CNetworkVar( bool, m_bKartMode );
 	CNetworkVar( float, m_flKartSpeed );	// forward speed along the kart's yaw, u/s
 	CNetworkVar( float, m_flKartYaw );		// heading of the kart body, degrees
+	CNetworkVar( float, m_flKartSideSpeed );	// sideways slide from a kart bump, u/s, positive right of the direction of travel
 	CNetworkVar( float, m_flKartReverseTime );	// seconds the brake has been held at a standstill
 	CNetworkVar( float, m_flKartBumpCooldown );	// seconds until the next bump sound may play
 	CNetworkVar( int, m_nKartDriftDir );		// drift direction, the steer sign at entry (+1 right, -1 left), 0 when not drifting

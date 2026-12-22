@@ -9,6 +9,8 @@
 #include "c_hl2mp_player.h"
 #include "kart_items.h"
 #include "view.h"
+#include "ivieweffects.h"
+#include "prediction.h"
 #include "takedamageinfo.h"
 #include "hl2mp_gamerules.h"
 #include "kart_shareddefs.h"
@@ -103,6 +105,7 @@ BEGIN_RECV_TABLE_NOBASE( C_HL2MP_Player, DT_HL2MPLocalPlayerExclusive )
 
 	RecvPropFloat( RECVINFO( m_flKartSpeed ) ),
 	RecvPropFloat( RECVINFO( m_flKartYaw ) ),
+	RecvPropFloat( RECVINFO( m_flKartSideSpeed ) ),
 	RecvPropFloat( RECVINFO( m_flKartReverseTime ) ),
 	RecvPropFloat( RECVINFO( m_flKartBumpCooldown ) ),
 	RecvPropFloat( RECVINFO( m_flKartSlipAngle ) ),
@@ -168,6 +171,7 @@ BEGIN_PREDICTION_DATA( C_HL2MP_Player )
 	DEFINE_PRED_FIELD( m_bKartMode, FIELD_BOOLEAN, FTYPEDESC_INSENDTABLE ),
 	DEFINE_PRED_FIELD_TOL( m_flKartSpeed, FIELD_FLOAT, FTYPEDESC_INSENDTABLE, 0.5f ),
 	DEFINE_PRED_FIELD_TOL( m_flKartYaw, FIELD_FLOAT, FTYPEDESC_INSENDTABLE, 0.125f ),
+	DEFINE_PRED_FIELD_TOL( m_flKartSideSpeed, FIELD_FLOAT, FTYPEDESC_INSENDTABLE, 0.5f ),
 	DEFINE_PRED_FIELD_TOL( m_flKartReverseTime, FIELD_FLOAT, FTYPEDESC_INSENDTABLE, 0.001f ),
 	DEFINE_PRED_FIELD_TOL( m_flKartBumpCooldown, FIELD_FLOAT, FTYPEDESC_INSENDTABLE, 0.001f ),
 	DEFINE_PRED_FIELD( m_nKartDriftDir, FIELD_INTEGER, FTYPEDESC_INSENDTABLE ),
@@ -234,6 +238,7 @@ C_HL2MP_Player::C_HL2MP_Player() : m_PlayerAnimState( this ), m_iv_angEyeAngles(
 	m_bKartMode = false;
 	m_flKartSpeed = 0.0f;
 	m_flKartYaw = 0.0f;
+	m_flKartSideSpeed = 0.0f;
 	m_flKartReverseTime = 0.0f;
 	m_flKartBumpCooldown = 0.0f;
 	m_nKartDriftDir = 0;
@@ -570,6 +575,7 @@ void C_HL2MP_Player::DrawKartDebugOverlay( void )
 
 	DebugRow( "kart mode", "%s", m_bKartMode ? "on" : "off" );
 	DebugRow( "speed", "%.1f", m_flKartSpeed );
+	DebugRow( "side speed", "%.1f", m_flKartSideSpeed );
 	DebugRow( "|velocity|", "%.1f", GetAbsVelocity().Length() );
 	DebugRow( "kart yaw", "%.1f", m_flKartYaw );
 	DebugRow( "camera yaw", "%.1f", m_flKartCamYaw );
@@ -2420,6 +2426,13 @@ void C_HL2MP_Player::CalcView( Vector &eyeOrigin, QAngle &eyeAngles, float &zNea
 	{
 		BaseClass::CalcView( eyeOrigin, eyeAngles, zNear, zFar, fov );
 		CalcKartView( eyeOrigin, eyeAngles, fov );
+
+		// CalcKartView places the camera from scratch, which drops the shake the
+		// base view added.
+		if ( !prediction->InPrediction() )
+		{
+			vieweffects->ApplyShake( eyeOrigin, eyeAngles, 1.0f );
+		}
 		return;
 	}
 

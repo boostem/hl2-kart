@@ -48,6 +48,11 @@ ConVar kart_bump_threshold( "kart_bump_threshold", "100", KART_TUNING_FLAGS, "Sp
 ConVar kart_bump_restitution( "kart_bump_restitution", "0.5", KART_TUNING_FLAGS, "Fraction of the speed left along the heading that the kart keeps after a bump." );
 ConVar kart_bump_cooldown( "kart_bump_cooldown", "0.3", KART_TUNING_FLAGS, "Minimum seconds between two kart bump sounds." );
 
+// Kart to kart bumps (server/hl2mp/kart_contact.cpp; the movement plays the sideways push out)
+ConVar kart_bump_kart_push( "kart_bump_kart_push", "100", KART_TUNING_FLAGS, "Speed (units per second) two touching karts part at, on top of the bounce, however gently they met.", true, 0.0f, false, 0.0f );
+ConVar kart_bump_kart_restitution( "kart_bump_kart_restitution", "0.4", KART_TUNING_FLAGS, "Fraction of the speed two karts met at that they bounce apart with.", true, 0.0f, true, 1.0f );
+ConVar kart_bump_kart_decay( "kart_bump_kart_decay", "400", KART_TUNING_FLAGS, "How fast the tires stop the sideways slide another kart's bump gave, in units per second squared.", true, 0.0f, false, 0.0f );
+
 // Hop and drift
 ConVar kart_hop_velocity( "kart_hop_velocity", "160", KART_TUNING_FLAGS, "Upward speed of the kart's hop (jump tapped on the ground), in units per second." );
 ConVar kart_drift_min_speed( "kart_drift_min_speed", "250", KART_TUNING_FLAGS, "Below this forward speed (units per second) the kart cannot drift, and a drift ends." );

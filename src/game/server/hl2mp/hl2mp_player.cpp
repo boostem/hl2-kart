@@ -69,6 +69,7 @@ BEGIN_SEND_TABLE_NOBASE( CHL2MP_Player, DT_HL2MPLocalPlayerExclusive )
 	// full-precision kart state for the local player's prediction
 	SendPropFloat( SENDINFO( m_flKartSpeed ), -1, SPROP_NOSCALE|SPROP_CHANGES_OFTEN ),
 	SendPropFloat( SENDINFO( m_flKartYaw ), -1, SPROP_NOSCALE|SPROP_CHANGES_OFTEN ),
+	SendPropFloat( SENDINFO( m_flKartSideSpeed ), -1, SPROP_NOSCALE ),
 	SendPropFloat( SENDINFO( m_flKartReverseTime ), -1, SPROP_NOSCALE ),
 	SendPropFloat( SENDINFO( m_flKartBumpCooldown ), -1, SPROP_NOSCALE ),
 	SendPropFloat( SENDINFO( m_flKartSlipAngle ), -1, SPROP_NOSCALE|SPROP_CHANGES_OFTEN ),
@@ -209,6 +210,7 @@ CHL2MP_Player::CHL2MP_Player() : m_PlayerAnimState( this )
 	m_bKartMode = false;
 	m_flKartSpeed = 0.0f;
 	m_flKartYaw = 0.0f;
+	m_flKartSideSpeed = 0.0f;
 	m_flKartReverseTime = 0.0f;
 	m_nKartDriverModel = -1;
 	m_flKartBumpCooldown = 0.0f;
@@ -817,6 +819,7 @@ void CHL2MP_Player::ResetKartMovement( float flYaw )
 {
 	m_flKartSpeed = 0.0f;
 	m_flKartYaw = flYaw;
+	m_flKartSideSpeed = 0.0f;
 	m_flKartReverseTime = 0.0f;
 	m_flKartBumpCooldown = 0.0f;
 	m_nKartDriftDir = 0;
@@ -926,6 +929,34 @@ bool CHL2MP_Player::KartApplyHit( KartHitType type, CBaseEntity *pAttacker )
 	}
 
 	return true;
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Another kart bumped this one. Server-only entry into predicted state,
+//			like KartApplyHit: the new speeds reach the local player as one
+//			prediction correction, and from there CKartGameMovement plays the slide
+//			out on both sides. The part along the direction of travel changes the
+//			kart's speed (a shunt or a brake), the rest slides it sideways.
+//-----------------------------------------------------------------------------
+void CHL2MP_Player::KartApplyBump( const Vector &vecImpulse )
+{
+	Vector vecDir;
+	AngleVectors( QAngle( 0.0f, m_flKartYaw - m_flKartSlipAngle, 0.0f ), &vecDir );
+	const float flAlong = vecImpulse.x * vecDir.x + vecImpulse.y * vecDir.y;
+	const float flSide = vecImpulse.x * vecDir.y - vecImpulse.y * vecDir.x;	// positive right
+
+	// A head-on crash throws a kart back no faster than it reverses.
+	float flSpeed = m_flKartSpeed + flAlong;
+	if ( flAlong < 0.0f )
+	{
+		flSpeed = MAX( flSpeed, MIN( m_flKartSpeed.Get(), -kart_reverse_speed.GetFloat() ) );
+	}
+	m_flKartSpeed = flSpeed;
+	m_flKartSideSpeed = clamp( m_flKartSideSpeed + flSide, -KART_MAX_SIDE_SPEED, KART_MAX_SIDE_SPEED );
+
+	// The ground move sets the velocity from the speeds above; in the air this is
+	// what throws the kart.
+	SetAbsVelocity( GetAbsVelocity() + Vector( vecImpulse.x, vecImpulse.y, 0.0f ) );
 }
 
 //-----------------------------------------------------------------------------
