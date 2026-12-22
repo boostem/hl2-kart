@@ -306,12 +306,18 @@ void CHL2MP_Player::Precache( void )
 	PrecacheScriptSound( "Kart.WrongWay" );
 	PrecacheScriptSound( "Kart.FinalLap" );
 	PrecacheScriptSound( "Kart.Finish" );
+	PrecacheScriptSound( "Kart.CountdownBeep" );
+	PrecacheScriptSound( "Kart.CountdownGo" );
 	PrecacheScriptSound( "Kart.Nitro" );
 	PrecacheScriptSound( KART_SOUND_RESPAWN );
 	PrecacheScriptSound( KART_SOUND_HIT_IMPACT );
 	PrecacheScriptSound( KART_SOUND_HIT_SPINOUT );
 	PrecacheScriptSound( KART_SOUND_BUFFER_UP );
 	PrecacheScriptSound( KART_SOUND_BUFFER_POP );
+
+	// The tire marks the client draws (C_HL2MP_Player::ShootKartSkidmark).
+	UTIL_PrecacheDecal( "decals/decal_skidmark01" );
+	UTIL_PrecacheDecal( "decals/decal_skidmark02" );
 
 	// Every item model (and the item box's), from the item table: the spent
 	// nitro can and the buffer ring have no entity of their own to do it.

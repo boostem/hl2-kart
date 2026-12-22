@@ -457,7 +457,7 @@ void CKartResults::RebuildList( void )
 	// game rules' networked standings, which stay current for karts outside the PVS.
 	CHL2MPRules *pRules = HL2MPRules();
 	CUtlVectorFixedGrowable< int, MAX_PLAYERS > racing;
-	for ( int i = 1; i <= gpGlobals->maxClients; i++ )
+	for ( int i = 1; pRules && i <= gpGlobals->maxClients; i++ )
 	{
 		if ( !g_PR || !g_PR->IsConnected( i ) || g_PR->GetTeam( i ) == TEAM_SPECTATOR )
 			continue;

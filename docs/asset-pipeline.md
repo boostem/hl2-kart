@@ -250,7 +250,7 @@ racer kart (`models/kart/kart_racer.mdl`) on a non-solid `prop_dynamic` mid corn
   still of the scene. After changing the map, take a new one and convert it:
 
   ```sh
-  cd game && ./mod_hl2mp_linux64 -windowed -w 1600 -h 900 -novid +map_background kart_bg +wait 3000 \
+  cd game && ./mod_hl2mp_linux64 -condebug -windowed -w 1600 -h 900 -novid +map_background kart_bg +wait 3000 \
       +sv_cheats 1 +r_drawvgui 0 +wait 60 +screenshot +wait 60 +quit
   # mod_hl2mp/screenshots/kart_bg0000.tga -> assets_src/textures/kart_bg.png (1024 x 576), then
   # a 1024 x 512 resize -> img2vtf.py ... console/kart_bg_widescreen --type vgui
