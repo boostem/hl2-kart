@@ -537,3 +537,10 @@ game/mod_hl2mp/models/**/*.dx80.vtx
 !/tools/debug/
 tools/debug/breakpad/
 tools/debug/symbols/
+
+# Third-party asset packs (tools/assets/fetch.py): raw downloads are never committed. The tool keeps its cache
+# outside the repository; these catch copies made by hand.
+.cache/
+hl2kart-assets/
+assets_src/third_party/*
+!assets_src/third_party/manifest.json

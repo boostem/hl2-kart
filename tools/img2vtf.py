@@ -23,6 +23,7 @@ from PIL import Image
 
 REPO = Path(__file__).resolve().parent.parent
 MAX_SIZE = 1024
+MAX_SIZE_WORLD = 2048
 
 IMAGE_FORMAT_DXT1, IMAGE_FORMAT_DXT5 = 13, 15
 FLAG_CLAMPS, FLAG_CLAMPT = 0x4, 0x8
@@ -43,10 +44,10 @@ def pow2_round(n):
     return lo * 2 if n - lo > lo * 2 - n else lo
 
 
-def load(path):
+def load(path, max_size=MAX_SIZE):
     img = Image.open(path)
     img = img.convert("RGBA")
-    w, h = (min(MAX_SIZE, max(4, pow2_round(d))) for d in img.size)
+    w, h = (min(max_size, max(4, pow2_round(d))) for d in img.size)
     if (w, h) != img.size:
         img = img.resize((w, h), Image.LANCZOS)
     return img
@@ -87,10 +88,10 @@ def encode_vtf(img, flags=0):
     return header + b"".join(dxt_blocks(m, fmt) for m in reversed(mips))
 
 
-def write_vtf(src, rel, flags=0):
+def write_vtf(src, rel, flags=0, max_size=MAX_SIZE):
     out = REPO / "game/mod_hl2mp/materials" / (rel + ".vtf")
     out.parent.mkdir(parents=True, exist_ok=True)
-    img = load(src)
+    img = load(src, max_size)
     out.write_bytes(encode_vtf(img, flags))
     print(f"wrote {out.relative_to(REPO)} ({img.width}x{img.height})")
     return has_alpha(img)
@@ -118,11 +119,12 @@ def main():
         write_vmt(path, lines)
         return
 
-    alpha = write_vtf(a.image, path)
+    max_size = MAX_SIZE_WORLD if a.type == "world" else MAX_SIZE
+    alpha = write_vtf(a.image, path, max_size=max_size)
     shader = "VertexLitGeneric" if a.type == "model" else "LightmappedGeneric"
     lines = [f'"{shader}"', "{", f'\t"$basetexture" "{path}"', f'\t"$surfaceprop" "{a.surfaceprop}"']
     if a.normal:
-        write_vtf(a.normal, path + "_normal", FLAG_NORMAL)
+        write_vtf(a.normal, path + "_normal", FLAG_NORMAL, max_size)
         lines.append(f'\t"$bumpmap" "{path}_normal"')
     if a.metal:
         lines += ['\t"$envmap" "env_cubemap"', '\t"$envmaptint" "[ .5 .5 .5 ]"']

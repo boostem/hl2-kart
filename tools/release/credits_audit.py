@@ -4,7 +4,8 @@
 Files come from `git ls-files`. Valve's own files (the SDK template and the files derived from it) are listed in
 VALVE below and need no row. The first table in CREDITS.md holds the paths: every `backticked` path is a pattern
 in which `*` matches anything (also across `/`) and a trailing `/` matches a directory. Fails if a file has no row,
-or a row under game/ matches no file. Run from anywhere: tools/release/credits_audit.py
+or a row under game/ matches no file. Also fails if a row's last cell, the licence, is missing, unknown or on the
+denylist of tools/assets/licences.py; every other licence is accepted. Run from anywhere: tools/release/credits_audit.py
 """
 import fnmatch
 import re
@@ -13,6 +14,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools/assets"))
+import licences  # noqa: E402
+
 MOD = "game/mod_hl2mp/"
 
 # Valve-origin files: the SDK template, or HL2DM files this mod adapted. Not ours to credit.
@@ -41,8 +45,9 @@ def match(path, pattern):
     return fnmatch.fnmatchcase(path, pattern)
 
 
-def credit_patterns():
-    pats = []
+def credit_rows():
+    """(path patterns, licence) of every row of the first table in CREDITS.md."""
+    rows = []
     in_table = False
     for line in (ROOT / "CREDITS.md").read_text().splitlines():
         if line.startswith("| File path |"):
@@ -50,10 +55,10 @@ def credit_patterns():
             continue
         if in_table and not line.startswith("|"):
             break
-        if in_table and "EXAMPLE" not in line:
-            first_cell = line.split("|")[1]
-            pats += re.findall(r"`([^`]+)`", first_cell)
-    return pats
+        if in_table and "EXAMPLE" not in line and not line.startswith("| ---"):
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            rows.append((re.findall(r"`([^`]+)`", cells[0]), cells[4] if len(cells) > 4 else ""))
+    return rows
 
 
 def main():
@@ -61,7 +66,9 @@ def main():
         ["git", "ls-files", MOD], cwd=ROOT, capture_output=True, text=True, check=True
     ).stdout.split("\n")
     files = [f for f in files if f]
-    pats = credit_patterns()
+    rows = credit_rows()
+    pats = [p for row_pats, _ in rows for p in row_pats]
+    bad = [(row_pats, licences.refusal(licence)) for row_pats, licence in rows if licences.refusal(licence)]
     missing = []
     used = set()
     for f in files:
@@ -75,7 +82,9 @@ def main():
         print(f"no CREDITS.md row: {f}")
     for p in stale:
         print(f"CREDITS.md row matches no file: {p}")
-    if missing or stale:
+    for row_pats, reason in bad:
+        print(f"CREDITS.md row {', '.join(row_pats)}: {reason}")
+    if missing or stale or bad:
         return 1
     print(f"credits audit OK: {len(files)} files under {MOD}")
     return 0

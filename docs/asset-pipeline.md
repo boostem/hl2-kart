@@ -6,8 +6,86 @@ One-time setup (no sudo; creates `tools/venv`, which is gitignored):
 tools/setup_venv.sh
 ```
 
-Needs `python3`, `ffmpeg` and `lame` on the PATH. `tools/test_assets.sh` is a self-test of the tools below
-(set `VTF2TGA` to the Linux SDK's `bin/linux64/vtf2tga` to check the VTF with Valve's reader too).
+Needs `python3`, `ffmpeg` and `lame` on the PATH. `tools/test_assets.sh` is a self-test of the tools below; it also
+needs ImageMagick (`magick`). Set `VTF2TGA` to the Linux SDK's `bin/linux64/vtf2tga` to check the VTF with Valve's
+reader too.
+
+## Asset policy
+
+Take what makes the mod better from wherever it is, as long as it is legal to ship in a free, non-commercial mod.
+
+| Allowed | Not allowed |
+| --- | --- |
+| CC0, CC BY, CC BY-SA, CC BY-NC, OGA-BY, MIT/BSD-style, royalty-free "use in your game" licences (Sonniss GDC, Pixabay, Mixkit, Kenney) | Content ripped from commercial games (nothing from Nintendo or any kart game), "personal use only", no licence stated |
+
+- Record the author and licence, whatever it is, in [`CREDITS.md`](../CREDITS.md), and for a downloaded pack also in
+  the [manifest](#third-party-packs).
+- The licence conditions still apply: name the author where asked, keep converted share-alike files under their
+  licence, and keep the mod free while it holds anything non-commercial.
+- The Sonniss, Pixabay and Mixkit sound effect licences allow use in a game but not passing the files on by
+  themselves, and this repository is public. Prefer CC0 or CC BY where there is a choice. Mixkit's *music* licence
+  excludes video games, so it isn't a "use in your game" licence.
+- Never copy Valve files into the repo, and never commit raw downloaded packs: only converted outputs and their
+  `CREDITS.md` rows.
+
+`tools/release/credits_audit.py` fails for a `CREDITS.md` row whose licence is missing, `unknown`, `proprietary` or
+`personal use only`. No tool can tell that a file was ripped from a game: check where it came from.
+
+## Third-party packs
+
+`assets_src/third_party/manifest.json` lists the downloaded packs, and `tools/assets/fetch.py` (standard library only)
+fetches them:
+
+```sh
+tools/assets/fetch.py <id>...          # download, check the sha256, unpack
+tools/assets/fetch.py --all            # every pack
+tools/assets/fetch.py --list           # id, licence, author and whether it is downloaded
+tools/assets/fetch.py --verify [<id>]  # check the manifest and the cached downloads, without downloading
+```
+
+A pack goes to `$KART_ASSET_CACHE/<id>` (default `~/.cache/hl2kart-assets/<id>`; a cache inside the repository is
+refused): `download/` is the pack as downloaded, `files/` what was unpacked from it. `files/` is replaced on every run
+and only exists when the run succeeded. Zips and tars are unpacked; anything else (a `.wav`, a `.glb`) is copied as it
+is; 7z and rar are not supported. An archive with a path that leaves the unpack directory, or a tar with links, is
+refused.
+
+The manifest is `{"packs": [<entry>, ...]}`:
+
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `id` | yes | Lowercase letters, digits, `.`, `_`, `-`; unique. Names the cache directory |
+| `url` | yes | Direct link to the file (`https`, `http` or `file`) |
+| `sha256` | yes | Checksum of the downloaded file |
+| `licence` | yes | SPDX id (`CC0-1.0`, `CC-BY-4.0`, `MIT`), or a short name (`Pixabay`) for royalty-free licences without one |
+| `licence_url` | with a short name | The licence's text |
+| `author` | yes | Who to credit |
+| `source_page` | yes | The page the pack and its licence were found on |
+| `files` | no | What to unpack: paths inside the archive, `*` matches anything (also across `/`). Default: everything |
+
+```json
+{
+  "packs": [
+    {
+      "id": "example-pack",
+      "url": "https://example.com/example-pack.zip",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "licence": "CC-BY-4.0",
+      "author": "Example Author",
+      "source_page": "https://example.com/example-pack",
+      "files": ["models/*.glb"]
+    }
+  ]
+}
+```
+
+The tool refuses a missing, `unknown`, `proprietary` or `personal-use-only` licence, and prints a note for one that
+needs a credit or is share-alike, non-commercial, no-derivatives or not to be passed on by itself. A missing `author`
+or `source_page` is also only a note, but fill them in.
+
+To add a pack: write the entry with a `sha256` of 64 zeros, run `fetch.py <id>` and copy the checksum from the
+mismatch error, after checking the download really is the pack (its licence file, its size). Some sites (Kenney among
+them) refuse downloads from scripts: the error says where to save the file you download in a browser, and the next run
+checks and unpacks it.
 
 ## Textures
 
@@ -18,7 +96,8 @@ tools/venv/bin/python tools/img2vtf.py crate.png props/crate01 --type model --no
 ```
 
 - `<material path>` is relative to `game/mod_hl2mp/materials/`, without extension.
-- Writes `<path>.vtf` and `<path>.vmt` there. Images are resized to a power of two (max 1024).
+- Writes `<path>.vtf` and `<path>.vmt` there. Images are resized to a power of two (max 2048 for `--type world`,
+  1024 otherwise).
 - VTF 7.2, full mip chain, DXT1 when the image has no alpha, DXT5 when it does.
 - VMT shader: `VertexLitGeneric` for `--type model` (default), `LightmappedGeneric` for `--type world`, with
   `$basetexture` and `$surfaceprop`. `--normal` writes `<path>_normal.vtf` and sets `$bumpmap`; `--metal` adds

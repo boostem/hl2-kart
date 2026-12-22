@@ -69,6 +69,7 @@ Steam puts your environment variables in it.
 
 | Path | Does |
 | --- | --- |
+| `tools/assets/fetch.py` | Downloads the third-party asset packs ([`asset-pipeline.md`](asset-pipeline.md#third-party-packs)) |
 | `tools/img2vtf.py` | PNG to VTF |
 | `tools/blender/` | Blender + Blender Source Tools for model export |
 | `tools/wine/` | Wine setup for the Windows-only Source compilers (`studiomdl`, `vbsp`, `vvis`, `vrad`) |
@@ -83,10 +84,12 @@ Pipelines: [`asset-pipeline.md`](asset-pipeline.md), [`modeling-guide.md`](model
 
 ## Asset policy
 
-- Use existing Source content first, referenced by path. Never copy Valve files into the repo ([`valve-content.md`](valve-content.md) lists paths).
+The licence rule is in [`asset-pipeline.md`](asset-pipeline.md#asset-policy): anything that is legal to ship in a
+free, non-commercial mod, with its author and licence recorded.
+
+- Existing Source content can be referenced by path ([`valve-content.md`](valve-content.md) lists paths). Never copy Valve files into the repo.
 - Agent-built models are made with Blender scripts under `assets_src/`; compiled outputs go under `game/mod_hl2mp/`.
-- Otherwise use CC0 or CC-BY assets.
-- Ask before using anything NC, ND, SA or with an unclear license.
+- Downloaded packs go through `tools/assets/fetch.py` ([Third-party packs](asset-pipeline.md#third-party-packs)) and are never committed raw.
 - **Every non-Valve file under `game/mod_hl2mp/` needs a row in `CREDITS.md`** (path or glob, asset, author, source, license).
   Check with:
 
@@ -94,7 +97,7 @@ Pipelines: [`asset-pipeline.md`](asset-pipeline.md), [`modeling-guide.md`](model
   tools/release/credits_audit.py
   ```
 
-  It fails for a file with no row and for a row that matches no file. Files that come from Valve's SDK are listed in the
+  It fails for a file with no row, for a row that matches no file and for a row whose licence is not allowed. Files that come from Valve's SDK are listed in the
   script and need no row; add a path there only for a genuinely Valve-derived file.
 
 ## Pull requests
