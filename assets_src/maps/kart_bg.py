@@ -5,14 +5,14 @@ usage: python3 assets_src/maps/kart_bg.py [out.vmf]   (default: kart_bg.vmf next
 
 A lit corner of a wasteland track at dusk with the racer kart parked on it, seen from one fixed spot: the
 info_player_deathmatch is the camera (on a background map the player is a fixed spectator there, see
-CHL2MP_Player::Spawn). Uses kart_arena.py's brush and VMF writer. Standard library only.
+CHL2MP_Player::Spawn). The brush and VMF code is the package kartmap/ next to
+this script. Standard library only.
 """
 import math
 import os
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from kart_arena import Map, NODRAW, SKY, SINK, cross, sub, write  # noqa: E402
+from kartmap import NODRAW, SINK, SKY, Map, ccw
 
 GROUND = "nature/dirtfloor006a"
 TRACK = "concrete/concretefloor033a"
@@ -43,7 +43,7 @@ def polar(r, deg):
 
 
 def build():
-    m = Map()
+    m = Map(sky=SKYNAME)
     sky = {"top": SKY, "bottom": SKY, "side": SKY}
 
     # Shell: a dirt floor (seals the bottom), four sky walls and a sky ceiling.
@@ -67,9 +67,7 @@ def build():
     road = {"top": TRACK, "bottom": NODRAW, "side": TRACK_EDGE}
 
     def quad(p0, p1, p2, p3):
-        pts = [tuple(int(round(c)) for c in p) for p in (p0, p1, p2, p3)]
-        if cross(sub(pts[1] + (0,), pts[0] + (0,)), sub(pts[2] + (0,), pts[0] + (0,)))[2] < 0:
-            pts = pts[::-1]
+        pts = ccw([tuple(int(round(c)) for c in p) for p in (p0, p1, p2, p3)])
         m.prism(pts, SINK, [ROAD] * 4, road)
 
     for k in range(SEGS):
@@ -138,6 +136,5 @@ def build():
 
 if __name__ == "__main__":
     path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "kart_bg.vmf")
-    with open(path, "w") as f:
-        write(build(), f, sky=SKYNAME)
+    build().save(path)
     print("wrote", path)

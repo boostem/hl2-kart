@@ -166,7 +166,8 @@ tools/wine/compile_map.sh assets_src/maps/kart_arena.vmf --final   # full vvis, 
 
 `assets_src/maps/kart_arena.vmf` is plain text, written by `assets_src/maps/kart_arena.py` (standard library only:
 `python3 assets_src/maps/kart_arena.py`) so the banked curve's and ramps' planes needn't be typed by hand. Edit the
-layout in the script, regenerate the VMF, compile, and commit all three. The VMF opens in Hammer too.
+layout in the script, regenerate the VMF, compile, and commit all three. The VMF opens in Hammer too. The brush and VMF
+code is the package `assets_src/maps/kartmap/` (see [mapping-guide.md](mapping-guide.md#9-generated-maps)).
 
 - A 6144 x 6144 x 1024 box sealed by `tools/toolsskybox` brushes, skybox `sky_day01_01`, one `light_environment`.
   Floor `concrete/concretefloor011a`, 128-high perimeter walls `concrete/concretewall004a`.
@@ -235,8 +236,8 @@ layout in the script, regenerate the VMF, compile, and commit all three. The VMF
 
 ### Main menu background (`kart_bg`)
 
-`assets_src/maps/kart_bg.vmf` is written by `assets_src/maps/kart_bg.py` (standard library only, reusing
-`kart_arena.py`'s brush and VMF writer): a 3072 x 3072 dirt yard under `sky_wasteland02`, with low dirt banks along
+`assets_src/maps/kart_bg.vmf` is written by `assets_src/maps/kart_bg.py` (standard library only, on the
+same `kartmap` package as the arena): a 3072 x 3072 dirt yard under `sky_wasteland02`, with low dirt banks along
 its edges, one corner of track (a quarter circle of radius 512 to 1024 with straight run-offs), tyre walls round the
 outside, barriers and cones on the inside, a lamppost with a `light_spot`, a low warm `light_environment`, and the
 racer kart (`models/kart/kart_racer.mdl`) on a non-solid `prop_dynamic` mid corner.
