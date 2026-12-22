@@ -27,6 +27,8 @@
 #include "hl2mp/hl2mp_player.h"
 #endif
 
+struct KartContact_t;
+
 //-----------------------------------------------------------------------------
 // Purpose: hl2mp's game movement: stock HL2 movement unless the player is a
 //			kart, then the kart model below.
@@ -82,6 +84,21 @@ protected:
 
 	// Normal of the ground the kart stands on, (0,0,1) in the air.
 	Vector			KartGroundNormal( void );
+
+	// Keeps the nose, the tail and the sides out of walls, after the hull's move. True if it moved the kart.
+	bool			KartCollideBody( float flYaw );
+
+	// The contacts of the kart's body with walls (probe traces), for a kart at the
+	// current origin. It adds to pContacts and returns the new count.
+	int				KartProbeWalls( const Vector &vecForward, KartContact_t *pContacts, int nContacts );
+	bool			KartProbe( const Vector &vecStart, const Vector &vecEnd, KartContact_t &contact, trace_t &tr );
+
+	// Moves the kart out of any wall. False, with the kart where it was, if there is
+	// no room.
+	bool			KartPushOut( const Vector &vecForward );
+
+	// Sweeps the hull from vecStart by vecPush, over a step if it has to.
+	void			KartPushHull( const Vector &vecStart, const Vector &vecPush, trace_t &tr );
 
 	// The kart's forward direction (unit, horizontal) for a heading.
 	static Vector	KartForward( float flYaw );

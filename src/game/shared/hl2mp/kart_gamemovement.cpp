@@ -9,9 +9,47 @@
 #include "kart_shareddefs.h"
 #include "kart_boost_pad.h"
 #include "in_buttons.h"
+#include "coordsize.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
+
+#ifndef CLIENT_DLL
+extern ConVar kart_debug_server;
+#endif
+
+// The probes that keep the kart's body out of walls: boxes this far to each side of
+// their middle, swept from the kart's centre to the middle and both corners of the
+// nose and the tail. They start this far above the step height, so what the hull can
+// step onto never stops the nose, and are this tall.
+#define KART_PROBE_RADIUS		8.0f
+#define KART_PROBE_LIFT			1.0f
+#define KART_PROBE_HEIGHT		18.0f
+
+// A surface less steep than this is ground or ceiling, not a wall.
+#define KART_WALL_NORMAL_Z		0.7f
+
+// Overlap (units) not worth moving the kart for, and the most that may be left when
+// it has been pushed out. More left means that the kart doesn't fit where it is.
+#define KART_CONTACT_SLOP		0.05f
+#define KART_CONTACT_MAX_LEFT	1.0f
+
+// The kart is pushed at most this many units per tick, on top of what it drives in
+// one, so a kart that turns out of a gap it didn't fit in slides out instead of
+// jumping.
+#define KART_MAX_PUSH			8.0f
+
+#define KART_MAX_CONTACTS		32
+#define KART_PUSH_PASSES		4
+
+//-----------------------------------------------------------------------------
+// Purpose: Something the kart's body overlaps, seen from above.
+//-----------------------------------------------------------------------------
+struct KartContact_t
+{
+	Vector	vecNormal;		// unit, horizontal, away from what it touches
+	float	flDepth;		// how far along the normal the kart has to move
+};
 
 //-----------------------------------------------------------------------------
 // Purpose: What a kart's move hits: what a player's does, less other karts. A
@@ -33,6 +71,27 @@ public:
 
 		CBaseEntity *pEntity = EntityFromEntityHandle( pHandleEntity );
 		return !pEntity || !pEntity->IsPlayer() || !static_cast< CHL2MP_Player * >( pEntity )->IsInKart();
+	}
+};
+
+//-----------------------------------------------------------------------------
+// Purpose: What the wall probes hit: the same less loose physics props, which only
+//			the hull can push around: the player's physics shadow is its size.
+//-----------------------------------------------------------------------------
+class CTraceFilterKartProbe : public CTraceFilterKartMove
+{
+public:
+	DECLARE_CLASS( CTraceFilterKartProbe, CTraceFilterKartMove );
+
+	CTraceFilterKartProbe( const IHandleEntity *pPassEntity, int nCollisionGroup ) : BaseClass( pPassEntity, nCollisionGroup ) {}
+
+	virtual bool ShouldHitEntity( IHandleEntity *pHandleEntity, int nContentsMask )
+	{
+		if ( !BaseClass::ShouldHitEntity( pHandleEntity, nContentsMask ) )
+			return false;
+
+		CBaseEntity *pEntity = EntityFromEntityHandle( pHandleEntity );
+		return !pEntity || pEntity->GetMoveType() != MOVETYPE_VPHYSICS;
 	}
 };
 
@@ -361,6 +420,11 @@ void CKartGameMovement::KartMove( void )
 		}
 
 		StayOnGround();
+
+		if ( KartCollideBody( flYaw ) )
+		{
+			StayOnGround();
+		}
 	}
 	else
 	{
@@ -373,6 +437,7 @@ void CKartGameMovement::KartMove( void )
 
 		StartGravity();
 		TryPlayerMove();
+		KartCollideBody( flYaw );
 		FinishGravity();
 	}
 
@@ -736,6 +801,266 @@ Vector CKartGameMovement::KartGroundNormal( void )
 		return Vector( 0.0f, 0.0f, 1.0f );
 
 	return pm.plane.normal;
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: The hull is a box that doesn't turn, 28 units short of the nose and 31 of
+//			the tail. After its move this pushes the kart's body, which does turn, out
+//			of walls, and takes away the velocity into them. KartMove then bleeds the speed
+//			or makes it a bump, like for a hull collision. Other karts are left to
+//			kart_contact.cpp.
+//
+//			Everything comes from the predicted origin, velocity and heading, so
+//			there is no state to network.
+//
+//			Where the kart doesn't fit (sideways in a gap shorter than it is) the
+//			walls are left to the hull alone: it clips, but isn't shaken about.
+//-----------------------------------------------------------------------------
+bool CKartGameMovement::KartCollideBody( float flYaw )
+{
+	VPROF( "CKartGameMovement::KartCollideBody" );
+
+	const Vector vecForward = KartForward( flYaw );
+	const Vector vecStart = mv->GetAbsOrigin();
+
+	KartPushOut( vecForward );
+
+	return mv->GetAbsOrigin() != vecStart;
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Finds the shortest move that satisfies every contact, makes it with the
+//			hull, and looks again from there: the move can run into something else.
+//-----------------------------------------------------------------------------
+bool CKartGameMovement::KartPushOut( const Vector &vecForward )
+{
+	const Vector vecStart = mv->GetAbsOrigin();
+
+	// Depths in here are from vecStart, whatever pass found the contact.
+	KartContact_t contacts[KART_MAX_CONTACTS];
+	int nContacts = 0;
+
+	Vector vecMoved = vec3_origin;
+	int nSolved = 0;	// contacts the last push was made for
+	for ( int nPass = 0; nPass < KART_PUSH_PASSES; nPass++ )
+	{
+		const int nOld = nContacts;
+		nContacts = KartProbeWalls( vecForward, contacts, nContacts );
+		for ( int i = nOld; i < nContacts; i++ )
+		{
+			contacts[i].flDepth += DotProduct( vecMoved, contacts[i].vecNormal );
+		}
+
+		if ( nContacts == nSolved )
+			break;
+		nSolved = nContacts;
+
+		Vector vecPush = vec3_origin;
+		for ( int nStep = 0; nStep < 16; nStep++ )
+		{
+			for ( int i = 0; i < nContacts; i++ )
+			{
+				const float flLeft = contacts[i].flDepth - DotProduct( vecPush, contacts[i].vecNormal );
+				if ( flLeft > 0.0f )
+				{
+					vecPush += contacts[i].vecNormal * flLeft;
+				}
+			}
+		}
+
+		trace_t tr;
+		KartPushHull( vecStart, vecPush, tr );
+		vecMoved = mv->GetAbsOrigin() - vecStart;
+		vecMoved.z = 0.0f;
+
+		// The hull ran into something: the next pass has to go round it.
+		if ( tr.fraction < 1.0f && nContacts < KART_MAX_CONTACTS )
+		{
+			Vector vecNormal( tr.plane.normal.x, tr.plane.normal.y, 0.0f );
+			if ( VectorNormalize( vecNormal ) > 0.1f )
+			{
+				KartContact_t &contact = contacts[nContacts++];
+				contact.vecNormal = vecNormal;
+				contact.flDepth = DotProduct( vecMoved, vecNormal );
+			}
+		}
+	}
+
+	for ( int i = 0; i < nContacts; i++ )
+	{
+		if ( contacts[i].flDepth - DotProduct( vecMoved, contacts[i].vecNormal ) > KART_CONTACT_MAX_LEFT )
+		{
+			mv->SetAbsOrigin( vecStart );
+			return false;
+		}
+	}
+
+	const float flMaxPush = KART_MAX_PUSH + fabs( GetKartPlayer()->GetKartSpeed() ) * gpGlobals->frametime;
+	const float flPushed = vecMoved.Length2D();
+	if ( flPushed > flMaxPush )
+	{
+		trace_t tr;
+		KartPushHull( vecStart, vecMoved * ( flMaxPush / flPushed ), tr );
+	}
+
+	// Slide along the walls. In a corner there is nowhere to slide to.
+	Vector vecVelocity = mv->m_vecVelocity;
+	bool bBlocked = false;
+	for ( int nPass = 0; nPass < 2; nPass++ )
+	{
+		bBlocked = false;
+		for ( int i = 0; i < nContacts; i++ )
+		{
+			const float flInto = DotProduct( vecVelocity, contacts[i].vecNormal );
+			if ( flInto < 0.0f )
+			{
+				vecVelocity -= contacts[i].vecNormal * flInto;
+				bBlocked = bBlocked || flInto < -1.0f;
+			}
+		}
+	}
+	if ( bBlocked )
+	{
+		vecVelocity.x = vecVelocity.y = 0.0f;
+	}
+	mv->m_vecVelocity = vecVelocity;
+	return true;
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Moves the hull from vecStart by the horizontal vecPush, as far as it goes.
+//			On the ground it can go up a slope or a step to get there; StayOnGround
+//			takes it down one. tr is the trace that decided how far.
+//-----------------------------------------------------------------------------
+void CKartGameMovement::KartPushHull( const Vector &vecStart, const Vector &vecPush, trace_t &tr )
+{
+	TracePlayerBBox( vecStart, vecStart + vecPush, PlayerSolidMask(), COLLISION_GROUP_PLAYER_MOVEMENT, tr );
+	mv->SetAbsOrigin( tr.endpos );
+
+	if ( tr.fraction == 1.0f || player->GetGroundEntity() == NULL )
+		return;
+
+	trace_t trUp, trOver, trDown;
+	TracePlayerBBox( vecStart, vecStart + Vector( 0.0f, 0.0f, player->m_Local.m_flStepSize ), PlayerSolidMask(), COLLISION_GROUP_PLAYER_MOVEMENT, trUp );
+	TracePlayerBBox( trUp.endpos, trUp.endpos + vecPush, PlayerSolidMask(), COLLISION_GROUP_PLAYER_MOVEMENT, trOver );
+	if ( trOver.startsolid || trOver.fraction <= tr.fraction )
+		return;
+
+	TracePlayerBBox( trOver.endpos, Vector( trOver.endpos.x, trOver.endpos.y, vecStart.z ), PlayerSolidMask(), COLLISION_GROUP_PLAYER_MOVEMENT, trDown );
+	if ( trDown.startsolid || ( trDown.fraction < 1.0f && trDown.plane.normal.z < 0.7f ) )
+		return;
+
+	mv->SetAbsOrigin( trDown.endpos );
+	tr = trOver;
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: One probe: false if it gets to vecEnd or is stopped by something that is
+//			no wall. The contact is for a round probe, not the box the trace needs, so
+//			the kart stops as close to a wall whichever way the wall faces.
+//-----------------------------------------------------------------------------
+bool CKartGameMovement::KartProbe( const Vector &vecStart, const Vector &vecEnd, KartContact_t &contact, trace_t &tr )
+{
+	static const Vector vecMins( -KART_PROBE_RADIUS, -KART_PROBE_RADIUS, 0.0f );
+	static const Vector vecMaxs( KART_PROBE_RADIUS, KART_PROBE_RADIUS, KART_PROBE_HEIGHT );
+
+	CTraceFilterKartProbe filter( player, COLLISION_GROUP_PLAYER_MOVEMENT );
+	UTIL_TraceHull( vecStart, vecEnd, vecMins, vecMaxs, PlayerSolidMask(), &filter, &tr );
+
+	if ( tr.fraction == 1.0f || tr.startsolid || fabs( tr.plane.normal.z ) >= KART_WALL_NORMAL_Z )
+		return false;
+
+	const Vector &vecPlane = tr.plane.normal;
+	const float flFlat = vecPlane.Length2D();
+	const float flCorner = KART_PROBE_RADIUS * ( fabs( vecPlane.x ) + fabs( vecPlane.y ) - flFlat );
+
+	contact.vecNormal.Init( vecPlane.x / flFlat, vecPlane.y / flFlat, 0.0f );
+	contact.flDepth = ( DotProduct( tr.endpos - vecEnd, vecPlane ) - flCorner ) / flFlat;
+	return contact.flDepth > KART_CONTACT_SLOP;
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Probes from the kart's centre to its nose and tail, tilted with the ground.
+//			The centre is inside the hull, so a probe can't start behind a wall.
+//-----------------------------------------------------------------------------
+int CKartGameMovement::KartProbeWalls( const Vector &vecForward, KartContact_t *pContacts, int nContacts )
+{
+	const Vector vecNormal = KartGroundNormal();
+	Vector vecAlong = vecForward;
+	Vector vecSide( -vecForward.y, vecForward.x, 0.0f );
+	vecAlong.z = -DotProduct( vecNormal, vecAlong ) / vecNormal.z;
+	vecSide.z = -DotProduct( vecNormal, vecSide ) / vecNormal.z;
+
+	const Vector vecCenter = mv->GetAbsOrigin() + Vector( 0.0f, 0.0f, player->m_Local.m_flStepSize + KART_PROBE_LIFT );
+
+#ifndef CLIENT_DLL
+	// Every fourth tick is plenty to look at. Contacts stay a little longer.
+	const bool bDebug = kart_debug_server.GetBool();
+	const bool bDraw = bDebug && ( ( gpGlobals->tickcount + player->entindex() ) & 3 ) == 0;
+	const Vector vecBoxMins( -KART_PROBE_RADIUS, -KART_PROBE_RADIUS, 0.0f );
+	const Vector vecBoxMaxs( KART_PROBE_RADIUS, KART_PROBE_RADIUS, KART_PROBE_HEIGHT );
+#endif
+
+	for ( int nEnd = 0; nEnd < 2; nEnd++ )
+	{
+		const float flReach = ( nEnd == 0 ) ? KART_BODY_NOSE - KART_PROBE_RADIUS : KART_PROBE_RADIUS - KART_BODY_TAIL;
+		const Vector vecEnd = vecCenter + vecAlong * flReach;
+		Vector vecMiddle = vecEnd;	// how far the middle probe got
+
+		for ( int nSide = 0; nSide < 3; nSide++ )
+		{
+			// The middle, then the left and the right corner.
+			static const float s_flSides[3] = { 0.0f, 1.0f, -1.0f };
+			const Vector vecTarget = vecEnd + vecSide * ( s_flSides[nSide] * ( KART_BODY_HALF_WIDTH - KART_PROBE_RADIUS ) );
+
+			trace_t tr;
+			KartContact_t contact;
+			bool bHit = KartProbe( vecCenter, vecTarget, contact, tr );
+
+			if ( nSide == 0 )
+			{
+				vecMiddle = tr.endpos;
+			}
+			else if ( bHit )
+			{
+				// The corner's way from the centre can cross the end of a wall that the
+				// corner only scrapes along the side of. Seen from the middle of the nose
+				// it is the side; the shorter way out is the right one. If the corner is
+				// clear from there, only the kart's flank is close, which is the hull's.
+				trace_t trSide;
+				KartContact_t side;
+				bHit = KartProbe( vecMiddle, vecTarget, side, trSide );
+				if ( bHit && side.flDepth < contact.flDepth )
+				{
+					contact = side;
+					tr = trSide;
+				}
+			}
+
+			if ( bHit && nContacts < KART_MAX_CONTACTS )
+			{
+				pContacts[nContacts++] = contact;
+				MoveHelper()->AddToTouched( tr, mv->m_vecVelocity );
+			}
+
+#ifndef CLIENT_DLL
+			if ( bDraw || ( bDebug && bHit ) )
+			{
+				const float flDuration = bHit ? 0.25f : 4.0f * TICK_INTERVAL;
+				const int nRed = bHit ? 255 : 0;
+				const int nGreen = bHit ? 0 : 255;
+				NDebugOverlay::Line( vecCenter, vecTarget, nRed, nGreen, 0, true, flDuration );
+				NDebugOverlay::Box( vecTarget, vecBoxMins, vecBoxMaxs, nRed, nGreen, 0, 0, flDuration );
+				if ( bHit )
+				{
+					NDebugOverlay::Line( vecTarget, vecTarget + contact.vecNormal * 32.0f, 255, 255, 255, true, flDuration );
+				}
+			}
+#endif
+		}
+	}
+
+	return nContacts;
 }
 
 //-----------------------------------------------------------------------------
