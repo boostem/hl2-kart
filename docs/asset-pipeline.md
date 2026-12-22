@@ -387,6 +387,15 @@ Speeds to expect in the `speed` row of `kart_debug 1`, holding W, with the defau
 | Crest beside the pad: up / down | 583 / 717, `grounded` stays `yes` |
 | Crest over the pad | 910, airborne from the top for about 1.2 s |
 
+### Scenario test map (`kart_test_scenarios`)
+
+`assets_src/maps/kart_test_scenarios.vmf` is written by `assets_src/maps/kart_test_scenarios.py` (same writer) and compiled
+with `tools/wine/compile_map.sh assets_src/maps/kart_test_scenarios.vmf`. It is the flat map the
+[scenario tests](agent-sdk.md#scenario-tests) drive on, not in the map cycle: a rectangle of track (2 laps, three
+checkpoints, 8 grid slots, a racing line, a boost pad and a `kart_respawn_zone`) and an open skid pad south of it with one
+item box and a grass strip along its east wall. The script also writes `kart_test_scenarios.json`, the spots the tests
+use: change the map there and both follow.
+
 ### Main menu background (`kart_bg`)
 
 `assets_src/maps/kart_bg.vmf` is written by `assets_src/maps/kart_bg.py` (standard library only, on the

@@ -33,6 +33,9 @@ BUTTONS = {"drift": 1, "item": 2, "lookback": 4, "respawn": 8}
 _live = set()
 
 
+INPUT_LOCK = 3.05   # game seconds
+
+
 def _stop_all():
     for server in list(_live):
         server.stop()
@@ -406,13 +409,8 @@ class KartServer:
             self.supports_agent = False
         for i in range(self._agents_wanted):
             self.add_agent(f"Agent {i + 1}")
-        if self.supports_agent:
-            # The engine ignores every player's input for the first 3 game seconds of a map, and one bot
-            # joins per game second. Stepped, both take a moment instead of seconds.
-            self.pause()
-            self.wait_for(lambda race: race.time >= 3.05 and sum(k.kind == "bot" for k in race.karts) >= self.bots,
-                          timeout=30 + 2 * self.bots, step_ticks=22)
-            self.resume()
+        if self.supports_agent and (self.bots or self.agents):
+            self._skip_input_lock()
         return self
 
     def _read_log(self):
@@ -652,7 +650,20 @@ class KartServer:
         data = json.loads(answer.partition(" ")[2])
         kart = AgentKart(self, data["index"], data["name"])
         self.agents.append(kart)
+        if self.state().time < INPUT_LOCK:
+            # The first kart on an empty server, which doesn't run without players.
+            self._skip_input_lock()
         return kart
+
+    def _skip_input_lock(self):
+        """The engine ignores every player's input for the first 3 game seconds of a map, and one bot joins
+        per game second. Stepped, both take a moment instead of seconds."""
+        was_frozen = self._frozen
+        self.pause()
+        self.wait_for(lambda race: race.time >= INPUT_LOCK and sum(k.kind == "bot" for k in race.karts) >= self.bots,
+                      timeout=30 + 2 * self.bots, step_ticks=22)
+        if not was_frozen:
+            self.resume()
 
     def kart(self, who):
         """A handle on any kart in the game (bot, agent or person) by name or entity index."""

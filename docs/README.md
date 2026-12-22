@@ -16,4 +16,6 @@ Start with the [README](../README.md): install, play, build.
 - [`contributing.md`](contributing.md): contributor guide (build, tools, asset policy, credits audit)
 - [`release.md`](release.md): building the release zip and installing it in `sourcemods/`
 - [`multiplayer-testing.md`](multiplayer-testing.md): testing with fake lag, two clients on one machine and a dedicated server
+- [`agent-sdk.md`](agent-sdk.md): play the game from Python without a screen: drive karts, read the race, step time,
+  scenario tests, `tools/kart.py`
 - [`asset-sources.md`](asset-sources.md): survey of places to get better models, textures, sounds and music, with licences
