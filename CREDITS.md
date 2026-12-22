@@ -16,6 +16,8 @@ Every non-Valve asset in this repository must have a row in the table below.
 | `game/mod_hl2mp/materials/effects/kart_glow.vmt` | Drift and boost glow material: original (uses Valve's glow texture by path, which is not shipped) | HL2 Kart (the mod) | - | To be decided in M9 |
 | `game/mod_hl2mp/cfg/kart_tuning.cfg`, `game/mod_hl2mp/cfg/server.cfg`, `game/mod_hl2mp/cfg/listenserver.cfg`, `game/mod_hl2mp/cfg/mapcycle.txt`, `game/mod_hl2mp/motd.txt` | Kart tuning, server settings, map cycle and welcome text | HL2 Kart (the mod) | - | To be decided in M9 |
 | `game/mod_hl2mp/hl2kart.fgd`, `game/mod_hl2mp/resource/ui/KartResults.res`, `game/mod_hl2mp/scripts/game_sounds_kart.txt` | Hammer entity definitions, results screen layout, kart soundscript (it references Valve sounds by path) | HL2 Kart (the mod) | - | To be decided in M9 |
+| `game/mod_hl2mp/resource/LilitaOne-Regular.ttf`, `game/mod_hl2mp/resource/LilitaOne-OFL.txt` | Lilita One, the HUD display font, unmodified, with its license text | Juan Montoreano | https://github.com/google/fonts/tree/main/ofl/lilitaone | SIL Open Font License 1.1 (`LilitaOne-OFL.txt`) |
+| `game/mod_hl2mp/resource/PT_Sans-Narrow-Web-Bold.ttf`, `game/mod_hl2mp/resource/PTSansNarrow-OFL.txt` | PT Sans Narrow Bold, the HUD text font, unmodified, with its license text | ParaType Ltd. | https://github.com/google/fonts/tree/main/ofl/ptsansnarrow | SIL Open Font License 1.1 (`PTSansNarrow-OFL.txt`) |
 
 ## Tools
 
@@ -23,6 +25,6 @@ Installed into the gitignored `tools/venv` by `tools/setup_venv.sh`; not shipped
 
 | Tool | Used for | License |
 | --- | --- | --- |
-| [Pillow](https://python-pillow.org/) | Resizing and DXT compression in `tools/img2vtf.py` | MIT-CMU (HPND) |
+| [Pillow](https://python-pillow.org/) | Resizing and DXT compression in `tools/img2vtf.py`; drawing the HUD mocks in `tools/hud_mock.py` | MIT-CMU (HPND) |
 | [Blender Source Tools](https://github.com/Artfunkel/BlenderSourceTools) 3.4.2 (Tom Edwards / Artfunkel) | Blender add-on exporting SMD/DMX, installed by `tools/blender/install_bst.sh` | GPL-2.0-or-later |
 | [no_vtf](https://git.sr.ht/~b5327157/no_vtf) | Not used: it only decodes VTFs (and fails to start with current click), so `img2vtf.py` writes VTFs itself. Listed for the record. | GPL-3.0-only |
