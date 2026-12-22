@@ -18,6 +18,9 @@
 //						corner, so the drift starts on landing; then steer into
 //						or against it to stay on the line, and let go of jump as
 //						the line straightens (the mini-turbo release).
+//			karts		steer around a slower kart in the way, on the side there is
+//						road (none: hold back behind it); don't lean on one
+//						alongside. Bumps (kart_contact.cpp) do the rest.
 //			unstuck		no progress along the line for kart_bot_stuck_time:
 //						reverse for kart_bot_reverse_time, swinging the nose
 //						toward the line. No progress for kart_bot_reset_time
@@ -100,6 +103,13 @@ ConVar kart_bot_debug( "kart_bot_debug", "0", FCVAR_NONE, "1: draw each kart bot
 #define KART_BOT_TURN_MARGIN		0.85f
 #define KART_BOT_WIDE_ERROR			45.0f
 
+// Sine of the climb from which a slope is a jump's ramp (about 17 degrees), and
+// how far ahead of the bot one counts: room to get up to speed. The speed, times
+// kart_max_speed, has a little to spare for a crooked run-up.
+#define KART_BOT_JUMP_SLOPE			0.3f
+#define KART_BOT_JUMP_RANGE			640.0f
+#define KART_BOT_JUMP_SPEED			1.05f
+
 // Drift: speed over kart_drift_min_speed needed to start one; give up when it
 // hasn't started this long after the hop, or has lasted too long; end it when
 // the aim point swings this far against it, or the line turns less than
@@ -125,6 +135,20 @@ ConVar kart_bot_debug( "kart_bot_debug", "0", FCVAR_NONE, "1: draw each kart bot
 #define KART_BOT_BOX_PULL			0.6f
 #define KART_BOT_BOX_MIN_DIST		64.0f
 #define KART_BOT_BOX_LIST_INTERVAL	1.0f
+
+// Other karts. One is in the way when it is less than this far to either side
+// of where the bot is heading, and the bot gets to it within
+// KART_BOT_PASS_TIME; pass it this far to the side. With no room to pass, go
+// no faster than it does this close behind it. One this close alongside isn't
+// steered into, unless the aim point is further off than KART_BOT_LEAN_ANGLE
+// (a corner).
+#define KART_BOT_PASS_WIDTH			75.0f
+#define KART_BOT_PASS_TIME			1.2f
+#define KART_BOT_PASS_GAP			90.0f
+#define KART_BOT_TAILGATE_DIST		130.0f
+#define KART_BOT_SIDE_WIDTH			100.0f
+#define KART_BOT_SIDE_LENGTH		110.0f
+#define KART_BOT_LEAN_ANGLE			20.0f
 
 // Item rules: forward throws at a kart this far ahead and this many degrees
 // off the nose; backward ones and the oil slick at a kart this close behind;
@@ -384,6 +408,20 @@ static float KartBot_CornerSpeed( float flCurve, bool bDrift, float flMaxSpeed, 
 	return KART_BOT_MIN_SPEED;
 }
 
+// On a jump's ramp, or about to be: a steep slope up that a kart can drive.
+static bool KartBot_IsAtJump( CHL2MP_Player *pBot )
+{
+	Vector vecForward;
+	AngleVectors( QAngle( 0.0f, pBot->GetKartYaw(), 0.0f ), &vecForward );
+	if ( DotProduct( pBot->GetKartGroundNormal(), vecForward ) < -KART_BOT_JUMP_SLOPE )
+		return true;
+
+	trace_t tr;
+	const Vector vecStart = pBot->GetAbsOrigin() + Vector( 0, 0, 24 );
+	UTIL_TraceLine( vecStart, vecStart + vecForward * KART_BOT_JUMP_RANGE, MASK_SOLID_BRUSHONLY, pBot, COLLISION_GROUP_NONE, &tr );
+	return tr.fraction < 1.0f && tr.plane.normal.z >= 0.7f && DotProduct( tr.plane.normal, vecForward ) < -KART_BOT_JUMP_SLOPE;
+}
+
 //-----------------------------------------------------------------------------
 // One bot's driving state.
 //-----------------------------------------------------------------------------
@@ -589,6 +627,7 @@ private:
 	void BuildCommand( CHL2MP_Player *pBot, KartBotState_t &st, CUserCmd &cmd );
 	float GetTopSpeedScale( CHL2MP_Player *pBot, const KartBotSkill_t &skill, float flLineLength ) const;
 	bool SteerTowardBox( CHL2MP_Player *pBot, float flTravelYaw, float &flError ) const;
+	bool SteerAroundKarts( CHL2MP_Player *pBot, const KartRacingLinePoint_t &here, float flTravelYaw, float &flError, float &flSpeedLimit ) const;
 	void UseItem( CHL2MP_Player *pBot, KartBotState_t &st, const KartBotSkill_t &skill, float flTravelYaw, float flTurn, float flError,
 		bool bReversing, CUserCmd &cmd );
 
@@ -713,6 +752,14 @@ void CKartBotSystem::BuildCommand( CHL2MP_Player *pBot, KartBotState_t &st, CUse
 	// Top speed: the difficulty's, rubber-banded.
 	const KartBotSkill_t &skill = KartBot_GetSkill();
 	st.flTopSpeedScale = GetTopSpeedScale( pBot, skill, flLength );
+
+	// Full speed at a jump whatever the difficulty, or it falls short into the
+	// gap. (Bots used to get across on the roofs of the ones that had.)
+	const bool bAtJump = KartBot_IsAtJump( pBot );
+	if ( bAtJump )
+	{
+		st.flTopSpeedScale = MAX( st.flTopSpeedScale, KART_BOT_JUMP_SPEED );
+	}
 	pBot->SetKartTopSpeedScale( st.flTopSpeedScale );
 
 	const float flMaxSpeed = MAX( kart_max_speed.GetFloat(), 1.0f );
@@ -742,6 +789,15 @@ void CKartBotSystem::BuildCommand( CHL2MP_Player *pBot, KartBotState_t &st, CUse
 	if ( st.nDrift == 0 && kart_bot_items.GetBool() && kart_items_enabled.GetBool() && pBot->GetKartItem() == KART_ITEM_NONE )
 	{
 		bBoxSteer = SteerTowardBox( pBot, flTravelYaw, flError );
+	}
+
+	// Another kart in the way or alongside. Not at a jump, which takes a straight
+	// run at full speed.
+	bool bKartSteer = false;
+	float flSpeedLimit = FLT_MAX;
+	if ( st.nDrift == 0 && !bAtJump && pBot->GetGroundEntity() != NULL )
+	{
+		bKartSteer = SteerAroundKarts( pBot, here, flTravelYaw, flError, flSpeedLimit );
 	}
 
 	// The line ahead: how far it turns within the drift distance and just
@@ -870,7 +926,7 @@ void CKartBotSystem::BuildCommand( CHL2MP_Player *pBot, KartBotState_t &st, CUse
 	{
 		flTarget = MIN( flTarget, 0.5f * flMaxSpeed );
 	}
-	flTarget = MAX( flTarget, KART_BOT_MIN_SPEED );
+	flTarget = MAX( MIN( flTarget, flSpeedLimit ), KART_BOT_MIN_SPEED );
 	if ( st.nDrift != 0 || bDriftCorner )
 	{
 		flTarget = MAX( flTarget, flDriftMinSpeed + KART_BOT_DRIFT_SPEED_MARGIN );
@@ -956,8 +1012,8 @@ void CKartBotSystem::BuildCommand( CHL2MP_Player *pBot, KartBotState_t &st, CUse
 			st.nDrift ? ( st.nDrift > 0 ? "  drift R" : "  drift L" ) : "", bReversing ? "  REVERSE" : "" );
 		NDebugOverlay::Text( vecOrigin + Vector( 0, 0, KART_HULL_MAX.z + 48.0f ), szText, false, flDuration );
 
-		Q_snprintf( szText, sizeof( szText ), "skill %d  top x%.2f  noise %+.0f  item %s%s  %s", kart_bot_difficulty.GetInt(), st.flTopSpeedScale, st.flNoise,
-			KartItem_GetName( pBot->GetKartItem() ), bBoxSteer ? "  -> box" : "", st.pszItemIntent );
+		Q_snprintf( szText, sizeof( szText ), "skill %d  top x%.2f  noise %+.0f  item %s%s%s  %s", kart_bot_difficulty.GetInt(), st.flTopSpeedScale, st.flNoise,
+			KartItem_GetName( pBot->GetKartItem() ), bBoxSteer ? "  -> box" : "", bKartSteer ? "  <> kart" : "", st.pszItemIntent );
 		NDebugOverlay::Text( vecOrigin + Vector( 0, 0, KART_HULL_MAX.z + 32.0f ), szText, false, flDuration );
 
 		if ( flNow - st.flProgressTime > 0.5f )
@@ -1026,6 +1082,101 @@ bool CKartBotSystem::SteerTowardBox( CHL2MP_Player *pBot, float flTravelYaw, flo
 		flError = Lerp( KART_BOT_BOX_PULL, flError, flBoxError );
 	}
 	return bFound;
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Bends flError (degrees, positive left) around the nearest slower kart
+//			in the way, on the side the bot is already on if the road is wide
+//			enough there, and holds the bot straight instead of steering into a
+//			kart alongside. With no room to pass, flSpeedLimit comes down to the
+//			other kart's speed right behind it. True when it changed any of them.
+//-----------------------------------------------------------------------------
+bool CKartBotSystem::SteerAroundKarts( CHL2MP_Player *pBot, const KartRacingLinePoint_t &here, float flTravelYaw, float &flError, float &flSpeedLimit ) const
+{
+	const Vector vecOrigin = pBot->GetAbsOrigin();
+	const float flSpeed = pBot->GetKartSpeed();
+
+	Vector vecForward, vecRight;
+	AngleVectors( QAngle( 0.0f, flTravelYaw, 0.0f ), &vecForward, &vecRight, NULL );
+
+	CHL2MP_Player *pAhead = NULL;	// the nearest one in the way
+	float flAheadDist = FLT_MAX;
+	float flAheadSide = 0.0f;
+	float flAheadSpeed = 0.0f;
+	bool bLeft = false, bRight = false;		// one alongside
+	for ( int i = 1; i <= gpGlobals->maxClients; i++ )
+	{
+		CHL2MP_Player *pOther = ToHL2MPPlayer( UTIL_PlayerByIndex( i ) );
+		if ( !pOther || pOther == pBot || !pOther->IsAlive() || !pOther->IsInKart() || pOther->IsObserver() )
+			continue;
+
+		const Vector vecTo = pOther->GetAbsOrigin() - vecOrigin;
+		if ( fabs( vecTo.z ) > KART_HULL_MAX.z )
+			continue;	// it drives over or under it
+
+		const float flForward = DotProduct( vecTo, vecForward );
+		const float flSide = DotProduct( vecTo, vecRight );		// positive right
+		if ( fabs( flForward ) < KART_BOT_SIDE_LENGTH && fabs( flSide ) < KART_BOT_SIDE_WIDTH )
+		{
+			if ( flSide > 0.0f )
+				bRight = true;
+			else
+				bLeft = true;
+		}
+
+		if ( flForward <= 0.0f || flForward >= flAheadDist || fabs( flSide ) > KART_BOT_PASS_WIDTH )
+			continue;
+
+		const float flOtherSpeed = DotProduct( pOther->GetAbsVelocity(), vecForward );
+		if ( flForward > KART_BOT_TAILGATE_DIST && flForward > ( flSpeed - flOtherSpeed ) * KART_BOT_PASS_TIME )
+			continue;
+
+		// One in the gap behind a jump's ramp isn't in the way: the bot flies over it.
+		trace_t tr;
+		UTIL_TraceLine( vecOrigin + Vector( 0, 0, 24 ), pOther->GetAbsOrigin() + Vector( 0, 0, 24 ), MASK_SOLID_BRUSHONLY, pBot, COLLISION_GROUP_NONE, &tr );
+		if ( tr.fraction < 1.0f )
+			continue;
+
+		pAhead = pOther;
+		flAheadDist = flForward;
+		flAheadSide = flSide;
+		flAheadSpeed = flOtherSpeed;
+	}
+
+	if ( pAhead )
+	{
+		// Which side of it to pass on: +1 right, -1 left. The road is here.width
+		// wide either side of the line.
+		Vector vecLineRight = CrossProduct( here.dir, Vector( 0, 0, 1 ) );
+		vecLineRight.z = 0.0f;
+		VectorNormalize( vecLineRight );
+		const float flOffset = DotProduct( pAhead->GetAbsOrigin() - here.pos, vecLineRight );
+		int nSide = ( flAheadSide > 0.0f ) ? -1 : 1;
+		bool bRoom = fabs( flOffset + nSide * KART_BOT_PASS_GAP ) <= here.width;
+		if ( !bRoom && fabs( flOffset - nSide * KART_BOT_PASS_GAP ) <= here.width )
+		{
+			nSide = -nSide;
+			bRoom = true;
+		}
+
+		if ( bRoom )
+		{
+			const Vector vecPass = pAhead->GetAbsOrigin() + vecLineRight * ( nSide * KART_BOT_PASS_GAP );
+			flError = AngleDiff( UTIL_VecToYaw( vecPass - vecOrigin ), flTravelYaw );
+		}
+		else if ( flAheadDist < KART_BOT_TAILGATE_DIST )
+		{
+			flSpeedLimit = MAX( flAheadSpeed, 0.0f );
+		}
+		return true;
+	}
+
+	if ( fabs( flError ) < KART_BOT_LEAN_ANGLE && ( ( flError > 0.0f ) ? bLeft : bRight ) )
+	{
+		flError = 0.0f;
+		return true;
+	}
+	return false;
 }
 
 // The nearest other kart in a cone around flYaw (degrees either way) within

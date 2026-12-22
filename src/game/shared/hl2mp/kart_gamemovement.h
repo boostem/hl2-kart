@@ -40,6 +40,12 @@ public:
 
 	virtual void	PlayerMove( void ) OVERRIDE;
 
+	// Karts don't block each other's moves: the server bumps them apart
+	// (kart_contact.cpp).
+	virtual void	TracePlayerBBox( const Vector &start, const Vector &end, unsigned int fMask, int collisionGroup, trace_t &pm ) OVERRIDE;
+	virtual void	TryTouchGround( const Vector &start, const Vector &end, const Vector &mins, const Vector &maxs, unsigned int fMask, int collisionGroup, trace_t &pm ) OVERRIDE;
+	virtual CBaseHandle	TestPlayerPosition( const Vector &pos, int collisionGroup, trace_t &pm ) OVERRIDE;
+
 protected:
 
 	// True while the current player should drive the kart model instead of walking.

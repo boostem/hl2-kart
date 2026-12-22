@@ -39,6 +39,8 @@ Things to check with lag on:
 - **Hubcaps**: a hubcap thrown at a kart that is in front of you on your screen hits it, even with
   `net_fakelag 100`. The hit is decided by the server, so with lag the spin-out shows up a round trip after the
   hubcap reaches the kart on your screen.
+- **Kart bumps**: karts push each other apart instead of blocking. The server decides the bump, so with lag it shows
+  up a round trip after the karts touch on your screen, as one smooth shove and not as repeated snapping.
 - **Hit reactions**: spin-outs and stuns (hubcaps, oil) play once, without the kart snapping back.
 - **Items and HUD**: the roulette, item counts, positions, laps, results and music are the same on both clients.
 

@@ -262,6 +262,7 @@ private:
 	float	m_flKartSpeed;		// forward speed along the kart's yaw, u/s
 	float	m_flKartYaw;		// heading of the kart body, degrees
 	float	m_flKartReverseTime;	// seconds the brake has been held at a standstill
+	float	m_flKartSideSpeed;	// sideways slide from a kart bump, u/s, positive right of the direction of travel
 	float	m_flKartBumpCooldown;	// seconds until the next bump sound may play
 	int		m_nKartDriftDir;	// drift direction, the steer sign at entry (+1 right, -1 left), 0 when not drifting
 	int		m_nKartSteer;		// steer input this tick (KART_NET_STEER_MAX full right, negative left)

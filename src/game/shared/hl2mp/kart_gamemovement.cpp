@@ -13,8 +13,70 @@
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
+//-----------------------------------------------------------------------------
+// Purpose: What a kart's move hits: what a player's does, less other karts. A
+//			solid kart would stop this one dead, on the client at a place where the
+//			other kart was a moment ago. The server bumps touching karts apart
+//			instead (kart_contact.cpp).
+//-----------------------------------------------------------------------------
+class CTraceFilterKartMove : public CTraceFilterSimple
+{
+public:
+	DECLARE_CLASS( CTraceFilterKartMove, CTraceFilterSimple );
+
+	CTraceFilterKartMove( const IHandleEntity *pPassEntity, int nCollisionGroup ) : BaseClass( pPassEntity, nCollisionGroup ) {}
+
+	virtual bool ShouldHitEntity( IHandleEntity *pHandleEntity, int nContentsMask )
+	{
+		if ( !BaseClass::ShouldHitEntity( pHandleEntity, nContentsMask ) )
+			return false;
+
+		CBaseEntity *pEntity = EntityFromEntityHandle( pHandleEntity );
+		return !pEntity || !pEntity->IsPlayer() || !static_cast< CHL2MP_Player * >( pEntity )->IsInKart();
+	}
+};
+
 CKartGameMovement::CKartGameMovement()
 {
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: The base movement's hull traces, passing through other karts.
+//-----------------------------------------------------------------------------
+void CKartGameMovement::TracePlayerBBox( const Vector &start, const Vector &end, unsigned int fMask, int collisionGroup, trace_t &pm )
+{
+	if ( !ShouldKartMove() )
+	{
+		BaseClass::TracePlayerBBox( start, end, fMask, collisionGroup, pm );
+		return;
+	}
+
+	CTraceFilterKartMove filter( player, collisionGroup );
+	UTIL_TraceHull( start, end, GetPlayerMins(), GetPlayerMaxs(), fMask, &filter, &pm );
+}
+
+void CKartGameMovement::TryTouchGround( const Vector &start, const Vector &end, const Vector &mins, const Vector &maxs, unsigned int fMask, int collisionGroup, trace_t &pm )
+{
+	if ( !ShouldKartMove() )
+	{
+		BaseClass::TryTouchGround( start, end, mins, maxs, fMask, collisionGroup, pm );
+		return;
+	}
+
+	CTraceFilterKartMove filter( player, collisionGroup );
+	UTIL_TraceHull( start, end, mins, maxs, fMask, &filter, &pm );
+}
+
+CBaseHandle CKartGameMovement::TestPlayerPosition( const Vector &pos, int collisionGroup, trace_t &pm )
+{
+	if ( !ShouldKartMove() )
+		return BaseClass::TestPlayerPosition( pos, collisionGroup, pm );
+
+	TracePlayerBBox( pos, pos, PlayerSolidMask(), collisionGroup, pm );
+	if ( ( pm.contents & PlayerSolidMask() ) && pm.m_pEnt )
+		return pm.m_pEnt->GetRefEHandle();
+
+	return INVALID_EHANDLE;
 }
 
 //-----------------------------------------------------------------------------
@@ -133,7 +195,7 @@ void CKartGameMovement::KartPlayerMove( void )
 //			Inputs: forwardmove (throttle) and sidemove (steer), both analog (see
 //			KartInputAxis), and IN_JUMP (hop and drift), from the usercmd. Never client-only convars:
 //			the server has to reproduce this exactly.
-//			State: m_flKartSpeed, m_flKartYaw, m_flKartReverseTime,
+//			State: m_flKartSpeed, m_flKartYaw, m_flKartSideSpeed, m_flKartReverseTime,
 //			m_flKartBumpCooldown and the hop and drift state (m_nKartDriftDir,
 //			m_flKartSlipAngle, m_flKartDriftTime, m_flKartHopTime), the
 //			mini-turbo charge (m_flKartDriftCharge, m_nKartDriftTier), the boost
@@ -150,6 +212,11 @@ void CKartGameMovement::KartPlayerMove( void )
 //			GetKartHitSpinYaw). A stun keeps throttle and steering but no hop or
 //			drift, under kart_stun_speed_scale of top speed. Neither lets a drift
 //			give a mini-turbo or a boost run.
+//
+//			Kart bumps: only the server starts one (CHL2MP_Player::KartApplyBump).
+//			Its push along the travel is in m_flKartSpeed, the push across it is
+//			m_flKartSideSpeed: a slide on top of the drive that the tires stop at
+//			kart_bump_kart_decay and a wall stops at once.
 //-----------------------------------------------------------------------------
 void CKartGameMovement::KartMove( void )
 {
@@ -252,6 +319,10 @@ void CKartGameMovement::KartMove( void )
 	// into the turn. The body (render) yaw stays the heading.
 	Vector vecMoveDir = KartForward( flYaw - pKart->m_flKartSlipAngle );
 
+	// The slide from another kart's bump, across the direction of travel.
+	const Vector vecSideDir( vecMoveDir.y, -vecMoveDir.x, 0.0f );
+	float flSide = Approach( 0.0f, pKart->m_flKartSideSpeed, kart_bump_kart_decay.GetFloat() * flFrametime );
+
 	// Keep the base movement angles consistent with the heading for any helper
 	// that reads them (the view angles are never used for movement in a kart).
 	AngleVectors( QAngle( 0.0f, flYaw, 0.0f ), &m_vecForward, &m_vecRight, &m_vecUp );
@@ -265,9 +336,9 @@ void CKartGameMovement::KartMove( void )
 	if ( bOnGround )
 	{
 		// On the ground the velocity is the velocity yaw times the speed, no
-		// momentum sideways: the kart goes where it points, less the slip.
-		mv->m_vecVelocity.x = vecMoveDir.x * flSpeed;
-		mv->m_vecVelocity.y = vecMoveDir.y * flSpeed;
+		// momentum sideways but a bump's: the kart goes where it points, less the slip.
+		mv->m_vecVelocity.x = vecMoveDir.x * flSpeed + vecSideDir.x * flSide;
+		mv->m_vecVelocity.y = vecMoveDir.y * flSpeed + vecSideDir.y * flSide;
 		mv->m_vecVelocity.z = 0.0f;
 		flExpected = flSpeed;
 
@@ -296,8 +367,8 @@ void CKartGameMovement::KartMove( void )
 		// Air control: the momentum turns toward the velocity yaw, a little each tick,
 		// so the kart can line up a landing without steering like on the ground.
 		float flBlend = clamp( kart_air_control.GetFloat() * flFrametime, 0.0f, 1.0f );
-		mv->m_vecVelocity.x = Lerp( flBlend, mv->m_vecVelocity.x, vecMoveDir.x * flSpeed );
-		mv->m_vecVelocity.y = Lerp( flBlend, mv->m_vecVelocity.y, vecMoveDir.y * flSpeed );
+		mv->m_vecVelocity.x = Lerp( flBlend, mv->m_vecVelocity.x, vecMoveDir.x * flSpeed + vecSideDir.x * flSide );
+		mv->m_vecVelocity.y = Lerp( flBlend, mv->m_vecVelocity.y, vecMoveDir.y * flSpeed + vecSideDir.y * flSide );
 		flExpected = mv->m_vecVelocity.x * vecMoveDir.x + mv->m_vecVelocity.y * vecMoveDir.y;
 
 		StartGravity();
@@ -358,6 +429,15 @@ void CKartGameMovement::KartMove( void )
 		}
 	}
 
+	// A wall in the way of the slide stops it. In the air the velocity trails the
+	// slide (air control), so only the tires' share comes off there.
+	if ( flSide != 0.0f && bOnGround )
+	{
+		float flSideLeft = mv->m_vecVelocity.x * vecSideDir.x + mv->m_vecVelocity.y * vecSideDir.y;
+		flSide = clamp( flSideLeft, MIN( flSide, 0.0f ), MAX( flSide, 0.0f ) );
+	}
+
+	pKart->m_flKartSideSpeed = flSide;
 	pKart->m_flKartSpeed = flSpeed;
 	pKart->m_flKartYaw = flYaw;
 

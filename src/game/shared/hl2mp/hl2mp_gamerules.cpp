@@ -1126,6 +1126,13 @@ bool CHL2MPRules::ShouldCollide( int collisionGroup0, int collisionGroup1 )
 		return false;
 	}
 
+	// Karts bump each other apart (kart_contact.cpp). Their physics shadows would
+	// block and carry each other on top of that. The kart movement has its own filter.
+	if ( collisionGroup0 == COLLISION_GROUP_PLAYER && collisionGroup1 == COLLISION_GROUP_PLAYER && kart_enabled.GetBool() )
+	{
+		return false;
+	}
+
 	return BaseClass::ShouldCollide( collisionGroup0, collisionGroup1 ); 
 
 }

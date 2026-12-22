@@ -53,6 +53,9 @@ extern ConVar kart_air_control;
 extern ConVar kart_bump_threshold;
 extern ConVar kart_bump_restitution;
 extern ConVar kart_bump_cooldown;
+extern ConVar kart_bump_kart_push;
+extern ConVar kart_bump_kart_restitution;
+extern ConVar kart_bump_kart_decay;
 extern ConVar kart_hop_velocity;
 extern ConVar kart_drift_min_speed;
 extern ConVar kart_drift_min_steer;
@@ -122,6 +125,9 @@ enum KartHitType
 // Below this speed (units per second, either way) the kart counts as stopped:
 // holding the brake there starts the reverse delay.
 #define KART_STOPPED_SPEED	1.0f
+
+// Fastest sideways slide a bump from another kart can give, in units per second.
+#define KART_MAX_SIDE_SPEED	300.0f
 
 // Kart collision hull and eye position. A kart does not crouch, so the duck
 // hull is the standing hull and the duck view is the standing view.
