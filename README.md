@@ -144,11 +144,15 @@ If karts misbehave, `kart_enabled 0; kill` respawns you as a normal HL2DM player
 ## Dedicated server
 
 The server runs headless from the Source SDK Base 2013 Dedicated Server (Steam app 244310). The Multiplayer
-install has a `srcds_linux64` too, but not the server libraries it loads. Install it once:
+install has a `srcds_linux64` too, but not the server libraries it loads. Install it, or update it, with:
 
 ```sh
-steamcmd +login anonymous +app_update 244310 validate +quit
+tools/setup_dedicated_server.sh
 ```
+
+It puts Valve's `steamcmd` and the server (about 700 MB installed) under `~/.local/share/hl2kart` (change with
+`HL2KART_HOME`), without sudo or a Steam account. `steamcmd` is 32-bit: on Arch and CachyOS it needs
+`lib32-glibc` and `lib32-gcc-libs` from the `multilib` repository. The 64-bit server needs no extra packages.
 
 Build the mod, then:
 
@@ -157,8 +161,18 @@ game/run_server.sh                     # kart_arena, 12 players, port 27015
 KART_MAP=kart_arena KART_MAXPLAYERS=8 game/run_server.sh +rcon_password secret
 ```
 
-`run_server.sh` finds the install in the Steam libraries (or `SRCDS_DIR`), points `-game` at `game/mod_hl2mp`
-and passes extra arguments on to `srcds_linux64`. Clients connect with `connect <host>` (`connect localhost` on
+`run_server.sh` uses `SRCDS_DIR`, the script's install or one in the Steam libraries, and passes extra
+arguments on to `srcds_linux64`. The dedicated server can't run `game/mod_hl2mp` directly, so `-game` points at
+a generated copy in `~/.local/share/hl2kart/run/<port>/mod_hl2mp` that links back to the repository: **server
+logs, bans and `console.log` are there**, not in `game/`. Run one server per `KART_PORT`.
+
+A bot race that quits by itself, to check that server code loads and runs:
+
+```sh
+game/run_server.sh -condebug +sv_lan 1 +wait 1000 +status +quit   # the log ends with the map and its bots
+```
+
+(`+quit` without `+wait` runs before the map has loaded.) Clients connect with `connect <host>` (`connect localhost` on
 the same machine).
 
 Settings are in `game/mod_hl2mp/cfg/`: `server.cfg` (hostname, `kart_laps`, `kart_races_per_map`,
