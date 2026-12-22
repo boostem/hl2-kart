@@ -28,7 +28,6 @@ using namespace vgui;
 
 // Game sounds (game_sounds_kart.txt), played by the client to the local player only.
 #define KART_SOUND_WRONG_WAY		"Kart.WrongWay"
-#define KART_SOUND_FINAL_LAP		"Kart.FinalLap"
 #define KART_SOUND_FINISH			"Kart.Finish"
 #define KART_SOUND_COUNTDOWN_BEEP	"Kart.CountdownBeep"
 #define KART_SOUND_COUNTDOWN_GO		"Kart.CountdownGo"

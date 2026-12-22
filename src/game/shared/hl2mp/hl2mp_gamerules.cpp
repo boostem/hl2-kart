@@ -76,6 +76,7 @@ BEGIN_NETWORK_TABLE_NOBASE( CHL2MPRules, DT_HL2MPRules )
 		RecvPropInt( RECVINFO( m_nKartTrackFinish ) ),
 		RecvPropArray3( RECVINFO_ARRAY( m_nKartTrack ), RecvPropInt( RECVINFO( m_nKartTrack[0] ) ) ),
 		RecvPropString( RECVINFO( m_szKartMusic ) ),
+		RecvPropString( RECVINFO( m_szKartMusicFinal ) ),
 	#else
 		SendPropBool( SENDINFO( m_bTeamPlayEnabled ) ),
 		SendPropInt( SENDINFO( m_nKartRaceState ), KART_NET_RACE_STATE_BITS, SPROP_UNSIGNED ),
@@ -94,6 +95,7 @@ BEGIN_NETWORK_TABLE_NOBASE( CHL2MPRules, DT_HL2MPRules )
 		SendPropInt( SENDINFO( m_nKartTrackFinish ), KART_NET_MAP_POS_BITS, SPROP_UNSIGNED ),
 		SendPropArray3( SENDINFO_ARRAY3( m_nKartTrack ), SendPropInt( SENDINFO_ARRAY( m_nKartTrack ), KART_NET_MAP_POS_BITS, SPROP_UNSIGNED ) ),
 		SendPropString( SENDINFO( m_szKartMusic ) ),
+		SendPropString( SENDINFO( m_szKartMusicFinal ) ),
 	#endif
 
 END_NETWORK_TABLE()
@@ -240,6 +242,7 @@ CHL2MPRules::CHL2MPRules()
 	m_nKartLaps = 0;
 	m_nKartRacers = 0;
 	m_szKartMusic.GetForModify()[0] = '\0';
+	m_szKartMusicFinal.GetForModify()[0] = '\0';
 
 	for ( int i = 0; i < MAX_PLAYERS_ARRAY_SAFE; i++ )
 	{

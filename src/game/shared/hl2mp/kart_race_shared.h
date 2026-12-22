@@ -131,13 +131,15 @@ inline const char *KartRaceStateName( int state )
 // Game sounds (game_sounds_kart.txt), played to the player only.
 #define KART_SOUND_CHECKPOINT		"Kart.Checkpoint"
 #define KART_SOUND_LAP_COMPLETE		"Kart.LapComplete"
+#define KART_SOUND_FINAL_LAP		"Kart.FinalLap"
 
 // Game sound played at the kart when it is put back on the track, heard by everyone.
 #define KART_SOUND_RESPAWN			"Kart.Respawn"
 
 // Race music (game_sounds_kart.txt): kart_race_manager "music" names one of
-// the KART_MUSIC_PREFIX entries, played to everyone from GO; the sting plays
-// when the local kart finishes.
+// the KART_MUSIC_PREFIX entries, played to everyone from GO; "music_final"
+// another one that takes over on the final lap, after KART_SOUND_FINAL_LAP. The
+// sting plays when the local kart finishes.
 #define KART_MUSIC_PREFIX			"Kart.Music."
 #define KART_SOUND_MUSIC_FINISH		"Kart.Music.Finish"
 #define KART_MUSIC_NAME_LENGTH		64

@@ -189,10 +189,13 @@ public:
 	// The race music's game sound (a Kart.Music.* entry), empty for none. Set
 	// by the race manager, played by the client (kart_music.cpp).
 	const char *GetKartMusic( void ) const { return m_szKartMusic.Get(); }
+	// The same for the final lap, empty to keep the race music.
+	const char *GetKartMusicFinal( void ) const { return m_szKartMusicFinal.Get(); }
 #ifndef CLIENT_DLL
 	void	SetKartLaps( int nLaps ) { m_nKartLaps = nLaps; }
 	void	SetKartRacers( int nRacers ) { m_nKartRacers = nRacers; }
 	void	SetKartMusic( const char *pszSound ) { Q_strncpy( m_szKartMusic.GetForModify(), pszSound, KART_MUSIC_NAME_LENGTH ); }
+	void	SetKartMusicFinal( const char *pszSound ) { Q_strncpy( m_szKartMusicFinal.GetForModify(), pszSound, KART_MUSIC_NAME_LENGTH ); }
 #endif
 
 	// Kart race standings by player index (1..maxClients), for the scoreboard.
@@ -261,6 +264,7 @@ private:
 	CNetworkVar( int, m_nKartTrackFinish );
 	CNetworkArray( int, m_nKartTrack, KART_MAP_MAX_TRACK_POINTS );
 	CNetworkString( m_szKartMusic, KART_MUSIC_NAME_LENGTH );
+	CNetworkString( m_szKartMusicFinal, KART_MUSIC_NAME_LENGTH );
 	CNetworkVar( float, m_flGameStartTime );
 	CUtlVector<EHANDLE> m_hRespawnableItemsAndWeapons;
 	float m_tmNextPeriodicThink;

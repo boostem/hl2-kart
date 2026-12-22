@@ -307,6 +307,7 @@ BEGIN_DATADESC( CKartRaceManager )
 	DEFINE_KEYFIELD( m_iszTrackName, FIELD_STRING, "track_name" ),
 	DEFINE_KEYFIELD( m_iszKillZ, FIELD_STRING, "kill_z" ),
 	DEFINE_KEYFIELD( m_iszMusic, FIELD_STRING, "music" ),
+	DEFINE_KEYFIELD( m_iszMusicFinal, FIELD_STRING, "music_final" ),
 
 	DEFINE_THINKFUNC( RaceThink ),
 
@@ -320,6 +321,7 @@ CKartRaceManager::CKartRaceManager()
 	m_iszTrackName = NULL_STRING;
 	m_iszKillZ = NULL_STRING;
 	m_iszMusic = NULL_STRING;
+	m_iszMusicFinal = NULL_STRING;
 	m_bHasKillZ = false;
 	m_flKillZ = 0.0f;
 	m_bSomeoneFinished = false;
@@ -380,52 +382,57 @@ void CKartRaceManager::Spawn( void )
 }
 
 //-----------------------------------------------------------------------------
-// Purpose: Resolves "music" to its Kart.Music.* game sound and hands it to the
-//			game rules for the clients. It may name the entry itself or the
-//			track's file: "music/hl2_song20_submix0.mp3" (with or without
-//			"sound/") is "Kart.Music.hl2_song20_submix0". Empty means the
-//			default track, "none" no music.
+// Purpose: Resolves a music keyvalue to its Kart.Music.* game sound and
+//			precaches it. The value may name the entry itself or the track's
+//			file: "music/hl2_song20_submix0.mp3" (with or without "sound/") is
+//			"Kart.Music.hl2_song20_submix0". Empty, "none" and tracks without
+//			an entry give an empty name.
 //-----------------------------------------------------------------------------
-void CKartRaceManager::SetupMusic( void )
+static void KartRace_ResolveMusic( const char *pszKey, const char *pszMusic, char *pszSound, int nSoundSize )
 {
-	const char *pszMusic = ( m_iszMusic != NULL_STRING ) ? STRING( m_iszMusic ) : "";
-	if ( pszMusic[0] == '\0' )
-	{
-		pszMusic = KART_MUSIC_DEFAULT;
-	}
+	pszSound[0] = '\0';
+	if ( pszMusic[0] == '\0' || !Q_stricmp( pszMusic, "none" ) )
+		return;
 
-	char szSound[KART_MUSIC_NAME_LENGTH];
-	szSound[0] = '\0';
-
-	if ( !Q_stricmp( pszMusic, "none" ) )
+	if ( !Q_strnicmp( pszMusic, KART_MUSIC_PREFIX, Q_strlen( KART_MUSIC_PREFIX ) ) )
 	{
-		// No music.
-	}
-	else if ( !Q_strnicmp( pszMusic, KART_MUSIC_PREFIX, Q_strlen( KART_MUSIC_PREFIX ) ) )
-	{
-		Q_strncpy( szSound, pszMusic, sizeof( szSound ) );
+		Q_strncpy( pszSound, pszMusic, nSoundSize );
 	}
 	else
 	{
 		char szBase[MAX_PATH];
 		Q_FileBase( pszMusic, szBase, sizeof( szBase ) );
-		Q_snprintf( szSound, sizeof( szSound ), "%s%s", KART_MUSIC_PREFIX, szBase );
+		Q_snprintf( pszSound, nSoundSize, "%s%s", KART_MUSIC_PREFIX, szBase );
 	}
 
-	if ( szSound[0] != '\0' && !soundemitterbase->IsValidIndex( soundemitterbase->GetSoundIndex( szSound ) ) )
+	if ( !soundemitterbase->IsValidIndex( soundemitterbase->GetSoundIndex( pszSound ) ) )
 	{
-		Warning( "[kart] kart_race_manager music '%s': no game sound '%s' in game_sounds_kart.txt, the race has no music.\n", pszMusic, szSound );
-		szSound[0] = '\0';
+		Warning( "[kart] kart_race_manager %s '%s': no game sound '%s' in game_sounds_kart.txt, ignoring it.\n", pszKey, pszMusic, pszSound );
+		pszSound[0] = '\0';
+		return;
 	}
 
-	if ( szSound[0] != '\0' )
-	{
-		PrecacheScriptSound( szSound );
-	}
+	CBaseEntity::PrecacheScriptSound( pszSound );
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Hands "music" and "music_final" to the game rules for the clients.
+//			An empty "music" means the default track, "none" no music; without
+//			a usable "music_final" the final lap keeps "music".
+//-----------------------------------------------------------------------------
+void CKartRaceManager::SetupMusic( void )
+{
+	const char *pszMusic = STRING( m_iszMusic );
+	char szSound[KART_MUSIC_NAME_LENGTH];
+	KartRace_ResolveMusic( "music", pszMusic[0] ? pszMusic : KART_MUSIC_DEFAULT, szSound, sizeof( szSound ) );
+
+	char szFinal[KART_MUSIC_NAME_LENGTH];
+	KartRace_ResolveMusic( "music_final", STRING( m_iszMusicFinal ), szFinal, sizeof( szFinal ) );
 
 	if ( HL2MPRules() )
 	{
 		HL2MPRules()->SetKartMusic( szSound );
+		HL2MPRules()->SetKartMusicFinal( szFinal );
 	}
 }
 

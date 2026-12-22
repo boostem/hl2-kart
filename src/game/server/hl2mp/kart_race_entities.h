@@ -230,6 +230,7 @@ private:
 	string_t m_iszTrackName;
 	string_t m_iszKillZ;	// "kill_z" as typed: empty for none
 	string_t m_iszMusic;	// "music" as typed: empty for the default track
+	string_t m_iszMusicFinal;	// "music_final" as typed: empty to keep "music" on the final lap
 	bool m_bHasKillZ;
 	float m_flKillZ;
 	CUtlVector< CHandle< CKartCheckpoint > > m_Checkpoints;
