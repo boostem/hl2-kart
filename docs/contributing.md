@@ -72,6 +72,7 @@ Steam puts your environment variables in it.
 | `tools/img2vtf.py` | PNG to VTF |
 | `tools/blender/` | Blender + Blender Source Tools for model export |
 | `tools/wine/` | Wine setup for the Windows-only Source compilers (`studiomdl`, `vbsp`, `vvis`, `vrad`) |
+| `tools/mapedit/ingame_shot.sh` | In-game screenshots of a map from given cameras; starts the game ([`map-editor.md`](map-editor.md)) |
 | `tools/snd_convert.sh`, `tools/wav_loop.py` | Sound conversion |
 | `tools/check.sh` | The check to run before a pull request: build, asset checks, tests ([Before you open a PR](#before-you-open-a-pr)) |
 | `install.sh` (repository root) | Installs the mod into Steam's `sourcemods/` ([`playing.md`](playing.md#install)); tested by `tools/test/test_install.sh` |
