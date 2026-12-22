@@ -196,8 +196,13 @@ public:
 	void EmitKartExhaust( int nCount );
 	void EmitKartDriftSparks( int nCount );
 
-	// Turns the front wheels and steering wheel bones of karts that have them.
+	// Moves the bones of karts that have them (tools/blender/kart_rig.py): the front wheels and steering wheel
+	// turn, the wheels roll and the body leans, pitches and squashes over them.
 	void UpdateKartSteering( void );
+	void UpdateKartBodyMotion( void );
+	void ResetKartBodyMotion( void );
+	// Where the kart's body is drawn: the render origin and angles plus the body motion, without the squash's stretch.
+	void GetKartBodyTransform( matrix3x4_t &matBody );
 	virtual void BuildTransformations( CStudioHdr *pStudioHdr, Vector *pos, Quaternion q[], const matrix3x4_t& cameraTransform, int boneMask, CBoneBitList &boneComputed ) OVERRIDE;
 
 	// The driver: the player's model seated in the kart, hands on grip_l/grip_r, leaning into turns.
@@ -347,6 +352,28 @@ private:
 	int		m_iKartBoneSteerFL;
 	int		m_iKartBoneSteerFR;
 	int		m_iKartBoneSteeringWheel;
+	int		m_iKartBoneBody;
+
+	enum { KART_WHEEL_FL, KART_WHEEL_FR, KART_WHEEL_RL, KART_WHEEL_RR, KART_WHEEL_COUNT };
+	int		m_iKartBoneSpin[KART_WHEEL_COUNT];
+	float	m_flKartWheelRadius[KART_WHEEL_COUNT];
+	float	m_flKartWheelAngle[KART_WHEEL_COUNT];	// degrees rolled forward
+
+	// Body motion (client only): springs on what everyone gets, see UpdateKartBodyMotion.
+	struct KartSpring_t
+	{
+		float	flPos;
+		float	flVel;
+	};
+	void	GetKartBodyMotion( matrix3x4_t &matMotion, float &flSquash ) const;
+	KartSpring_t	m_KartBodyRoll;		// degrees, positive leans to the right
+	KartSpring_t	m_KartBodyPitch;	// degrees, positive is nose down
+	KartSpring_t	m_KartBodySquash;	// fraction of the height lost, negative on the rebound
+	float	m_flKartBodySpeed;		// m_flKartSpeed smoothed, trails it by the acceleration
+	float	m_flKartBodyFall;		// fastest fall since the kart left the ground, u/s
+	float	m_flKartBodyLandTime;	// time the drawn kart lands, 0 when no landing is due
+	bool	m_bKartBodyInAir;
+	bool	m_bKartBodyActive;		// the springs ran last frame; otherwise start at rest
 
 	// Driver (client only), drawn with m_nKartDriverModel, the server's pick from cl_playermodel.
 	int		m_nKartDriverModel;

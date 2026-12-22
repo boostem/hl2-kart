@@ -73,6 +73,9 @@ Open the console and type the name alone to see its value, or the name and a val
 | `kart_hud` | 1 | Show the kart HUD |
 | `kart_cam_dist`, `kart_cam_height`, `kart_cam_fov` | | Chase camera |
 | `kart_cam_follow` | 6 | How tightly the camera follows turns; the other `kart_cam_*` values are in `cfg/kart_tuning.cfg` |
+| `kart_body_roll`, `kart_body_drift_lean`, `kart_body_pitch` | 4, 4, 3 | Degrees kart bodies lean in turns, lean further in drifts, and pitch on throttle and brake; 0 is off |
+| `kart_body_squash` | 0.2 | How far kart bodies squash on a hard landing, 0 to 0.5; 0 is off |
+| `kart_wheel_spin` | 1 | How fast wheels are drawn rolling; 0 is off |
 | `kart_music_volume` | 0.6 | Race music volume, 0 to 1 (0 is off) |
 | `kart_gamepad_triggers` | 0 | 1: the triggers are an analog throttle and brake; `kart_gamepad.cfg` sets it |
 | `kart_input_deadzone` | 0.1 | Part of a stick's or trigger's travel that does nothing (server) |
