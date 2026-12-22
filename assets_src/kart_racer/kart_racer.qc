@@ -12,9 +12,9 @@ $attachment "wheel_fl" "root" 36 27 0 rigid rotate 0 0 0
 $attachment "wheel_fr" "root" 36 -27 0 rigid rotate 0 0 0
 $attachment "wheel_rl" "root" -36 26.5 0 rigid rotate 0 0 0
 $attachment "wheel_rr" "root" -36 -26.5 0 rigid rotate 0 0 0
-$attachment "exhaust" "root" -61 -8 25.5 rigid rotate -15 180 0
-$attachment "vehicle_driver_eyes" "root" -8 0 40 rigid rotate 0 0 0
-$attachment "item_hold" "root" -64 0 22 rigid rotate 0 0 0
+$attachment "exhaust" "body" -61 -8 25.5 rigid rotate -15 180 0
+$attachment "vehicle_driver_eyes" "body" -8 0 40 rigid rotate 0 0 0
+$attachment "item_hold" "body" -64 0 22 rigid rotate 0 0 0
 
 // The driver's hands on the steering wheel, which turns with the steering.
 $attachment "grip_l" "steering_wheel" 3.75 6.49519 0 rigid rotate 0 0 0

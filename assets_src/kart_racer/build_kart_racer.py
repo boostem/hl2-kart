@@ -13,9 +13,8 @@ and writes the VMT.
 A low rounded tub, a wide front bumper, fat tyres (bigger at the back), side pods, a high-backed seat and a rear
 engine with twin pipes and a little wing. The body paint is near white so cl_kart_color tints it.
 
-The front wheels and the steering wheel have their own bones (steer_fl, steer_fr, steering_wheel), which the client
-turns about their local Z axis as the kart steers (C_HL2MP_Player::BuildTransformations). grip_l and grip_r are on
-the steering wheel rim, where the driver's hands go.
+The wheels, steering wheel and body have their own bones (tools/blender/kart_rig.py), which the client moves
+(C_HL2MP_Player::BuildTransformations). grip_l and grip_r are on the steering wheel rim, where the driver's hands go.
 
 1 unit = 1 inch. About 123 long, 71 wide and 43 tall, facing +X with the origin on the floor, centred.
 """
@@ -31,6 +30,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "tools", "blender"))
 from bake_maps import bake_maps  # noqa: E402
 from export_smd import export_smd  # noqa: E402
+from kart_rig import attachment_bone, rig  # noqa: E402
 
 NAME = "kart_racer"
 TEX_SIZE = 512
@@ -58,14 +58,6 @@ ATTACHMENTS = {
 
 # The steering wheel: centre, and its axis (the column, tilted back 55 degrees from vertical towards the driver).
 STEERING_WHEEL = Matrix.Translation((9, 0, 31)) @ Matrix.Rotation(math.radians(-55), 4, "Y")
-
-# Steering bones: name -> (pivot, local Z axis in model space). Their local Z is the axis they turn about: up
-# through the centre of each front wheel, and along the steering column.
-STEER_BONES = {
-    "steer_fl": ((FRONT[0], FRONT[1], FRONT[2]), (0, 0, 1)),
-    "steer_fr": ((FRONT[0], -FRONT[1], FRONT[2]), (0, 0, 1)),
-    "steering_wheel": (tuple(STEERING_WHEEL.translation), tuple(STEERING_WHEEL.to_3x3() @ Vector((0, 0, 1)))),
-}
 
 # Attachments on the steering wheel, in its bone's space (local X points to the top of the wheel, +Y to the
 # driver's left): the hands at ten to two on the rim.
@@ -410,64 +402,6 @@ def bake(ob, image, path):
     image.save()
 
 
-def rig(ob, collection):
-    """Skin the front wheels and the steering wheel to their steering bones, everything else to root. Each part is
-    a separate mesh island, so an island goes to the bone whose part its centre lies in."""
-    arm = bpy.data.armatures.new(NAME + "_skeleton")
-    skel = bpy.data.objects.new(NAME + "_skeleton", arm)
-    collection.objects.link(skel)
-    bpy.context.view_layer.objects.active = skel
-    bpy.ops.object.mode_set(mode="EDIT")
-    root = arm.edit_bones.new("root")
-    root.head, root.tail = (0, 0, 0), (0, 4, 0)
-    for name, (pivot, axis) in STEER_BONES.items():
-        b = arm.edit_bones.new(name)
-        axis = Vector(axis)
-        # the bone points along a direction square to its axis; align_roll then turns its local Z onto the axis
-        b.head = pivot
-        b.tail = Vector(pivot) + 4 * axis.cross(Vector((1, 0, 0))).normalized()
-        b.align_roll(axis)
-        b.parent = root
-    bpy.ops.object.mode_set(mode="OBJECT")
-
-    fx, fy, fr, fw = FRONT
-    centre = STEERING_WHEEL.translation
-
-    def bone_for(c):
-        if abs(c.x - fx) < fr and abs(abs(c.y) - fy) < fw / 2 + 1 and c.z < 2 * fr:
-            return "steer_fl" if c.y > 0 else "steer_fr"
-        if (c - centre).length < 6.0:
-            return "steering_wheel"
-        return "root"
-
-    bm = bmesh.new()
-    bm.from_mesh(ob.data)
-    bm.verts.ensure_lookup_table()
-    groups = {}
-    seen = set()
-    for v in bm.verts:
-        if v.index in seen:
-            continue
-        island, stack = [], [v]
-        seen.add(v.index)
-        while stack:
-            u = stack.pop()
-            island.append(u.index)
-            for e in u.link_edges:
-                w = e.other_vert(u)
-                if w.index not in seen:
-                    seen.add(w.index)
-                    stack.append(w)
-        c = sum((bm.verts[i].co for i in island), Vector()) / len(island)
-        groups.setdefault(bone_for(c), []).extend(island)
-    bm.free()
-    for name in ["root"] + list(STEER_BONES):
-        ob.vertex_groups.new(name=name).add(groups.get(name, []), 1.0, "REPLACE")
-    ob.parent = skel
-    ob.modifiers.new("skeleton", "ARMATURE").object = skel
-    return {name: len(v) for name, v in groups.items()}
-
-
 def finish_ref(ob):
     """Swap the bake materials for the one SMD material."""
     ob.data.materials.clear()
@@ -503,7 +437,8 @@ def write_qc(path):
         "// Wheels: tyre contact patch on the floor. exhaust: pointing out of the pipe. item_hold: behind the kart.",
     ]
     for name, (pos, rot) in ATTACHMENTS.items():
-        lines.append('$attachment "%s" "root" %g %g %g rigid rotate %g %g %g' % ((name,) + tuple(pos) + rot))
+        lines.append('$attachment "%s" "%s" %g %g %g rigid rotate %g %g %g'
+                     % ((name, attachment_bone(name)) + tuple(pos) + rot))
     lines += ["", "// The driver's hands on the steering wheel, which turns with the steering."]
     for name, (pos, rot) in GRIPS.items():
         lines.append('$attachment "%s" "steering_wheel" %g %g %g rigid rotate %g %g %g' % ((name,) + tuple(pos) + rot))
@@ -539,7 +474,7 @@ def main():
     bake_maps(ob, [m.name.removeprefix("bake_") for m in ob.data.materials], os.path.join(HERE, NAME), TEX_SIZE,
               GROOVES)
     finish_ref(ob)
-    skinned = rig(ob, ref)
+    skinned = rig(ob, ref, FRONT, REAR, STEERING_WHEEL, 6.0)
     build_phys(phys)
 
     export_smd(HERE, [ref, phys])

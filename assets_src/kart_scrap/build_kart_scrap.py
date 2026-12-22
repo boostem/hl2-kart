@@ -6,7 +6,8 @@
 
 The first step builds the scene from code, bakes the 512x512 base texture (procedural paint, rust, rubber and
 ambient occlusion, baked in Cycles) to kart_scrap.png, exports kart_scrap.smd and kart_scrap_phys.smd with
-Blender Source Tools and writes kart_scrap.qc. It also bakes
+Blender Source Tools and writes kart_scrap.qc. The wheels, steering wheel and body have their own bones
+(tools/blender/kart_rig.py), which the client moves. It also bakes
 kart_scrap_normal.png and kart_scrap_exponent.png (tools/blender/bake_maps.py); phong_materials.py converts the three
 and writes the VMT.
 
@@ -24,6 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "tools", "blender"))
 from bake_maps import bake_maps  # noqa: E402
 from export_smd import export_smd  # noqa: E402
+from kart_rig import attachment_bone, rig  # noqa: E402
 
 NAME = "kart_scrap"
 TEX_SIZE = 512
@@ -51,6 +53,9 @@ ATTACHMENTS = {
     "vehicle_driver_eyes": ((-4.0, 0.0, 40.0), (0, 0, 0)),
     "item_hold": ((-62.0, 0.0, 22.0), (0, 0, 0)),
 }
+
+# The steering wheel: centre, and its axis (the column, tilted back 55 degrees from vertical towards the driver).
+STEERING_WHEEL = Matrix.Translation((10.5, 0, 25.5)) @ Matrix.Rotation(math.radians(-55), 4, "Y")
 
 # --- geometry helpers: each finish (paint, steel, ...) is one bmesh, later one object with its bake material ---
 
@@ -212,7 +217,7 @@ def build_kart():
     for s in (1, -1):
         box("seat", (-13, s * 11 - 1.5, 9), (2, s * 11 + 1.5, 15))           # bolsters
     tube("steel", (24, 0, 9), (11, 0, 25), 1.0)                             # column
-    wheel_m = Matrix.Translation((10.5, 0, 25.5)) @ Matrix.Rotation(math.radians(-55), 4, "Y")
+    wheel_m = STEERING_WHEEL
     ring = [wheel_m @ Vector((7 * math.cos(2 * math.pi * i / 8), 7 * math.sin(2 * math.pi * i / 8), 0))
             for i in range(9)]
     polytube("rubber", ring, 0.9, 5)
@@ -426,7 +431,8 @@ def write_qc(path):
         "// Wheels: tyre contact patch on the floor. exhaust: pointing out of the pipe. item_hold: behind the kart.",
     ]
     for name, (pos, rot) in ATTACHMENTS.items():
-        lines.append('$attachment "%s" "root" %g %g %g rigid rotate %g %g %g' % ((name,) + tuple(pos) + rot))
+        lines.append('$attachment "%s" "%s" %g %g %g rigid rotate %g %g %g'
+                     % ((name, attachment_bone(name)) + tuple(pos) + rot))
     lines += [
         "",
         '$collisionmodel "kart_scrap_phys.smd"',
@@ -459,13 +465,14 @@ def main():
     bake_maps(ob, [m.name.removeprefix("bake_") for m in ob.data.materials], os.path.join(HERE, NAME), TEX_SIZE,
               GROOVES, surfaces=SURFACES, rust=image)
     finish_ref(ob)
+    skinned = rig(ob, ref, FRONT, REAR, STEERING_WHEEL, 8.0)
     build_phys(phys)
 
     export_smd(HERE, [ref, phys])
     write_qc(os.path.join(HERE, NAME + ".qc"))
     if "--blend" in sys.argv:
         bpy.ops.wm.save_as_mainfile(filepath=sys.argv[sys.argv.index("--blend") + 1])
-    print("built %s: %d triangles" % (NAME, tris))
+    print("built %s: %d triangles, vertices per bone %s" % (NAME, tris, skinned))
 
 
 main()

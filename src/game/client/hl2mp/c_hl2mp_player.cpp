@@ -83,6 +83,11 @@ ConVar kart_boost_cam_blend( "kart_boost_cam_blend", "0.2", FCVAR_ARCHIVE, "Seco
 ConVar kart_boost_fx( "kart_boost_fx", "1", FCVAR_ARCHIVE, "Draw the boost exhaust flame and mini-turbo drift sparks on karts." );
 ConVar kart_offroad_fx( "kart_offroad_fx", "1", FCVAR_ARCHIVE, "Draw dust from the rear wheels of karts driving off-road." );
 ConVar kart_tilt_smooth( "kart_tilt_smooth", "10", FCVAR_ARCHIVE, "How quickly a kart's model pitches and rolls to the ground under it. Higher is snappier, 0 draws karts level." );
+ConVar kart_body_roll( "kart_body_roll", "4", FCVAR_ARCHIVE, "Degrees a kart's body rolls out of a full turn at speed. 0 is off.", true, 0.0f, true, 30.0f );
+ConVar kart_body_drift_lean( "kart_body_drift_lean", "4", FCVAR_ARCHIVE, "Extra degrees a kart's body leans out of the turn while drifting. 0 is off.", true, 0.0f, true, 30.0f );
+ConVar kart_body_pitch( "kart_body_pitch", "3", FCVAR_ARCHIVE, "Degrees a kart's body pitches back when launching and forward when braking hard. 0 is off.", true, 0.0f, true, 30.0f );
+ConVar kart_body_squash( "kart_body_squash", "0.2", FCVAR_ARCHIVE, "Part of its height a kart's body is squashed by on a hard landing, before it rebounds. 0 is off.", true, 0.0f, true, 0.5f );
+ConVar kart_wheel_spin( "kart_wheel_spin", "1", FCVAR_ARCHIVE, "How fast a kart's wheels are drawn rolling: 1 matches its speed, 0 is off.", true, 0.0f, true, 4.0f );
 
 CLIENTEFFECT_REGISTER_BEGIN( PrecacheKartBoostFX )
 CLIENTEFFECT_MATERIAL( "effects/kart_glow" )
@@ -329,6 +334,13 @@ C_HL2MP_Player::C_HL2MP_Player() : m_PlayerAnimState( this ), m_iv_angEyeAngles(
 	m_flKartDriverLook = 0.0f;
 	m_iKartBoneSteerFR = -1;
 	m_iKartBoneSteeringWheel = -1;
+	m_iKartBoneBody = -1;
+	for ( int i = 0; i < KART_WHEEL_COUNT; ++i )
+	{
+		m_iKartBoneSpin[i] = -1;
+		m_flKartWheelRadius[i] = 0.0f;
+	}
+	ResetKartBodyMotion();
 
 	AddVar( &m_angEyeAngles, &m_iv_angEyeAngles, LATCH_SIMULATION_VAR );
 
@@ -449,10 +461,25 @@ CStudioHdr *C_HL2MP_Player::OnNewModel( void )
 	
 	Initialize( );
 
-	// Karts built with steering bones (assets_src/kart_racer); others stay rigid.
+	// Karts built with these bones (tools/blender/kart_rig.py); others stay rigid.
 	m_iKartBoneSteerFL = LookupBone( "steer_fl" );
 	m_iKartBoneSteerFR = LookupBone( "steer_fr" );
 	m_iKartBoneSteeringWheel = LookupBone( "steering_wheel" );
+	m_iKartBoneBody = LookupBone( "body" );
+
+	// A wheel's radius is the height of its hub.
+	static const char *s_pszSpinBones[KART_WHEEL_COUNT] = { "spin_fl", "spin_fr", "spin_rl", "spin_rr" };
+	for ( int i = 0; i < KART_WHEEL_COUNT; ++i )
+	{
+		m_iKartBoneSpin[i] = LookupBone( s_pszSpinBones[i] );
+		m_flKartWheelRadius[i] = 0.0f;
+		if ( hdr && m_iKartBoneSpin[i] >= 0 )
+		{
+			matrix3x4_t matHub;
+			MatrixInvert( hdr->pBone( m_iKartBoneSpin[i] )->poseToBone, matHub );
+			m_flKartWheelRadius[i] = matHub[2][3];
+		}
+	}
 
 	return hdr;
 }
@@ -557,6 +584,7 @@ void C_HL2MP_Player::ClientThink( void )
 
 	UpdateKartSounds();
 	UpdateKartSteering();
+	UpdateKartBodyMotion();
 	UpdateKartDriver();
 	UpdateKartBuffer();
 	UpdateKartSkidmarks();
@@ -711,42 +739,227 @@ void C_HL2MP_Player::UpdateKartSteering( void )
 	m_flKartSteerAngle += ( flTarget - m_flKartSteerAngle ) * flBlend;
 }
 
+// Body motion springs: how many times a second they swing, and their damping
+// (1 settles without overshoot).
+#define KART_BODY_LEAN_FREQ		2.2f
+#define KART_BODY_LEAN_DAMPING	0.6f
+#define KART_BODY_SQUASH_FREQ		3.0f
+#define KART_BODY_SQUASH_DAMPING	0.35f
+
+#define KART_BODY_ACCEL_RATE	8.0f	// 1/s, how quickly the acceleration estimate follows the speed
+#define KART_BODY_FALL_MIN		80.0f	// u/s: landings softer than this don't squash
+#define KART_BODY_FALL_MAX		500.0f	// u/s: landings this hard squash by kart_body_squash
+// Most degrees a wheel turns per frame. Its five spokes look alike every 72
+// degrees, so from 36 on it would seem to roll backwards.
+#define KART_WHEEL_MAX_STEP		26.0f
+
+static void KartBodySpring( float &flPos, float &flVel, float flTarget, float flFreq, float flDamping, float flDelta )
+{
+	const float flOmega = 2.0f * M_PI_F * flFreq;
+	const int nSteps = MAX( 1, Ceil2Int( flDelta * 120.0f ) );
+	const float flStep = flDelta / nSteps;
+	for ( int i = 0; i < nSteps; ++i )
+	{
+		flVel += ( ( flTarget - flPos ) * flOmega * flOmega - 2.0f * flDamping * flOmega * flVel ) * flStep;
+		flPos += flVel * flStep;
+	}
+}
+
+void C_HL2MP_Player::ResetKartBodyMotion( void )
+{
+	V_memset( &m_KartBodyRoll, 0, sizeof( m_KartBodyRoll ) );
+	V_memset( &m_KartBodyPitch, 0, sizeof( m_KartBodyPitch ) );
+	V_memset( &m_KartBodySquash, 0, sizeof( m_KartBodySquash ) );
+	V_memset( m_flKartWheelAngle, 0, sizeof( m_flKartWheelAngle ) );
+	m_flKartBodySpeed = 0.0f;
+	m_flKartBodyFall = 0.0f;
+	m_flKartBodyLandTime = 0.0f;
+	m_bKartBodyInAir = false;
+	m_bKartBodyActive = false;
+}
+
 //-----------------------------------------------------------------------------
-// Purpose: Turns the steering bones about their local Z (up through each front
-//			wheel, along the steering column) by the drawn steering angle. The
-//			front wheels follow Ackermann geometry, the inner one turning more.
+// Purpose: Swings the drawn body and rolls the wheels of any kart on screen,
+//			from what every client gets: speed, steer, drift and the ground
+//			flag. Only drawn, never fed back into the movement or the camera.
+//-----------------------------------------------------------------------------
+void C_HL2MP_Player::UpdateKartBodyMotion( void )
+{
+	if ( !IsInKart() || !IsAlive() || IsDormant() )
+	{
+		ResetKartBodyMotion();
+		return;
+	}
+
+	if ( !m_bKartBodyActive )
+	{
+		ResetKartBodyMotion();
+		m_flKartBodySpeed = m_flKartSpeed;
+		m_bKartBodyActive = true;
+	}
+
+	const float flDelta = MIN( gpGlobals->frametime, 0.1f );
+	if ( flDelta <= 0.0f )
+		return;
+
+	const bool bInAir = !( GetFlags() & FL_ONGROUND );
+
+	// Roll: out of the turn, as a sprung body does. A drift counts as a full turn.
+	float flRoll = 0.0f;
+	if ( !bInAir )
+	{
+		const float flTurn = IsDrifting() ? m_nKartDriftDir : GetKartSteer();
+		const float flLean = kart_body_roll.GetFloat() + ( IsDrifting() ? kart_body_drift_lean.GetFloat() : 0.0f );
+		flRoll = -flTurn * flLean * RemapValClamped( fabs( m_flKartSpeed ), 0.0f, KartEngineMaxSpeed() * 0.6f, 0.0f, 1.0f );
+	}
+	KartBodySpring( m_KartBodyRoll.flPos, m_KartBodyRoll.flVel, flRoll, KART_BODY_LEAN_FREQ, KART_BODY_LEAN_DAMPING, flDelta );
+
+	// Pitch: against the acceleration. The speed comes in steps, a tick or a
+	// snapshot at a time; how far a smoothed one trails it evens them out.
+	m_flKartBodySpeed += ( m_flKartSpeed - m_flKartBodySpeed ) * ( 1.0f - expf( -KART_BODY_ACCEL_RATE * flDelta ) );
+	const float flAccel = ( m_flKartSpeed - m_flKartBodySpeed ) * KART_BODY_ACCEL_RATE;
+	const float flFullAccel = MAX( kart_accel_low.GetFloat(), 1.0f );
+	const float flPitch = -kart_body_pitch.GetFloat() * clamp( flAccel / flFullAccel, -1.0f, 1.0f );
+	KartBodySpring( m_KartBodyPitch.flPos, m_KartBodyPitch.flVel, flPitch, KART_BODY_LEAN_FREQ, KART_BODY_LEAN_DAMPING, flDelta );
+
+	// Squash: a kick on landing, harder the faster the kart fell. Other karts
+	// are drawn a little in the past, but their flags are not: wait for the
+	// drawn kart to come down too.
+	if ( bInAir || m_flKartBodyLandTime > 0.0f )
+	{
+		Vector vecVelocity;
+		EstimateAbsVelocity( vecVelocity );
+		m_flKartBodyFall = MAX( m_flKartBodyFall, -vecVelocity.z );
+	}
+	if ( m_bKartBodyInAir && !bInAir && m_flKartBodyLandTime <= 0.0f )
+	{
+		m_flKartBodyLandTime = gpGlobals->curtime + ( IsLocalPlayer() ? 0.0f : GetClientInterpAmount() );
+	}
+	m_bKartBodyInAir = bInAir;
+	if ( m_flKartBodyLandTime > 0.0f && gpGlobals->curtime >= m_flKartBodyLandTime )
+	{
+		// The speed that takes the resting spring to this peak.
+		const float flPeak = kart_body_squash.GetFloat() * RemapValClamped( m_flKartBodyFall, KART_BODY_FALL_MIN, KART_BODY_FALL_MAX, 0.0f, 1.0f );
+		const float flRatio = KART_BODY_SQUASH_DAMPING / sqrtf( 1.0f - KART_BODY_SQUASH_DAMPING * KART_BODY_SQUASH_DAMPING );
+		m_KartBodySquash.flVel += flPeak * 2.0f * M_PI_F * KART_BODY_SQUASH_FREQ * expf( flRatio * acosf( KART_BODY_SQUASH_DAMPING ) );
+		m_flKartBodyFall = 0.0f;
+		m_flKartBodyLandTime = 0.0f;
+	}
+	KartBodySpring( m_KartBodySquash.flPos, m_KartBodySquash.flVel, 0.0f, KART_BODY_SQUASH_FREQ, KART_BODY_SQUASH_DAMPING, flDelta );
+
+	// Wheels: roll by the distance driven.
+	for ( int i = 0; i < KART_WHEEL_COUNT; ++i )
+	{
+		if ( m_flKartWheelRadius[i] <= 0.0f )
+			continue;
+		const float flTurn = RAD2DEG( m_flKartSpeed * flDelta / m_flKartWheelRadius[i] ) * kart_wheel_spin.GetFloat();
+		m_flKartWheelAngle[i] = fmodf( m_flKartWheelAngle[i] + clamp( flTurn, -KART_WHEEL_MAX_STEP, KART_WHEEL_MAX_STEP ), 360.0f );
+	}
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: The body motion in kart model space, and the squash that goes on
+//			top of it. The body turns about the ground under the kart's middle.
+//-----------------------------------------------------------------------------
+void C_HL2MP_Player::GetKartBodyMotion( matrix3x4_t &matMotion, float &flSquash ) const
+{
+	AngleMatrix( QAngle( m_KartBodyPitch.flPos, 0.0f, m_KartBodyRoll.flPos ), matMotion );
+	flSquash = clamp( m_KartBodySquash.flPos, -0.5f, 0.5f );
+}
+
+void C_HL2MP_Player::GetKartBodyTransform( matrix3x4_t &matBody )
+{
+	AngleMatrix( GetRenderAngles(), GetRenderOrigin(), matBody );
+	if ( m_iKartBoneBody < 0 )
+		return;
+
+	matrix3x4_t matKart, matMotion;
+	float flSquash;
+	MatrixCopy( matBody, matKart );
+	GetKartBodyMotion( matMotion, flSquash );
+	ConcatTransforms( matKart, matMotion, matBody );
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Poses the kart's bones. The steering bones turn about their local Z
+//			(up through each front wheel, along the steering column) by the
+//			drawn steering angle; the front wheels follow Ackermann geometry,
+//			the inner one turning more. The wheels roll about theirs, along
+//			the axle. The body and what hangs off it then lean, pitch and
+//			squash, over wheels that stay on the ground.
 //-----------------------------------------------------------------------------
 void C_HL2MP_Player::BuildTransformations( CStudioHdr *pStudioHdr, Vector *pos, Quaternion q[], const matrix3x4_t& cameraTransform, int boneMask, CBoneBitList &boneComputed )
 {
-	BaseClass::BuildTransformations( pStudioHdr, pos, q, cameraTransform, boneMask, boneComputed );
-
-	if ( !IsInKart() || fabs( m_flKartSteerAngle ) < 0.01f )
+	if ( !IsInKart() || !pStudioHdr )
+	{
+		BaseClass::BuildTransformations( pStudioHdr, pos, q, cameraTransform, boneMask, boneComputed );
 		return;
+	}
 
 	// Positive steer is right: a negative turn about an up axis.
 	const float flAngle = m_flKartSteerAngle;
-	const float flRadius = KART_STEER_WHEELBASE / tanf( DEG2RAD( fabs( flAngle ) ) );
-	const float flInner = RAD2DEG( atanf( KART_STEER_WHEELBASE / MAX( flRadius - KART_STEER_TRACK * 0.5f, 1.0f ) ) );
-	const float flOuter = RAD2DEG( atanf( KART_STEER_WHEELBASE / ( flRadius + KART_STEER_TRACK * 0.5f ) ) );
-	const bool bRight = ( flAngle > 0.0f );
-	const float flSign = bRight ? -1.0f : 1.0f;
+	float flLeft = 0.0f, flRight = 0.0f;
+	if ( fabs( flAngle ) >= 0.01f )
+	{
+		const float flRadius = KART_STEER_WHEELBASE / tanf( DEG2RAD( fabs( flAngle ) ) );
+		const float flInner = RAD2DEG( atanf( KART_STEER_WHEELBASE / MAX( flRadius - KART_STEER_TRACK * 0.5f, 1.0f ) ) );
+		const float flOuter = RAD2DEG( atanf( KART_STEER_WHEELBASE / ( flRadius + KART_STEER_TRACK * 0.5f ) ) );
+		flLeft = ( flAngle > 0.0f ) ? -flOuter : flInner;
+		flRight = ( flAngle > 0.0f ) ? -flInner : flOuter;
+	}
 
 	const struct { int iBone; float flTurn; } turns[] =
 	{
-		{ m_iKartBoneSteerFL, flSign * ( bRight ? flOuter : flInner ) },
-		{ m_iKartBoneSteerFR, flSign * ( bRight ? flInner : flOuter ) },
+		{ m_iKartBoneSteerFL, flLeft },
+		{ m_iKartBoneSteerFR, flRight },
 		{ m_iKartBoneSteeringWheel, GetKartSteeringWheelTurn() },
+		{ m_iKartBoneSpin[KART_WHEEL_FL], m_flKartWheelAngle[KART_WHEEL_FL] },
+		{ m_iKartBoneSpin[KART_WHEEL_FR], m_flKartWheelAngle[KART_WHEEL_FR] },
+		{ m_iKartBoneSpin[KART_WHEEL_RL], m_flKartWheelAngle[KART_WHEEL_RL] },
+		{ m_iKartBoneSpin[KART_WHEEL_RR], m_flKartWheelAngle[KART_WHEEL_RR] },
 	};
+	const int nBones = pStudioHdr->numbones();
 	for ( int i = 0; i < ARRAYSIZE( turns ); ++i )
 	{
-		int iBone = turns[i].iBone;
-		if ( iBone < 0 || iBone >= pStudioHdr->numbones() || !( pStudioHdr->boneFlags( iBone ) & boneMask ) )
+		const int iBone = turns[i].iBone;
+		if ( iBone < 0 || iBone >= nBones || !( pStudioHdr->boneFlags( iBone ) & boneMask ) )
 			continue;
 
-		matrix3x4_t matTurn, matOld;
-		AngleMatrix( QAngle( 0.0f, turns[i].flTurn, 0.0f ), matTurn );	// yaw: about local Z
-		MatrixCopy( GetBone( iBone ), matOld );
-		ConcatTransforms( matOld, matTurn, GetBoneForWrite( iBone ) );
+		// In the parent's space, so that the bones below follow.
+		Quaternion qTurn, qPosed;
+		AngleQuaternion( QAngle( 0.0f, turns[i].flTurn, 0.0f ), qTurn );	// yaw: about local Z
+		QuaternionMult( q[iBone], qTurn, qPosed );
+		q[iBone] = qPosed;
+	}
+
+	BaseClass::BuildTransformations( pStudioHdr, pos, q, cameraTransform, boneMask, boneComputed );
+
+	if ( m_iKartBoneBody < 0 || m_iKartBoneBody >= nBones )
+		return;
+
+	// Squashed about the ground and as much wider, then moved, all in the kart's space.
+	matrix3x4_t matMotion, matSquash, matBody, matFromWorld, matTemp, matMove;
+	float flSquash;
+	GetKartBodyMotion( matMotion, flSquash );
+	SetIdentityMatrix( matSquash );
+	matSquash[0][0] = matSquash[1][1] = 1.0f + flSquash * 0.4f;
+	matSquash[2][2] = 1.0f - flSquash;
+	ConcatTransforms( matMotion, matSquash, matBody );
+	ConcatTransforms( cameraTransform, matBody, matTemp );
+	MatrixInvert( cameraTransform, matFromWorld );
+	ConcatTransforms( matTemp, matFromWorld, matMove );
+
+	bool bOnBody[MAXSTUDIOBONES] = {};
+	for ( int i = 0; i < nBones; ++i )
+	{
+		const int iParent = pStudioHdr->boneParent( i );
+		bOnBody[i] = ( i == m_iKartBoneBody ) || ( iParent >= 0 && bOnBody[iParent] );
+		if ( !bOnBody[i] || !( pStudioHdr->boneFlags( i ) & boneMask ) )
+			continue;
+
+		matrix3x4_t matOld;
+		MatrixCopy( GetBone( i ), matOld );
+		ConcatTransforms( matMove, matOld, GetBoneForWrite( i ) );
 	}
 }
 
@@ -1103,7 +1316,7 @@ void C_KartDriver::BuildTransformations( CStudioHdr *pStudioHdr, Vector *pos, Qu
 	matrix3x4_t *pBones = m_BoneAccessor.GetBoneArrayForWrite();
 
 	matrix3x4_t matKart;
-	AngleMatrix( m_pKart->GetRenderAngles(), m_pKart->GetRenderOrigin(), matKart );
+	m_pKart->GetKartBodyTransform( matKart );
 	Vector vecLeft, vecUp;
 	MatrixGetColumn( matKart, 1, vecLeft );
 	MatrixGetColumn( matKart, 2, vecUp );
@@ -1153,6 +1366,7 @@ void C_KartDriver::BuildTransformations( CStudioHdr *pStudioHdr, Vector *pos, Qu
 		const int iHand = m_iLimb[KART_DRIVER_ARM_L + k][2];
 		Vector vecColumn, vecWrist, vecPalm, vecOffset;
 		MatrixGetColumn( matGrip[k], 2, vecColumn );
+		VectorNormalize( vecColumn );	// the body's squash stretches it
 		matrix3x4_t matTurn;
 		MatrixBuildRotationAboutAxis( vecColumn, m_pKart->GetKartSteeringWheelTurn(), matTurn );
 		MatrixPosition( pBones[iHand], vecWrist );
@@ -1256,8 +1470,13 @@ void C_HL2MP_Player::UpdateKartDriver( void )
 		m_pKartDriver = pDriver;
 	}
 
-	m_pKartDriver->SetAbsOrigin( GetRenderOrigin() );
-	m_pKartDriver->SetAbsAngles( GetRenderAngles() );
+	matrix3x4_t matBody;
+	QAngle angBody;
+	Vector vecBody;
+	GetKartBodyTransform( matBody );
+	MatrixAngles( matBody, angBody, vecBody );
+	m_pKartDriver->SetAbsOrigin( vecBody );
+	m_pKartDriver->SetAbsAngles( angBody );
 	m_pKartDriver->UpdateVisibility();
 }
 

@@ -76,12 +76,20 @@ which tints the diffuse only. Reflections need a map with built cubemaps (`build
 - `assets_src/kart_racer/`: the racer kart (`models/kart/kart_racer.mdl`), the default `kart_model`: a cartoon racer
   go-kart with a rounded tub, wide bumpers, fat tyres, a rear engine with twin pipes and a wing. About 123 x 71 x 43,
   ~5100 triangles, near-white paint so `cl_kart_color` tints it. Same attachments, texture bake and build steps as
-  the scrap kart below, with `kart_racer` for `kart_scrap`. It also has steering bones: `steer_fl` and `steer_fr`
-  (pivoting up through each front wheel) and `steering_wheel` (along the column), each turning about its local Z.
-  The client turns them as the kart steers (`C_HL2MP_Player::BuildTransformations`). The front wheels use Ackermann
-  angles, the steering wheel follows at `cl_kart_steer_ratio`, and in a drift the wheels counter-steer. Attachments
-  `grip_l` and `grip_r` on the steering wheel rim are where the driver's hands go. Tuning: `cl_kart_steer_angle`,
-  `cl_kart_steer_speed`, `cl_kart_steer_drift_counter`. A model without these bones stays rigid.
+  the scrap kart below, with `kart_racer` for `kart_scrap`. Attachments `grip_l` and `grip_r` on the steering wheel
+  rim are where the driver's hands go.
+- Kart bones: both karts are rigged by `tools/blender/kart_rig.py`, and the client poses the bones for every kart on
+  screen (`C_HL2MP_Player::BuildTransformations`), so there are no pose parameters. Each turns about its local Z.
+
+  | Bone | Parent | Moves | Tuning (0 is off) |
+  | --- | --- | --- | --- |
+  | `body` | `root` | Rolls out of turns, more in a drift; pitches with acceleration; squashes on landing. Carries the driver, `exhaust` and `item_hold`. | `kart_body_roll`, `kart_body_drift_lean`, `kart_body_pitch`, `kart_body_squash` |
+  | `steering_wheel` | `body` | Follows the front wheels | `cl_kart_steer_ratio` |
+  | `steer_fl`, `steer_fr` | `root` | Steer with Ackermann angles, counter-steer in a drift | `cl_kart_steer_angle`, `cl_kart_steer_speed`, `cl_kart_steer_drift_counter` |
+  | `spin_fl`, `spin_fr` | `steer_fl`, `steer_fr` | Roll with the speed; the radius is the bone's height | `kart_wheel_spin` |
+  | `spin_rl`, `spin_rr` | `root` | The same | `kart_wheel_spin` |
+
+  The wheels stay on the ground while the body leans. A model without these bones stays rigid.
 - `assets_src/items/`: the item models in `models/kart/items/`, all built by `build_items.py` with the dressing kit's
   shapes and baked finishes (`assets_src/props/kit.py`); `make_materials.py` draws the other textures and writes the
   materials. The item table in `kart_items.cpp` holds every path (the `none` row: the item box).
