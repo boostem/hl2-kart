@@ -126,6 +126,9 @@ Don't run `srcds_linux64 -game game/mod_hl2mp` by hand: the script runs it from 
 
 Join with `connect 127.0.0.1:27015` from a client on the same machine, or `connect <host>:<port>` from another one.
 
+To test on a dedicated server without a client at all (karts driven by a script, the race read as data, time moved
+tick by tick), use the [agent SDK](agent-sdk.md): it starts and stops its own servers on free ports.
+
 Steam login:
 
 - The server itself needs no Steam login: it logs on to Steam anonymously as a game server. It needs no game

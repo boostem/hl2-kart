@@ -1004,6 +1004,14 @@ void CHL2MP_Player::KartTeleport( const Vector &vecOrigin, float flYaw )
 	ResetKartMovement( flYaw );
 }
 
+void CHL2MP_Player::KartSetSpeed( float flSpeed )
+{
+	Vector vecForward;
+	AngleVectors( QAngle( 0.0f, m_flKartYaw, 0.0f ), &vecForward );
+	m_flKartSpeed = flSpeed;
+	SetAbsVelocity( vecForward * flSpeed );
+}
+
 //-----------------------------------------------------------------------------
 // Purpose: The driver seated in the kart: the player's cl_playermodel (set in
 //			Options > Multiplayer), or the default citizen when it is unset or

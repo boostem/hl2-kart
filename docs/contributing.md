@@ -79,6 +79,8 @@ Steam puts your environment variables in it.
 | `tools/snd_convert.sh`, `tools/wav_loop.py` | Sound conversion |
 | `tools/check.sh` | The check to run before a pull request: build, asset checks, tests ([Before you open a PR](#before-you-open-a-pr)) |
 | `tools/test/soak_race.sh` | Bot races on the dedicated server, checked from its log ([Bot race soak test](#bot-race-soak-test)) |
+| `tools/kart.py`, `tools/kartsdk/` | Agent SDK: play the game headless from Python or the command line ([`agent-sdk.md`](agent-sdk.md)) |
+| `tools/test/run_scenarios.sh` | Scenario tests: karts driven through set situations on a dedicated server ([`agent-sdk.md`](agent-sdk.md#scenario-tests)) |
 | `install.sh` (repository root) | Installs the mod into Steam's `sourcemods/` ([`playing.md`](playing.md#install)); tested by `tools/test/test_install.sh` |
 | `tools/test_assets.sh` | Self-test of the texture and sound tools |
 | `tools/debug/stackwalk.sh` | Reads a crash dump: process, time, stack, log ([When the game crashes](#when-the-game-crashes)) |
@@ -115,9 +117,10 @@ tools/check.sh
 ```
 
 It builds the hl2mp client and server (release, in the Steam Runtime container through podman, with ccache), then runs
-`tools/test_assets.sh`, the credits audit and, when present, `tools/check_assets.sh` and the tests in `tools/test/` (`test_*`). It
-prints only errors and a one-line summary. `--no-build` skips the build; `--only build`, `--only assets` or
-`--only tests` runs one part. It needs `podman`, `python3`, ImageMagick (`magick`) and `ffmpeg`, and creates
+`tools/test_assets.sh`, the credits audit and, when present, `tools/check_assets.sh` and the tests in `tools/test/` (`test_*`),
+then the [scenario tests](agent-sdk.md#scenario-tests) when the dedicated server is installed (`scenarios: SKIPPED` in the
+summary when it isn't). It prints only errors and a one-line summary. `--no-build` skips the build; `--only build`,
+`--only assets`, `--only tests` or `--only scenarios` runs one part. It needs `podman`, `python3`, ImageMagick (`magick`) and `ffmpeg`, and creates
 `tools/venv` on the first run.
 
 ### Bot race soak test
@@ -138,6 +141,9 @@ finish position, total time, best lap and respawns. It exits with 1 and lists th
 took less than 20 or more than 60 seconds (`--lap-min`, `--lap-max`: set them for other maps), a bot was put back on the
 track more than 5 times in a race, the server stopped or ran out of time, or the log has a script error, a failed assert
 (debug builds only) or a `Host_Error`. Paste the table into the pull request.
+
+It is built on the [agent SDK](agent-sdk.md) (`tools/kartsdk/soak.py`). To test a change by driving a kart yourself from a
+script (a spot, a speed, an item, exact steps of game time), use the SDK directly.
 
 Bots don't drive the same race twice. If a run fails, run it a few times on `master` too before you blame your change.
 `--log <file>` checks the log of an earlier run again.

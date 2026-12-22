@@ -51,6 +51,7 @@
 
 #include "cbase.h"
 #include "kart_bot.h"
+#include "kart_agent.h"
 #include "hl2mp_player.h"
 #include "kart_race_entities.h"
 #include "kart_item_box.h"
@@ -200,6 +201,10 @@ static const char *s_pszKartBotNames[] =
 bool KartBot_IsKartBot( CBasePlayer *pPlayer )
 {
 	if ( !pPlayer || !pPlayer->IsFakeClient() || pPlayer->IsHLTV() || pPlayer->IsReplay() )
+		return false;
+
+	// A fake client driven from the console (kart_agent.cpp), not by the bot.
+	if ( KartAgent_IsAgent( pPlayer ) )
 		return false;
 
 #ifdef NEXT_BOT

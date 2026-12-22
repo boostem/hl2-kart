@@ -563,6 +563,29 @@ int CKartRaceManager::NextRouteIndex( int index ) const
 	return m_Route[( p + 1 ) % m_Route.Count()].index;
 }
 
+bool CKartRaceManager::SetKartRaceProgress( CHL2MP_Player *pPlayer, int nLap, int index )
+{
+	if ( !HasRoute() || RoutePosition( index ) < 0 || nLap < 0 )
+		return false;
+
+	if ( nLap == 0 )
+	{
+		// Before the first line crossing: the line is next.
+		pPlayer->m_nKartLap = 0;
+		pPlayer->m_nKartNextCheckpoint = KART_FINISH_INDEX;
+		pPlayer->m_flKartLapStartTime = 0.0f;
+		return true;
+	}
+
+	if ( pPlayer->m_nKartLap != nLap || pPlayer->m_flKartLapStartTime <= 0.0f )
+	{
+		pPlayer->m_flKartLapStartTime = gpGlobals->curtime;
+	}
+	pPlayer->m_nKartLap = nLap;
+	pPlayer->m_nKartNextCheckpoint = NextRouteIndex( index );
+	return true;
+}
+
 bool CKartRaceManager::IsRacing( CHL2MP_Player *pPlayer )
 {
 	return pPlayer && pPlayer->IsConnected() && pPlayer->IsInKart() && !pPlayer->IsHLTV()

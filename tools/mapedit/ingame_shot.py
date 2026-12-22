@@ -12,40 +12,22 @@ import os
 import re
 import shutil
 import signal
-import subprocess
 import sys
 import tempfile
 import time
-import uuid
 from pathlib import Path
 
-from PIL import Image
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from kartsdk.client import (CONSOLE_LOG, DONE, GAME, LAUNCHER, MOD, REPO, ClientError as ShotError,  # noqa: E402
+                            KartClient, running_games)
+from kartsdk.errors import KartError  # noqa: E402
 
-REPO = Path(__file__).resolve().parents[2]
-GAME = REPO / "game"
-MOD = GAME / "mod_hl2mp"
-LAUNCHER = GAME / "mod_hl2mp_linux64"
-CONSOLE_LOG = MOD / "console.log"
-SIZE = (1920, 1080)
-EYE_HEIGHT = 64      # VEC_VIEW: setpos moves the feet, a camera is the eye
-CFG = "ingame_shot"  # cfg/ingame_shot*.cfg, removed afterwards
-DONE = "ingame_shot_done_"  # one word: the console prints echo word by word, other threads print in between
 LOG_TAIL = 40
-# Files the game rewrites when it quits: put back, so the next normal start isn't changed.
-VIDEO_CONFIG = MOD / "videoconfig_linux.cfg"
-USER_CONFIG = MOD / "cfg" / "config.cfg"
-SETTINGS = [USER_CONFIG, VIDEO_CONFIG]
-GAME_EXES = re.compile(r"^(hl2_linux(64)?|mod_\w+_linux64)( \(deleted\))?$")
-NUMBER = r"(-?\d+(?:\.\d+)?)"
-GETPOS = re.compile(rf"setpos {NUMBER} {NUMBER} {NUMBER};setang {NUMBER} {NUMBER} {NUMBER}")
 
 
-class ShotError(Exception):
-    """Something the user has to know about; the console log tail is printed with it if `tail`."""
-
-    def __init__(self, message, tail=False):
-        super().__init__(message)
-        self.tail = tail
+def Game(map_name, hdr, window, deadline, work):
+    """The client as this tool uses it: on foot with a free camera, no bots."""
+    return KartClient(map_name, hdr, window, deadline, work, kart=False, agent=False)
 
 
 class Camera:
@@ -86,193 +68,6 @@ def scene_cameras(map_name):
     if not cameras:
         raise ShotError(f"{path.relative_to(REPO)} has no object of kind \"camera\"")
     return cameras
-
-
-def running_games():
-    """(pid, exe) of every Source SDK 2013 client on the machine, whoever started it."""
-    found = []
-    for proc in Path("/proc").glob("[0-9]*"):
-        try:
-            exe = os.path.basename(os.readlink(proc / "exe"))
-        except OSError:
-            continue
-        if GAME_EXES.match(exe):
-            found.append((int(proc.name), exe))
-    return found
-
-
-class Game:
-    """One run of the client on one map."""
-
-    def __init__(self, map_name, hdr, window, deadline, work):
-        self.map, self.hdr, self.window, self.deadline, self.work = map_name, hdr, window, deadline, work
-        self.step_number = 0
-        self.marker = f"INGAME_SHOT_ID={uuid.uuid4().hex}"
-        self.process = None
-        self.log_start = CONSOLE_LOG.stat().st_size if CONSOLE_LOG.exists() else 0
-
-    def __enter__(self):
-        self.settings = {path: path.read_bytes() if path.exists() else None for path in SETTINGS}
-        if self.hdr is not None:
-            self.set_hdr_level()
-        cfg = "alias ingame_shot_poll \"ingame_shot_step; wait 10; ingame_shot_poll\"\n" \
-              f"alias ingame_shot_step \"exec {CFG}_1\"\ningame_shot_poll\n"
-        self.write_cfg(CFG, cfg)
-        self.write_cfg(f"{CFG}_1", "// not yet\n")
-        command = [str(LAUNCHER), "-condebug", "-windowed", "-w", str(SIZE[0]), "-h", str(SIZE[1]), "-novid",
-                   "+sv_cheats", "1", "+kart_enabled", "0", "+kart_bot_quota", "0",
-                   "+map", self.map, "+exec", CFG]
-        if not self.window:
-            size = [str(v) for v in SIZE]
-            command = ["gamescope", "--backend", "headless", "-W", size[0], "-H", size[1], "-w", size[0], "-h", size[1],
-                       "--", *command]
-        key, value = self.marker.split("=")
-        # Silent through SDL's dummy driver: with -nosound the game crashes every time it quits.
-        env = {**os.environ, key: value, "SDL_AUDIODRIVER": "dummy", "SDL_AUDIO_DRIVER": "dummy"}
-        self.output = open(self.work / "output.txt", "ab")
-        self.output_start = self.output.tell()
-        self.process = subprocess.Popen(command, cwd=GAME, stdin=subprocess.DEVNULL, stdout=self.output,
-                                        stderr=subprocess.STDOUT, env=env, start_new_session=True)
-        return self
-
-    def __exit__(self, *_):
-        self.kill()
-        self.output.close()
-        for path in (MOD / "cfg").glob(f"{CFG}*"):
-            path.unlink()
-        for path, data in self.settings.items():
-            if data is None:
-                path.unlink(missing_ok=True)
-            else:
-                path.write_bytes(data)
-
-    def write_cfg(self, name, text):
-        path = MOD / "cfg" / f"{name}.cfg"
-        partial = path.with_suffix(".partial")
-        partial.write_text(text)
-        partial.replace(path)
-
-    def set_hdr_level(self):
-        """In the video settings: with +mat_hdr_level on the command line the engine finds no map."""
-        text = VIDEO_CONFIG.read_text() if VIDEO_CONFIG.exists() else ""
-        text, found = re.subn(r'("mat_hdr_level"\s+)"\d+"', rf'\g<1>"{self.hdr}"', text)
-        if not found:
-            raise ShotError(f"{VIDEO_CONFIG.relative_to(REPO)} has no mat_hdr_level: start the game once without --hdr")
-        VIDEO_CONFIG.write_text(text)
-        if USER_CONFIG.exists():  # a line in here would win
-            USER_CONFIG.write_text(re.sub(r"(?m)^mat_hdr_level .*\n", "", USER_CONFIG.read_text()))
-
-    def log(self):
-        try:
-            with open(CONSOLE_LOG, "rb") as f:
-                f.seek(self.log_start)
-                return f.read().decode("utf-8", "replace")
-        except FileNotFoundError:
-            return ""
-
-    def crashed(self):
-        # From the shell that starts the game (hl2.sh): gamescope's own exit code is 0 either way.
-        return re.search(rb"Segmentation fault|Aborted|core dumped", (self.work / "output.txt").read_bytes()[self.output_start:])
-
-    def check(self):
-        """Raises when the game is gone or out of time."""
-        if self.process.poll() is not None:
-            raise ShotError("the game crashed" if self.crashed() else "the game quit by itself", tail=True)
-        if time.monotonic() > self.deadline:
-            raise ShotError("timed out: the game was killed (--timeout sets the limit)", tail=True)
-        if "map load failed" in self.log():
-            raise ShotError(f"the game could not load {self.map}", tail=True)
-
-    def sleep(self, seconds):
-        end = time.monotonic() + seconds
-        while time.monotonic() < end:
-            self.check()
-            time.sleep(0.1)
-
-    def step(self, *commands):
-        """Runs console commands and returns what the console printed for them."""
-        self.step_number += 1
-        n = self.step_number
-        self.write_cfg(f"{CFG}_{n + 1}", "// not yet\n")
-        done = f"{DONE}{n}_"
-        start = len(self.log())
-        self.write_cfg(f"{CFG}_{n}", "\n".join([*commands, f"alias ingame_shot_step \"exec {CFG}_{n + 1}\"", f"echo {done}", ""]))
-        while done not in self.log()[start:]:
-            self.check()
-            time.sleep(0.1)
-        return self.log()[start:].split(done, 1)[0]
-
-    def view(self):
-        """x, y, z, pitch, yaw, roll of the last frame drawn; zeros until the map is on screen."""
-        while True:
-            match = GETPOS.search(self.step("getpos"))
-            if match:
-                return [float(v) for v in match.groups()]
-
-    def wait_for_map(self):
-        while not any(self.view()):
-            self.sleep(0.5)
-        # fps_max: the default lets a hidden window run the GPU flat out.
-        self.step("fps_max 60", "r_drawvgui 0", "cl_drawhud 0", "r_drawviewmodel 0", "god", "noclip")
-        return "HDR Enabled" in self.step("mat_hdr_enabled")
-
-    def aim(self, camera):
-        x, y, z = camera.pos
-        self.step(f"setpos_exact {x:f} {y:f} {z - EYE_HEIGHT:f}", f"setang_exact {camera.pitch:f} {camera.yaw:f} 0")
-
-    def check_view(self, camera):
-        view = self.view()
-        off = max(abs(a - b) for a, b in zip(view, camera.pos))
-        turned = max(abs((a - b + 180) % 360 - 180) for a, b in zip(view[3:5], (camera.pitch, camera.yaw)))
-        if off > 1 or turned > 0.5:
-            raise ShotError(f"camera {camera}: the game's view is at %g,%g,%g,%g,%g instead" % tuple(view[:5]), tail=True)
-
-    def shoot(self, camera, settle, target):
-        self.aim(camera)
-        self.sleep(settle)
-        self.check_view(camera)
-        folder = MOD / "screenshots"
-        before = set(folder.glob("*.tga"))
-        self.step("screenshot")
-        while True:
-            for tga in set(folder.glob("*.tga")) - before:
-                try:
-                    with Image.open(tga) as image:
-                        image.convert("RGB").save(target)
-                except (OSError, SyntaxError):
-                    continue  # still being written
-                tga.unlink()
-                return
-            self.check()
-            time.sleep(0.1)
-
-    def quit(self):
-        """Quits. A crash on the way out is only a note: everything asked for is already done."""
-        try:
-            self.step("quit")
-        except ShotError:
-            pass  # it can be gone before the step's end is logged
-        try:
-            self.process.wait(timeout=20)
-        except subprocess.TimeoutExpired:
-            print("note: the game hung while quitting and was killed; the results are complete")
-            return
-        if self.crashed():
-            print("note: the game crashed while quitting; the results are complete")
-
-    def kill(self):
-        """Kills the launcher, gamescope and the game, also the ones that left the process group."""
-        try:
-            os.killpg(self.process.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
-        self.process.wait()
-        for proc in Path("/proc").glob("[0-9]*"):
-            try:
-                if self.marker.encode() in (proc / "environ").read_bytes().split(b"\0"):
-                    os.kill(int(proc.name), signal.SIGKILL)
-            except OSError:
-                pass
 
 
 def build_cubemaps(options, deadline, work):
@@ -392,8 +187,8 @@ def main():
                         game.shoot(camera, options.settle, target)
                         print(f"wrote {target}")
                     game.quit()
-        except ShotError as error:
-            if error.tail:
+        except KartError as error:
+            if getattr(error, "tail", False):
                 log = CONSOLE_LOG.read_bytes()[log_start:] if CONSOLE_LOG.exists() else b""
                 (work / "console.txt").write_text(log.decode("utf-8", "replace"))
                 print_tail(work)
@@ -408,7 +203,7 @@ if __name__ == "__main__":
         signal.signal(signum, lambda *_: sys.exit(130))  # so the finally blocks close the game
     try:
         main()
-    except ShotError as error:
+    except KartError as error:
         sys.exit(f"ingame_shot: {error}")
     except KeyboardInterrupt:
         sys.exit("ingame_shot: interrupted")

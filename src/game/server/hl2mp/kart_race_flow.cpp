@@ -34,6 +34,7 @@
 #include "hl2mp_player.h"
 #include "kart_race_entities.h"
 #include "kart_race_shared.h"
+#include "kart_agent.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -110,7 +111,16 @@ void CHL2MPRules::KartRaceThink( void )
 	{
 	case KART_RACE_STATE_WAITING:
 		{
-			if ( nRacers == 0 || ( nRacers < kart_min_players.GetInt() && !bAllReady ) )
+			// With -kartagent a script can hold the grid (agent karts that aren't
+			// ready, kart_agent_hold), then start it like people who all sent the
+			// ready signal.
+			const bool bAgentsHold = KartAgent_HoldsGrid();
+			if ( KartAgent_GridReleased() && nRacers >= kart_min_players.GetInt() )
+			{
+				bAllReady = true;
+			}
+
+			if ( nRacers == 0 || bAgentsHold || ( nRacers < kart_min_players.GetInt() && !bAllReady ) )
 			{
 				// Not enough karts: wait without a deadline.
 				if ( m_flKartStateEndTime != 0.0f )

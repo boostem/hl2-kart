@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # The check to run before opening a pull request. It builds the hl2mp client and server (release, in
-# the Steam Runtime container through podman), then runs the asset checks and the tests in tools/test/ (test_*;
-# soak_race.sh needs a dedicated server and is run by hand). Prints only errors and a one-line summary.
+# the Steam Runtime container through podman), then runs the asset checks, the tests in tools/test/ (test_*)
+# and the scenario tests (tools/test/run_scenarios.sh: karts driven on a dedicated server, skipped with a
+# note where none is installed). soak_race.sh also needs a dedicated server and is run by hand.
+# Prints only errors and a one-line summary.
 #
-# Usage: tools/check.sh [--no-build] [--only build|assets|tests]
+# Usage: tools/check.sh [--no-build] [--only build|assets|tests|scenarios]
 set -uo pipefail
 cd "$(dirname "$(readlink -f -- "$0")")/.." || exit 1
 
-usage() { echo "Usage: tools/check.sh [--no-build] [--only build|assets|tests]"; }
+usage() { echo "Usage: tools/check.sh [--no-build] [--only build|assets|tests|scenarios]"; }
 
 build=1 only=
 while [ $# -gt 0 ]; do
@@ -15,7 +17,7 @@ while [ $# -gt 0 ]; do
     --no-build) build=0 ;;
     --only)
       only=${2:-}
-      case $only in build|assets|tests) shift ;; *) usage >&2; exit 2 ;; esac ;;
+      case $only in build|assets|tests|scenarios) shift ;; *) usage >&2; exit 2 ;; esac ;;
     -h|--help) usage; exit 0 ;;
     *) usage >&2; exit 2 ;;
   esac
@@ -99,6 +101,15 @@ if wanted tests; then
     esac
   done
   [ $found = 1 ] || summary+=("no tests in tools/test/")
+fi
+
+# Optional: needs the dedicated server (game/run_server.sh --install); exit status 3 is "nothing to run on".
+if wanted scenarios; then
+  note=$(tools/test/run_scenarios.sh 2>&1 < /dev/null); status=$?
+  case $status in
+    0|3) summary+=("${note##*$'\n'}") ;;
+    *) echo "--- scenarios failed"; echo "$note" | cut -c1-300; summary+=("scenarios FAILED"); failed=1 ;;
+  esac
 fi
 
 [ $failed = 1 ] || rm -rf "$logs"
