@@ -71,6 +71,7 @@ Open the console and type the name alone to see its value, or the name and a val
 | `kart_enabled` | 1 | `0; kill` respawns you as a normal HL2DM player (weapon keys: Options, Keyboard, *On foot*; server) |
 | `kart_model` | | Kart model; takes effect on respawn (server) |
 | `kart_hud` | 1 | Show the kart HUD |
+| `cl_kart_minimap` | 1 | Show the minimap on the kart HUD |
 | `kart_cam_dist`, `kart_cam_height`, `kart_cam_fov` | | Chase camera |
 | `kart_cam_follow` | 6 | How tightly the camera follows turns; the other `kart_cam_*` values are in `cfg/kart_tuning.cfg` |
 | `kart_music_volume` | 0.6 | Race music volume, 0 to 1 (0 is off) |

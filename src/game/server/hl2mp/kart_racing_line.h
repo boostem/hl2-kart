@@ -99,6 +99,10 @@ public:
 	// where the track passes close to itself. False when the line is empty.
 	bool GetNearestPointNear( const Vector &vecPos, float flDistance, float flWindow, KartRacingLinePoint_t &point ) const;
 
+	// The line seen from above as a closed polyline of at most nMaxPoints
+	// points, for the minimap. Empty when the line is.
+	void GetOutline( int nMaxPoints, CUtlVector< Vector2D > &points ) const;
+
 	// Number of nodes on the map, whether or not they made it onto the line.
 	static int CountMapNodes( void );
 

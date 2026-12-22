@@ -205,6 +205,19 @@ public:
 	float	GetKartStandingBestLap( int iPlayer ) const;
 	// The final time once finished, else the running race time (0 before lap 1).
 	float	GetKartStandingRaceTime( int iPlayer ) const;
+	// Where the kart is on the minimap (KartMapPosDecode), 0 when it isn't on
+	// the track, and its g_KartColors index.
+	int		GetKartMapPos( int iPlayer ) const;
+	int		GetKartMapColor( int iPlayer ) const;
+
+	// The minimap's track outline: a closed polyline of map positions, empty
+	// without a racing line, and the middle of the finish line (0 for none).
+	int		GetKartTrackPointCount( void ) const { return m_nKartTrackPoints; }
+	int		GetKartTrackPoint( int i ) const { return m_nKartTrack[i]; }
+	int		GetKartTrackFinish( void ) const { return m_nKartTrackFinish; }
+#ifndef CLIENT_DLL
+	void	SetKartTrack( const CUtlVector< Vector2D > &points, const Vector *pVecFinish );
+#endif
 	
 private:
 
@@ -218,9 +231,11 @@ private:
 	int KartCountRacers( int *pnFinished = NULL, bool *pbAllReady = NULL );
 	void KartGetGridOrder( CUtlVector< CHL2MP_Player * > &order );
 	void KartPlayersThink( bool bRaceMap );
+	void KartMapPosThink( void );
 	void KartRespawnSpectators( void );
 
 	int m_iKartRacesDone;				// races finished on this map
+	float m_flNextKartMapPosTime;		// when the minimap positions are next updated
 	int m_iKartCountdownTick;			// last countdown second announced
 	bool m_bKartRestartPending;			// kart_race_restart, done on the next think
 	CUtlVector< int > m_KartGridOrder;	// userids by the last race's finish order
@@ -238,6 +253,11 @@ private:
 	CNetworkArray( float, m_flKartStandingBestLap, MAX_PLAYERS_ARRAY_SAFE );
 	CNetworkArray( float, m_flKartStandingTotalTime, MAX_PLAYERS_ARRAY_SAFE );	// sum of the completed laps
 	CNetworkArray( float, m_flKartStandingLapStartTime, MAX_PLAYERS_ARRAY_SAFE );
+	CNetworkArray( int, m_nKartMapPos, MAX_PLAYERS_ARRAY_SAFE );
+	CNetworkArray( int, m_nKartMapColor, MAX_PLAYERS_ARRAY_SAFE );
+	CNetworkVar( int, m_nKartTrackPoints );
+	CNetworkVar( int, m_nKartTrackFinish );
+	CNetworkArray( int, m_nKartTrack, KART_MAP_MAX_TRACK_POINTS );
 	CNetworkString( m_szKartMusic, KART_MUSIC_NAME_LENGTH );
 	CNetworkVar( float, m_flGameStartTime );
 	CUtlVector<EHANDLE> m_hRespawnableItemsAndWeapons;

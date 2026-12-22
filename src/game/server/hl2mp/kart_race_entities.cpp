@@ -508,7 +508,16 @@ void CKartRaceManager::CollectCheckpoints( void )
 
 void CKartRaceManager::BuildRacingLine( void )
 {
-	m_RacingLine.Build( HasRoute() ? &m_Route[0].center : NULL );
+	const Vector *pVecFinish = HasRoute() ? &m_Route[0].center : NULL;
+	m_RacingLine.Build( pVecFinish );
+
+	// The minimap draws the same line.
+	if ( HL2MPRules() )
+	{
+		CUtlVector< Vector2D > outline;
+		m_RacingLine.GetOutline( KART_MAP_MAX_TRACK_POINTS, outline );
+		HL2MPRules()->SetKartTrack( outline, pVecFinish );
+	}
 }
 
 CKartCheckpoint *CKartRaceManager::GetCheckpoint( int i ) const

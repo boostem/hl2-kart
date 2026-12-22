@@ -239,6 +239,7 @@ CHL2MP_Player::CHL2MP_Player() : m_PlayerAnimState( this )
 	m_flKartNextRespawnCommand = 0.0f;
 
 	ResetKartRaceState();
+	m_iKartColor = 0;
 
 	m_nKartItem = KART_ITEM_NONE;
 	m_nKartItemCount = 0;
@@ -1029,6 +1030,7 @@ void CHL2MP_Player::ApplyKartColor( void )
 		iColor = atoi( engine->GetClientConVarValue( entindex(), "cl_kart_color" ) );
 
 	iColor = abs( iColor ) % KART_COLOR_COUNT;
+	m_iKartColor = iColor;
 	const color32 &c = g_KartColors[iColor];
 	SetRenderColor( c.r, c.g, c.b );
 }

@@ -817,6 +817,22 @@
 		"label_gap"		"4"
 	}
 
+	// Track outline with a dot per kart, right edge, middle (CKartMinimap,
+	// hl2mp/kart_hud_minimap.cpp). dot_size and local_dot_size are diameters.
+	KartMinimap
+	{
+		"fieldName"		"KartMinimap"
+		"xpos"			"r136"
+		"ypos"			"c-60"
+		"wide"			"120"
+		"tall"			"120"
+		"visible"		"1"
+		"enabled"		"1"
+		"line_wide"		"5"
+		"dot_size"		"7"
+		"local_dot_size"	"10"
+	}
+
 	// Lap, final lap, finish and place banner, upper center (CKartBanner, hl2mp/kart_hud_banner.cpp)
 	KartBanner
 	{
