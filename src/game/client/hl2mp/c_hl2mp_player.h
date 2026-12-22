@@ -224,6 +224,7 @@ public:
 	float GetKartDriverLean( void ) const { return m_flKartDriverLean; }	// -1 full left .. +1 full right
 	float GetKartDriverLook( void ) const { return m_flKartDriverLook; }	// -1 full left .. +1 full right
 	float GetKartSteeringWheelTurn( void ) const;	// degrees the steering wheel is turned about its column, positive to the left
+	float GetKartStreakSpeed( void ) const;	// see kart_speed_streaks.cpp
 	bool IsKartCamTooClose( void ) const { return m_bKartCamTooClose; }
 
 	virtual void PostThink( void );
@@ -344,6 +345,8 @@ private:
 	// Chase camera (local player only, never predicted or networked).
 	void	CalcKartView( Vector &eyeOrigin, QAngle &eyeAngles, float &fov );
 	void	ResetKartCam( const Vector &vecTarget, const Vector &vecSlope );
+	void	UpdateKartCamEffects( bool bOnGround, float flDelta );
+	float	GetKartSpeedFraction( void ) const;
 	float	m_flKartCamYaw;		// sprung camera heading, chasing m_flKartYaw
 	float	m_flKartCamYawVel;
 	float	m_flKartCamLastYaw;	// m_flKartYaw last frame
@@ -363,6 +366,13 @@ private:
 	bool	m_bKartCamActive;	// the chase camera ran last frame; otherwise cut to the kart
 	bool	m_bKartCamTooClose;	// a wall pulled the camera into the kart: hide the local model
 	float	m_flKartCamBoost;	// 0-1, eases the boost FOV kick and pull-back in and out
+	float	m_flKartCamBoostEnd;	// m_flKartBoostEndTime last frame: a later one is a new boost
+	float	m_flKartCamShakeTime;	// when a boost last shook the camera
+	float	m_flKartCamSpeed;	// sprung GetKartSpeedFraction, for the speed effects
+	float	m_flKartCamSpeedVel;
+	Vector	m_vecKartCamAirVel;	// velocity last frame while in the air, zero on the ground
+	float	m_flKartCamDip;		// sprung landing dip, units (negative is down)
+	float	m_flKartCamDipVel;
 
 	// Steering animation (client only): bone indices, -1 when the kart model has no such bone.
 	float	m_flKartSteerAngle;	// see GetKartSteerAngle
