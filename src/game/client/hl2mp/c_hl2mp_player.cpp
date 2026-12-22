@@ -1769,10 +1769,11 @@ void C_HL2MP_Player::EmitKartDriftSparks( int nCount )
 
 // Dust puffs per second from each rear wheel at kart_max_speed, and the speed
 // (units per second) below which there are none.
-#define KART_DUST_RATE			24.0f
+#define KART_DUST_RATE			40.0f
 #define KART_DUST_MIN_SPEED		60.0f
 
-// Dust color of a surface, before the light at the kart.
+// Dust color of a surface, before the light at the kart. Much lighter than the
+// ground, or the puffs disappear into its texture.
 static color24 KartDustColor( const char *pszSurface )
 {
 	static const struct
@@ -1781,11 +1782,11 @@ static color24 KartDustColor( const char *pszSurface )
 		color24		color;
 	} s_Colors[] =
 	{
-		{ "grass",			{ 128, 122,  88 } },
-		{ "mud",			{  92,  74,  56 } },
-		{ "sand",			{ 204, 180, 136 } },
-		{ "antlionsand",	{ 204, 180, 136 } },
-		{ "gravel",			{ 150, 146, 138 } },
+		{ "grass",			{ 230, 222, 170 } },
+		{ "mud",			{ 180, 148, 116 } },
+		{ "sand",			{ 255, 232, 182 } },
+		{ "antlionsand",	{ 255, 232, 182 } },
+		{ "gravel",			{ 228, 224, 214 } },
 	};
 	for ( int i = 0; i < ARRAYSIZE( s_Colors ); i++ )
 	{
@@ -1793,7 +1794,7 @@ static color24 KartDustColor( const char *pszSurface )
 			return s_Colors[i].color;
 	}
 
-	color24 dirt = { 150, 122, 90 };
+	color24 dirt = { 255, 218, 164 };
 	return dirt;
 }
 
@@ -1846,10 +1847,11 @@ void C_HL2MP_Player::EmitKartDust( int nCount, const color24 &color )
 	EstimateAbsVelocity( vecKartVel );
 
 	// The puffs aren't lit, so they take the light here: no bright dust in the shade.
+	// The light is linear and the color isn't, hence the gamma.
 	Vector vecLight = WorldGetLightForPoint( GetAbsOrigin() + Vector( 0, 0, 16 ), true );
-	float flRed = color.r * clamp( vecLight.x, 0.1f, 1.0f );
-	float flGreen = color.g * clamp( vecLight.y, 0.1f, 1.0f );
-	float flBlue = color.b * clamp( vecLight.z, 0.1f, 1.0f );
+	float flRed = color.r * powf( clamp( vecLight.x, 0.01f, 1.0f ), 1.0f / 2.2f );
+	float flGreen = color.g * powf( clamp( vecLight.y, 0.01f, 1.0f ), 1.0f / 2.2f );
+	float flBlue = color.b * powf( clamp( vecLight.z, 0.01f, 1.0f ), 1.0f / 2.2f );
 
 	PMaterialHandle hDust = m_pKartFXEmitter->GetPMaterial( "particle/particle_smokegrenade" );
 
@@ -1881,7 +1883,7 @@ void C_HL2MP_Player::EmitKartDust( int nCount, const color24 &color )
 			pParticle->m_uchColor[0] = (unsigned char)MIN( flRed * flShade, 255.0f );
 			pParticle->m_uchColor[1] = (unsigned char)MIN( flGreen * flShade, 255.0f );
 			pParticle->m_uchColor[2] = (unsigned char)MIN( flBlue * flShade, 255.0f );
-			pParticle->m_uchStartAlpha = RandomInt( 70, 110 );
+			pParticle->m_uchStartAlpha = RandomInt( 170, 220 );
 			pParticle->m_uchEndAlpha = 0;
 			pParticle->m_uchStartSize = RandomInt( 6, 10 );
 			pParticle->m_uchEndSize = RandomInt( 28, 44 );
