@@ -14,5 +14,7 @@ Sources for assets before compilation.
 - `assets_src/textures/`: texture originals, e.g. `logo.png` (main menu logo, drawn by `make_logo.py`) and `kart_bg.png`
   (the menu background still).
 - `assets_src/sounds/`: sound originals before conversion.
+- `assets_src/third_party/manifest.json`: downloaded asset packs, fetched by `tools/assets/fetch.py` into a cache
+  outside the repository (see `docs/asset-pipeline.md`). Raw packs are never committed.
 
 Compiled outputs go under `game/mod_hl2mp/{models,materials,sound,maps}`.

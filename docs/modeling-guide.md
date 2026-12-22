@@ -13,8 +13,9 @@ tools/blender/install_bst.sh    # user add-on dir, no sudo, enables the add-on
 
 - 1 Blender unit = 1 Source unit = 1 inch. The player ("citizen") is 72 units tall; the buggy is about 120 long,
   70 wide and 50 tall.
-- HL2-era low-poly props: hard-surface shapes, modest polycount (a few hundred to a few thousand triangles), 512px
-  textures at most, baked AO optional.
+- HL2-era low-poly props: hard-surface shapes, modest polycount (a few hundred to a few thousand triangles), baked
+  AO optional.
+- Texture size: model textures 512px at most, world textures (brush surfaces: ground, walls, signs) 2048px at most.
 - The object origin is the model origin (BST exports relative to it). Put it on the floor, centred, facing +X.
 - studiomdl turns every model 90 degrees about Z unless the QC says `$origin 0 0 0 -90`, so put that in the QC
   of a model that must face +X in game (karts, like the player). Check the result: the compiled `.mdl`'s hull

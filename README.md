@@ -181,10 +181,16 @@ Tracks are made in Hammer with the entities in `game/mod_hl2mp/hl2kart.fgd`; set
 
 ## Asset policy
 
-- Use existing Source content first, referenced by path. Never copy Valve files into the repo.
-- Agent-built models are made with Blender scripts under `assets_src/`.
-- Otherwise use CC0/CC-BY assets, with a line in `CREDITS.md`.
-- Ask before using anything NC, ND, SA or with an unclear license.
+Take what makes the mod better from wherever it is, as long as it is legal to ship in a free, non-commercial mod.
+
+- Allowed: CC0, CC BY, CC BY-SA, CC BY-NC, OGA-BY, MIT/BSD-style, and royalty-free "use in your game" licences
+  (Sonniss GDC, Pixabay, Mixkit, Kenney).
+- Not allowed: content ripped from commercial games (nothing from Nintendo or any kart game), "personal use only",
+  or no licence stated.
+- Record the author and licence, whatever it is, in `CREDITS.md`, and for a downloaded pack also in
+  `assets_src/third_party/manifest.json` (see [Third-party packs](docs/asset-pipeline.md#third-party-packs)).
+- Existing Source content can still be referenced by path. Never copy Valve files into the repo, and never commit raw
+  downloaded packs.
 
 Every non-Valve file under `game/mod_hl2mp/` needs a `CREDITS.md` row; `tools/release/credits_audit.py` checks it.
 
