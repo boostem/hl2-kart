@@ -178,3 +178,46 @@ Tracks must be original designs. Do not recreate tracks, layouts or art from oth
 ## 9. Keeping the FGD in sync
 
 Every ticket that adds or changes a kart entity (keyvalue, input or output) must update `game/mod_hl2mp/hl2kart.fgd` and this guide in the same pull request.
+
+## 9. Generated maps
+
+A map can also be written by a Python script instead of drawn in Hammer. `kart_arena` and `kart_bg` are: `assets_src/maps/kart_arena.py` and `kart_bg.py` hold the layouts, and the package [`assets_src/maps/kartmap/`](../assets_src/maps/kartmap/) next to them does the rest. It needs Python 3.10 or later and nothing else.
+
+| Module | What is in it |
+| --- | --- |
+| `vmf.py` | `Map`: `box()`, `prism()`, `entity()`, `trigger()`, and `save()` to write the VMF. |
+| `brushes.py` | `Face` (how one face looks), the brush shapes, and the tool materials `NODRAW`, `SKY` and `TRIGGER`. |
+| `geom.py` | Vector maths, polygon winding, face planes. |
+
+A script in `assets_src/maps/` looks like this:
+
+```python
+from kartmap import NODRAW, Face, Map
+
+m = Map(sky="sky_day01_01")
+road = Face("concrete/concretefloor033a", scale=0.5, rotation=90, lightmap=8)
+m.box(0, 0, -64, 1024, 512, 0, {"top": road, "bottom": NODRAW, "side": NODRAW})
+m.entity("info_player_deathmatch", (512, 256, 8), angles="0 0 0")
+m.save("my_track.vmf")
+```
+
+Brushes take one material for all faces, or a dict with `top`, `bottom` and `side`. `side` can be a list with one entry per side, and a box also takes `south`, `east`, `north` and `west`. Each entry is a material path or a `Face`:
+
+| `Face` setting | Default | Meaning |
+| --- | --- | --- |
+| `material` | | Material path, without `materials/` and `.vmt`. |
+| `scale` | 0.25 | World units per texel, one number or `(u, v)`. |
+| `shift` | `(0, 0)` | Texture offset in texels. |
+| `rotation` | 0 | Degrees the texture is turned on the face. |
+| `lightmap` | 16 | World units per lightmap texel, a whole number. Smaller gives sharper shadows, a bigger `.bsp` and a slower vrad. |
+| `smoothing` | `()` | Smoothing group numbers, e.g. `(1,)`. Faces that share a group from 1 to 24 are lit as one curved surface; sharing one from 25 to 31 keeps the edge hard. |
+
+After editing a script or the package, run the scripts and the tests, and commit the regenerated VMFs. The tests fail if a committed VMF differs from what its script writes, so don't edit those VMFs in Hammer: the next run would overwrite the change.
+
+```sh
+python3 assets_src/maps/kart_arena.py
+python3 assets_src/maps/kart_bg.py
+python3 assets_src/maps/test_kartmap.py
+```
+
+Compiling a VMF is described in [asset-pipeline.md](asset-pipeline.md).

@@ -4,11 +4,14 @@
 usage: python3 assets_src/maps/kart_arena.py [out.vmf]   (default: kart_arena.vmf next to this script)
 
 The VMF is plain text and committed; this script only saves typing the banked curve's and the ramps' planes by
-hand. Edit the layout here and regenerate, or open the VMF in Hammer. Standard library only.
+hand. Edit the layout here and regenerate, or open the VMF in Hammer. The brush and VMF code is the package
+kartmap/ next to this script. Standard library only.
 """
 import math
 import os
 import sys
+
+from kartmap import NODRAW, SINK, SKY, Map, clockwise
 
 # Materials (Source content by path; see docs/valve-content.md).
 FLOOR = "concrete/concretefloor011a"
@@ -18,9 +21,6 @@ ISLAND_SIDE = "concrete/concretewall008a"
 RAMP = "concrete/concretefloor033a"
 RAMP_SIDE = "concrete/concretewall004a"
 BANK = "concrete/concretefloor020a"
-NODRAW = "tools/toolsnodraw"
-SKY = "tools/toolsskybox"
-TRIGGER = "tools/toolstrigger"
 START_LINE = "dev/dev_hazzardstripe01a"
 PAD = "dev/dev_hazzardstripe01a"   # bright paint for the boost pads
 
@@ -31,93 +31,8 @@ WALL_H = 128       # perimeter walls
 INNER = HALF - SHELL   # drivable area is +-INNER
 ISLAND = 1792      # central island spans +-ISLAND
 LANE_MID = (INNER + ISLAND) // 2   # 2400, middle of each lane
-SINK = -16         # brushes that sit on the floor start this far into it, so no face is degenerate
 FINISH_X = -1536   # start/finish line across the south lane, near its west end
 TRIGGER_H = 512    # race triggers reach this high, well above the jump's arc
-
-
-class Map:
-    def __init__(self):
-        self.next_id = 1
-        self.solids = []
-        self.entities = []
-        self.target = self.solids   # where prism() and box() put their brushes
-
-    def id(self):
-        self.next_id += 1
-        return self.next_id
-
-    def prism(self, base, z0, top, mats):
-        """A convex brush: polygon `base` (x, y) counter-clockwise from above, from z0 up to a planar top.
-
-        `top` is one height per base vertex (they must lie on a plane). `mats` maps "top", "bottom" and
-        "side" to materials. Returns the side ids by kind ("side" is a list)."""
-        n = len(base)
-        bot = [(x, y, z0) for x, y in base]
-        up = [(x, y, z) for (x, y), z in zip(base, top)]
-        faces = [("bottom", bot[::-1]), ("top", up)]
-        for i in range(n):
-            j = (i + 1) % n
-            faces.append(("side", [bot[i], bot[j], up[j], up[i]]))
-        verts = bot + up
-        centre = [sum(v[k] for v in verts) / len(verts) for k in range(3)]
-        sid = self.id()
-        sides = [(self.id(), mats[kind], loop) for kind, loop in faces]
-        self.target.append((sid, sides, centre))
-        ids = {"bottom": sides[0][0], "top": sides[1][0], "side": [s[0] for s in sides[2:]]}
-        return ids
-
-    def box(self, x0, y0, z0, x1, y1, z1, mats):
-        return self.prism([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], z0, [z1] * 4, mats)
-
-    def entity(self, classname, origin, **kv):
-        self.entities.append((self.id(), classname, origin, kv, []))
-
-    def trigger(self, classname, x0, y0, x1, y1, height=TRIGGER_H, **kv):
-        """A brush entity of one tools/toolstrigger box from the floor up to `height` (default TRIGGER_H)."""
-        eid = self.id()
-        solids = []
-        self.target = solids
-        self.box(x0, y0, 0, x1, y1, height, {"top": TRIGGER, "bottom": TRIGGER, "side": TRIGGER})
-        self.target = self.solids
-        self.entities.append((eid, classname, None, dict(kv, spawnflags="1", StartDisabled="0"), solids))
-
-
-def sub(a, b):
-    return tuple(p - q for p, q in zip(a, b))
-
-
-def cross(a, b):
-    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
-
-
-def dot(a, b):
-    return sum(p * q for p, q in zip(a, b))
-
-
-def fmt(v):
-    return "(%s)" % " ".join("%g" % c for c in v)
-
-
-def plane(loop, centre):
-    """Three points of a face in VMF order: (p3 - p1) x (p2 - p1) is the outward normal."""
-    p1, p2, p3 = loop[0], loop[1], loop[2]
-    normal = cross(sub(p3, p1), sub(p2, p1))
-    face_c = [sum(v[k] for v in loop) / len(loop) for k in range(3)]
-    if dot(normal, sub(face_c, centre)) < 0:
-        p2, p3 = p3, p2
-        normal = tuple(-c for c in normal)
-    return (p1, p2, p3), normal
-
-
-def tex_axes(normal):
-    """Hammer's world-aligned texture axes for a face normal."""
-    ax, ay, az = (abs(c) for c in normal)
-    if az >= ax and az >= ay:
-        return "[1 0 0 0] 0.25", "[0 -1 0 0] 0.25"
-    if ax >= ay:
-        return "[0 1 0 0] 0.25", "[0 0 -1 0] 0.25"
-    return "[1 0 0 0] 0.25", "[0 0 -1 0] 0.25"
 
 
 def build():
@@ -160,8 +75,7 @@ def build():
         # i*/o*: inner/outer edge points (x, y); h*: outer edge height; inner edge is on the floor (z 0).
         for tri, hts in (((i0, o0, o1), (0, h0, h1)), ((i0, o1, i1), (0, h1, 0))):
             pts = [tuple(int(round(c)) for c in p) for p in tri]
-            # counter-clockwise from above
-            if cross(sub(pts[1] + (0,), pts[0] + (0,)), sub(pts[2] + (0,), pts[0] + (0,)))[2] < 0:
+            if clockwise(pts):
                 pts, hts = pts[::-1], hts[::-1]
             m.prism(pts, SINK, list(hts), bank)
 
@@ -230,7 +144,7 @@ def build():
     # follow round the loop, each full lane width (outer wall to island) and TRIGGER_H tall.
     m.entity("kart_race_manager", (FINISH_X, -LANE_MID, 64), targetname="race", laps="3", track_name="Kart Arena",
              music="music/hl2_song20_submix0.mp3")
-    m.trigger("kart_finish", FINISH_X - 16, -INNER, FINISH_X + 16, -ISLAND, targetname="finish")
+    m.trigger("kart_finish", FINISH_X - 16, -INNER, FINISH_X + 16, -ISLAND, height=TRIGGER_H, targetname="finish")
     checkpoints = [
         ("x", 0),            # 1: middle of the south straight
         ("y", 1280),         # 2: east lane, after the gentle ramp
@@ -242,11 +156,13 @@ def build():
     for index, (axis, at) in enumerate(checkpoints, 1):
         if axis == "x":   # across the south or north lane
             y0, y1 = (-INNER, -ISLAND) if index == 1 else (ISLAND, INNER)
-            m.trigger("kart_checkpoint", at - 16, y0, at + 16, y1, targetname="checkpoint%d" % index, index=str(index))
+            m.trigger("kart_checkpoint", at - 16, y0, at + 16, y1, height=TRIGGER_H,
+                      targetname="checkpoint%d" % index, index=str(index))
             cone_spots += [(at, y0 + 96), (at, y1 - 96)]
         else:             # across the east or west lane
             x0, x1 = (ISLAND, INNER) if at > 0 else (-INNER, -ISLAND)
-            m.trigger("kart_checkpoint", x0, at - 16, x1, at + 16, targetname="checkpoint%d" % index, index=str(index))
+            m.trigger("kart_checkpoint", x0, at - 16, x1, at + 16, height=TRIGGER_H,
+                      targetname="checkpoint%d" % index, index=str(index))
             cone_spots += [(x0 + 96, at), (x1 - 96, at)]
 
     # Starting grid: 8 kart_start in a 2x4 grid, 96 apart, behind the line and facing east. Pole (grid 0) is on
@@ -358,44 +274,7 @@ def build():
     return m
 
 
-def write(m, f, sky="sky_day01_01"):
-    w = f.write
-    w('versioninfo\n{\n\t"editorversion" "400"\n\t"editorbuild" "8864"\n\t"mapversion" "1"\n'
-      '\t"formatversion" "100"\n\t"prefab" "0"\n}\n')
-    w('visgroups\n{\n}\n')
-    w('viewsettings\n{\n\t"bSnapToGrid" "1"\n\t"bShowGrid" "1"\n\t"bShowLogicalGrid" "0"\n'
-      '\t"nGridSpacing" "64"\n\t"bShow3DGrid" "0"\n}\n')
-    w('world\n{\n\t"id" "1"\n\t"mapversion" "1"\n\t"classname" "worldspawn"\n\t"skyname" "%s"\n'
-      '\t"maxpropscreenwidth" "-1"\n\t"detailvbsp" "detail.vbsp"\n\t"detailmaterial" "detail/detailsprites"\n' % sky)
-    def solid(sid, sides, centre, color):
-        w('\tsolid\n\t{\n\t\t"id" "%d"\n' % sid)
-        for side_id, mat, loop in sides:
-            pts, normal = plane(loop, centre)
-            u, v = tex_axes(normal)
-            w('\t\tside\n\t\t{\n\t\t\t"id" "%d"\n\t\t\t"plane" "%s"\n\t\t\t"material" "%s"\n'
-              '\t\t\t"uaxis" "%s"\n\t\t\t"vaxis" "%s"\n\t\t\t"rotation" "0"\n\t\t\t"lightmapscale" "16"\n'
-              '\t\t\t"smoothing_groups" "0"\n\t\t}\n' % (side_id, " ".join(fmt(p) for p in pts), mat.upper(), u, v))
-        w('\t\teditor\n\t\t{\n\t\t\t"color" "%s"\n\t\t\t"visgroupshown" "1"\n\t\t\t"visgroupautoshown" "1"\n\t\t}\n\t}\n' % color)
-
-    for s in m.solids:
-        solid(*s, "0 180 220")
-    w('}\n')
-    for eid, classname, origin, kv, solids in m.entities:
-        w('entity\n{\n\t"id" "%d"\n\t"classname" "%s"\n' % (eid, classname))
-        for k, v in kv.items():
-            w('\t"%s" "%s"\n' % (k, v))
-        if origin is not None:
-            w('\t"origin" "%s"\n' % " ".join("%g" % c for c in origin))
-        for s in solids:
-            solid(*s, "220 30 220")
-        w('\teditor\n\t{\n\t\t"color" "220 30 220"\n\t\t"visgroupshown" "1"\n\t\t"visgroupautoshown" "1"\n'
-          '\t\t"logicalpos" "[0 0]"\n\t}\n}\n')
-    w('cameras\n{\n\t"activecamera" "-1"\n}\n')
-    w('cordon\n{\n\t"mins" "(-1024 -1024 -1024)"\n\t"maxs" "(1024 1024 1024)"\n\t"active" "0"\n}\n')
-
-
 if __name__ == "__main__":
     path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "kart_arena.vmf")
-    with open(path, "w") as f:
-        write(build(), f)
+    build().save(path)
     print("wrote", path)
