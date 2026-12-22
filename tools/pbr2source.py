@@ -2,7 +2,7 @@
 """Turn a PBR texture set (ambientCG or Poly Haven naming) into a Source world material.
 
 usage: pbr2source.py <set dir> <material path> [--blend <second set>] [--shiny] [--surfaceprop NAME]
-                     [--max-size N] [--game-dir DIR]
+                     [--max-size N] [--normal-max-size N] [--game-dir DIR]
 
 <material path> is relative to materials/, without extension (e.g. kart/world/asphalt01).
 Run with tools/venv/bin/python (see tools/setup_venv.sh).
@@ -79,11 +79,12 @@ def target_size(size, max_size):
     return w, h
 
 
-def convert_set(folder, max_size):
+def convert_set(folder, max_size, normal_max_size):
     """(base, normal, has_roughness) images of one texture set."""
     maps = find_maps(folder)
     color = Image.open(maps["color"])
     size = target_size(color.size, max_size)
+    normal_size = target_size(color.size, min(max_size, normal_max_size))
 
     transparent = color.mode in ("RGBA", "LA", "PA") or "transparency" in color.info
     base = open_map(maps["color"], "RGBA" if transparent else "RGB", size)
@@ -98,15 +99,15 @@ def convert_set(folder, max_size):
 
     # Source wants DirectX normals (green down), so OpenGL ones need green flipped.
     source = "normal_dx" if "normal_dx" in maps else "normal_gl"
-    r, g, b = open_map(maps[source], "RGB", size).split()
+    r, g, b = open_map(maps[source], "RGB", normal_size).split()
     if source == "normal_gl":
         g = ImageChops.invert(g)
         print(f"{maps[source].name}: OpenGL normals, green flipped")
 
     if "roughness" in maps:
-        mask = ImageChops.invert(open_map(maps["roughness"], "L", size))
+        mask = ImageChops.invert(open_map(maps["roughness"], "L", normal_size))
     else:
-        mask = Image.new("L", size, 0)
+        mask = Image.new("L", normal_size, 0)
         print(f"note: {folder}: no roughness map, so no reflections from its specular mask")
     return base.convert("RGBA"), Image.merge("RGBA", (r, g, b, mask)), "roughness" in maps
 
@@ -127,18 +128,21 @@ def main():
     ap.add_argument("--surfaceprop", default="default")
     ap.add_argument("--max-size", type=int, default=img2vtf.MAX_SIZE,
                     help=f"largest texture side, a power of two up to {MAX_SIZE_LIMIT} (default %(default)s)")
+    ap.add_argument("--normal-max-size", type=int, default=MAX_SIZE_LIMIT,
+                    help="largest side of the normal map, if it should be smaller than the colour map")
     ap.add_argument("--game-dir", help=argparse.SUPPRESS)
     a = ap.parse_args()
-    if not 4 <= a.max_size <= MAX_SIZE_LIMIT or img2vtf.pow2_floor(a.max_size) != a.max_size:
-        ap.error(f"--max-size must be a power of two from 4 to {MAX_SIZE_LIMIT}")
+    for option, n in (("--max-size", a.max_size), ("--normal-max-size", a.normal_max_size)):
+        if not 4 <= n <= MAX_SIZE_LIMIT or img2vtf.pow2_floor(n) != n:
+            ap.error(f"{option} must be a power of two from 4 to {MAX_SIZE_LIMIT}")
     if a.game_dir:
         img2vtf.REPO = Path(a.game_dir)
     path = a.path.strip("/").removesuffix(".vtf").removesuffix(".vmt")
 
     # Convert both sets before writing anything, so a bad second set leaves no half material behind.
-    sets = [("", convert_set(a.set_dir, a.max_size))]
+    sets = [("", convert_set(a.set_dir, a.max_size, a.normal_max_size))]
     if a.blend:
-        sets.append(("_blend", convert_set(a.blend, a.max_size)))
+        sets.append(("_blend", convert_set(a.blend, a.max_size, a.normal_max_size)))
     if a.shiny and not any(has_roughness for _, (_, _, has_roughness) in sets):
         sys.exit("--shiny needs a roughness map")
 

@@ -1,0 +1,7 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "kart/world/metal_rusty"
+	"$bumpmap" "kart/world/metal_rusty_normal"
+	"$surfaceprop" "metal"
+	"%keywords" "kart,world"
+}

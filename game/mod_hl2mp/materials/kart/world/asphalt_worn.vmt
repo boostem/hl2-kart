@@ -1,0 +1,7 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "kart/world/asphalt_worn"
+	"$bumpmap" "kart/world/asphalt_worn_normal"
+	"$surfaceprop" "concrete"
+	"%keywords" "kart,world"
+}

@@ -1,0 +1,12 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "kart/world/asphalt_clean"
+	"$bumpmap" "kart/world/asphalt_wet_normal"
+	"$color" "[ .5 .52 .56 ]"
+	"$envmap" "env_cubemap"
+	"$normalmapalphaenvmapmask" "1"
+	"$envmaptint" "[ .5 .52 .55 ]"
+	"$fresnelreflection" "0.3"
+	"$surfaceprop" "concrete"
+	"%keywords" "kart,world"
+}

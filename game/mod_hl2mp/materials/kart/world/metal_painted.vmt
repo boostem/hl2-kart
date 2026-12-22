@@ -1,0 +1,10 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "kart/world/metal_painted"
+	"$bumpmap" "kart/world/metal_painted_normal"
+	"$envmap" "env_cubemap"
+	"$normalmapalphaenvmapmask" "1"
+	"$envmaptint" "[ .12 .12 .12 ]"
+	"$surfaceprop" "metal"
+	"%keywords" "kart,world"
+}

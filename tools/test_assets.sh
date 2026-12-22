@@ -160,6 +160,9 @@ grep -q '^"WorldVertexTransition"' "$V/pbr/mix.vmt"
 for key in basetexture2 bumpmap2 envmap normalmapalphaenvmapmask blendmodulatetexture; do
   grep -q "\"\\\$$key\"" "$V/pbr/mix.vmt" || { echo "mix.vmt lacks \$$key"; exit 1; }
 done
+pbr "$T/acg" test/pbr/small --normal-max-size 16
+near "$(tex pbr/small 9 9)" 64 64 100 50 25 255
+near "$(tex pbr/small_normal 9 9)" 16 16 128 55 255 191
 rm "$T/ph/grass_nor_dx_1k.png"
 if pbr "$T/ph" test/pbr/bad 2>/dev/null; then echo "a set without a normal map should fail"; exit 1; fi
 [ ! -e "$V/pbr/bad.vtf" ]
