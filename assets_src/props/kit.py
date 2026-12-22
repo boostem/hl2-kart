@@ -430,6 +430,12 @@ def bake(ob, image, path):
     image.save()
 
 
+def smooth(ob):
+    """Smooth by angle, as exported."""
+    ob.data.shade_smooth()
+    ob.data.set_sharp_from_angle(angle=math.radians(35))
+
+
 def finish_ref(name, ob):
     """Merge the bake materials into the one SMD material `name`, keep the tiled ones, and smooth by angle."""
     me = ob.data
@@ -442,8 +448,7 @@ def finish_ref(name, ob):
         me.materials.append(bpy.data.materials.get(m) if m != name else bpy.data.materials.new(name))
     for p, i in zip(me.polygons, idx):
         p.material_index = i
-    me.shade_smooth()
-    me.set_sharp_from_angle(angle=math.radians(35))
+    smooth(ob)
 
 
 def build_phys(name, collection):

@@ -1,13 +1,14 @@
 """Build the racer kart: an original low-poly go-kart in the classic cartoon racer style.
 
     blender -b -P assets_src/kart_racer/build_kart_racer.py
-    tools/venv/bin/python tools/img2vtf.py assets_src/kart_racer/kart_racer.png models/kart/kart_racer
+    tools/venv/bin/python tools/phong_materials.py
     tools/wine/studiomdl.sh assets_src/kart_racer/kart_racer.qc
 
 The first step builds the scene from code, bakes the 512x512 base texture (procedural paint, plastic, chrome and
 rubber with ambient occlusion, baked in Cycles) to kart_racer.png, exports kart_racer.smd and kart_racer_phys.smd
-with Blender Source Tools and writes kart_racer.qc. img2vtf.py overwrites the VMT, so put back the committed one
-(git checkout game/mod_hl2mp/materials/models/kart/kart_racer.vmt) if it had changes.
+with Blender Source Tools and writes kart_racer.qc. It also bakes
+kart_racer_normal.png and kart_racer_exponent.png (tools/blender/bake_maps.py); phong_materials.py converts the three
+and writes the VMT.
 
 A low rounded tub, a wide front bumper, fat tyres (bigger at the back), side pods, a high-backed seat and a rear
 engine with twin pipes and a little wing. The body paint is near white so cl_kart_color tints it.
@@ -28,10 +29,15 @@ from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "tools", "blender"))
+from bake_maps import bake_maps  # noqa: E402
 from export_smd import export_smd  # noqa: E402
 
 NAME = "kart_racer"
 TEX_SIZE = 512
+
+# Panel lines in the normal map (tools/blender/bake_maps.py): the body panels' seams, and tread grooves.
+GROOVES = {"paint": [("x", -20), ("x", 16), ("y", 8), ("y", -8)],
+           "rubber": [("y", s * y) for s in (1, -1) for y in (24.5, 29.5)]}
 
 # Wheels: (x, half track, radius, width). Fat racing tyres, the rear ones bigger and wider.
 FRONT = (36.0, 27.0, 11.0, 12.0)
@@ -463,13 +469,11 @@ def rig(ob, collection):
 
 
 def finish_ref(ob):
-    """Swap the bake materials for the one SMD material and smooth by angle."""
+    """Swap the bake materials for the one SMD material."""
     ob.data.materials.clear()
     ob.data.materials.append(bpy.data.materials.new(NAME))  # the SMD material name, looked up under $cdmaterials
     for poly in ob.data.polygons:
         poly.material_index = 0
-    ob.data.shade_smooth()
-    ob.data.set_sharp_from_angle(angle=math.radians(40))
 
 
 def build_phys(collection):
@@ -530,6 +534,10 @@ def main():
     tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
     unwrap(ob)
     bake(ob, image, os.path.join(HERE, NAME + ".png"))
+    ob.data.shade_smooth()   # as exported: the normal map is relative to these vertex normals
+    ob.data.set_sharp_from_angle(angle=math.radians(40))
+    bake_maps(ob, [m.name.removeprefix("bake_") for m in ob.data.materials], os.path.join(HERE, NAME), TEX_SIZE,
+              GROOVES)
     finish_ref(ob)
     skinned = rig(ob, ref)
     build_phys(phys)
