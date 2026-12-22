@@ -198,10 +198,9 @@ void CPointCamera::ChangeFOVThink( void )
 //-----------------------------------------------------------------------------
 void CPointCamera::InputSetOnAndTurnOthersOff( inputdata_t &inputdata )
 {
-	CBaseEntity *pEntity = NULL;
-	while ((pEntity = gEntList.FindEntityByClassname( pEntity, "point_camera" )) != NULL)
+	// Every camera, whatever its class: kart_leader_camera too.
+	for ( CPointCamera *pCamera = GetPointCameraList(); pCamera != NULL; pCamera = pCamera->m_pNext )
 	{
-		CPointCamera *pCamera = (CPointCamera*)pEntity;
 		pCamera->InputSetOff( inputdata );
 	}
 

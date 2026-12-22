@@ -292,6 +292,7 @@ CHL2MPRules::CHL2MPRules()
 	m_flKartStartLightsGreenEndTime = 0.0f;
 	m_iKartRacesDone = 0;
 	m_bKartRestartPending = false;
+	m_bKartMapStaged = false;
 
 	// Kart movement tuning lives in cfg/kart_tuning.cfg, which server.cfg and
 	// listenserver.cfg (queued by the base class above) exec first thing, so

@@ -18,7 +18,8 @@ How to build a kart track in Hammer (Windows).
 
 | Entity | Type | Purpose |
 | --- | --- | --- |
-| `kart_race_manager` | point | One per map. Keyvalues `laps`, `track_name`, `kill_z` (optional: karts below this height respawn, see [Respawning](#respawning)), `music` and `music_final` (see [Music](#music)); outputs `OnRaceStart` (at GO), `OnRaceFinish` (first kart home). |
+| `kart_race_manager` | point | One per map. Keyvalues `laps`, `track_name`, `kill_z` (optional: karts below this height respawn, see [Respawning](#respawning)), `music` and `music_final` (see [Music](#music)). Outputs for staging events: see [Race outputs](#race-outputs). |
+| `kart_leader_camera` | point | A `point_camera` that chases the race leader, for `func_monitor` screens. See [Leader screen](#leader-screen). |
 | `kart_start` | point | A grid slot (`grid`, lowest first). Karts spawn on the lowest free slot; at each race start they line up by the last race's finish order. |
 | `kart_checkpoint` | brush trigger | Passed in `index` order (1, 2, 3...). Optional `respawn_target`: where karts that hit it last respawn. |
 | `kart_finish` | brush trigger | The start/finish line (checkpoint 0). Optional `respawn_target` too. |
@@ -150,6 +151,48 @@ Every `kart_start_lights` on a race map follows along:
 | GO | Green for 3 s, then off until the next countdown. |
 
 Restarting the race (`kart_race_restart`) or resetting it (`kart_race_reset`) turns a green lamp off; a reset during the countdown leaves the countdown running. The race overrides the entity's `skin` keyvalue and input; on a free drive map they stay in charge. The yellow lamp is unused by the race.
+
+### Race outputs
+
+`kart_race_manager` fires these, each once per race (`OnLeaderLap` once per lap), with players or only bots:
+
+| Output | When | Activator |
+| --- | --- | --- |
+| `OnRaceReset` | Before the next race, once a countdown has begun: normally when the results end and Waiting starts. Not before the map's first race. | manager |
+| `OnCountdownStart` | The countdown begins, karts on the grid. | manager |
+| `OnRaceStart` | GO. | manager |
+| `OnLeaderLap` | The first kart to start a lap crosses the line; the parameter is the lap (1 just after GO, up to `laps`). | that kart |
+| `OnFinalLap` | The same moment for the last lap, after its `OnLeaderLap`. In a one-lap race that is the first crossing. | that kart |
+| `OnFirstFinish` | The first kart finishes. `OnRaceFinish` is the same output under its older name. | the winner |
+| `OnRaceEnd` | Everyone finished or timed out: the results come up. Not when a race is abandoned (restart, or everybody left). | manager |
+
+- The game recreates most map entities before Waiting and again before the countdown, so doors, movers, props and relays
+  are back in their placed state by themselves. Use `OnRaceReset` for what is kept: `func_brush`, `func_illusionary`,
+  `env_fog_controller`, `env_wind`, `env_sun` and the others in `s_PreserveEnts` (`hl2mp_gamerules.cpp`).
+- That cleanup also drops outputs still waiting on a delay. Use no delay on `OnRaceReset` (Waiting ends at once when
+  everybody is ready, and bots always are), and delays under `kart_results_time` (10 s) on `OnRaceEnd`.
+- To act on one lap, send `OnLeaderLap` to a `logic_case` (`InValue`, no parameter override) with the laps as its cases.
+- `kart_race_reset` restarts the running race on the spot, so it fires `OnRaceReset` and `OnRaceStart` again.
+
+### Leader screen
+
+1. Place a `kart_leader_camera`, name it, and aim it at something worth showing while nobody races (the grid): that is
+   its view outside the race.
+2. Make a thin brush, `tools/toolsnodraw` with `dev/dev_tvmonitornonoise` on the face to watch (`dev/dev_tvmonitor1a` and
+   `dev/dev_tvmonitor2a` add TV noise). Fit the texture to the face once (Hammer: Fit; it is 256 x 256) and keep the face
+   square, as the picture is. Tie it to a `func_monitor` with the camera's name as its `target`.
+
+The camera follows `chase_distance` (220) behind, `chase_height` (100) above and `chase_side` (0) to the right of the
+leader, looking `look_height` (32) above its origin, and stays out of walls. When a kart has led for `hold_time` (1 s) the
+camera glides to it in `blend_time` (0.75 s), or cuts when that is more than `cut_distance` (1024) away. Once the winner
+is home it goes on to the best kart still racing.
+
+- The view is a second render of the track, but only for players with a `func_monitor` in sight; the camera stands still
+  while no player has its screen in their PVS. Hide screens from parts of the track where they don't matter.
+- All screens show the same texture (`_rt_Camera`), so only one camera can feed screens visible at the same time. Switch
+  between cameras with `SetOnAndTurnOthersOff`.
+- It only draws for `func_monitor` screens, not for a model fed through an `info_camera_link`.
+- `kart_debug_server 1` logs each time it changes kart, and whether it glides or cuts.
 
 Console: `kart_race_restart` starts over from Waiting, `kart_race_reset` puts every kart back to lap 0 where it stands, `kart_race_dump` prints the state.
 

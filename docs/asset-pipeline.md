@@ -313,6 +313,9 @@ code is the package `assets_src/maps/kartmap/` (see [mapping-guide.md](mapping-g
   at x 192-448 and x 704-960, each 64 tall over a 4-high `dev/dev_hazzardstripe01a` slab.
 - **Item boxes**: two rows of 5 `kart_item_box`, 160 apart and 48 above the floor: one across the east lane at
   y 400 (just after the first corner), one across the north lane at x -300 (back straight).
+- **Leader screen**: a 384 x 384 `func_monitor` (`dev/dev_tvmonitornonoise`) on two posts on the island's south edge at
+  x -256, facing west to the grid and the straight. It shows a `kart_leader_camera`, placed over the straight looking
+  back at the grid.
 - **Hairpin** (west lane): two staggered 80-thick concrete barriers at y 600 (from the outer wall) and y -600 (from the
   island), each reaching 800 across the lane, for drift practice; the bots' line weaves through (drift hint at line23).
 - **South straight**: about 3300 units from the line to the curve, with traffic cones (physics props) down its

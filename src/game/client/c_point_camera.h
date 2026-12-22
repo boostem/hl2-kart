@@ -14,6 +14,8 @@
 #include "c_baseentity.h"
 #include "basetypes.h"
 
+class CViewSetup;
+
 class C_PointCamera : public C_BaseEntity
 {
 public:
@@ -25,6 +27,10 @@ public:
 	~C_PointCamera();
 
 	bool IsActive();
+
+	// False skips drawing this camera's view this frame: no screen showing it
+	// is in cameraView.
+	virtual bool	IsMonitorInView( const CViewSetup &cameraView ) { return true; }
 	
 	// C_BaseEntity.
 	virtual bool	ShouldDraw();

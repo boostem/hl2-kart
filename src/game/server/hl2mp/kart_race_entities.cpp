@@ -311,8 +311,14 @@ BEGIN_DATADESC( CKartRaceManager )
 
 	DEFINE_THINKFUNC( RaceThink ),
 
+	DEFINE_OUTPUT( m_OnRaceReset, "OnRaceReset" ),
+	DEFINE_OUTPUT( m_OnCountdownStart, "OnCountdownStart" ),
 	DEFINE_OUTPUT( m_OnRaceStart, "OnRaceStart" ),
+	DEFINE_OUTPUT( m_OnLeaderLap, "OnLeaderLap" ),
+	DEFINE_OUTPUT( m_OnFinalLap, "OnFinalLap" ),
+	DEFINE_OUTPUT( m_OnFirstFinish, "OnFirstFinish" ),
 	DEFINE_OUTPUT( m_OnRaceFinish, "OnRaceFinish" ),
+	DEFINE_OUTPUT( m_OnRaceEnd, "OnRaceEnd" ),
 END_DATADESC()
 
 CKartRaceManager::CKartRaceManager()
@@ -325,6 +331,7 @@ CKartRaceManager::CKartRaceManager()
 	m_bHasKillZ = false;
 	m_flKillZ = 0.0f;
 	m_bSomeoneFinished = false;
+	m_nLeaderLap = 0;
 }
 
 CKartRaceManager::~CKartRaceManager()
@@ -614,6 +621,7 @@ void CKartRaceManager::OnKartTouchedCheckpoint( CHL2MP_Player *pPlayer, int inde
 		pPlayer->m_nKartNextCheckpoint = NextRouteIndex( KART_FINISH_INDEX );
 		KartRace_FireCheckpointEvent( pPlayer, index );
 		KartRace_PlaySound( pPlayer, KART_SOUND_CHECKPOINT );
+		OnLapStarted( pPlayer );
 		return;
 	}
 
@@ -647,6 +655,22 @@ void CKartRaceManager::OnKartTouchedCheckpoint( CHL2MP_Player *pPlayer, int inde
 	pPlayer->m_nKartLap++;
 	pPlayer->m_flKartLapStartTime = gpGlobals->curtime;
 	pPlayer->m_nKartNextCheckpoint = NextRouteIndex( KART_FINISH_INDEX );
+	OnLapStarted( pPlayer );
+}
+
+void CKartRaceManager::OnLapStarted( CHL2MP_Player *pPlayer )
+{
+	int nLap = pPlayer->m_nKartLap;
+	if ( nLap <= m_nLeaderLap )
+		return;
+
+	m_nLeaderLap = nLap;
+	m_OnLeaderLap.Set( nLap, pPlayer, this );
+
+	if ( nLap == m_iLaps )
+	{
+		m_OnFinalLap.FireOutput( pPlayer, this );
+	}
 }
 
 void CKartRaceManager::FinishRace( CHL2MP_Player *pPlayer, bool bDNF )
@@ -694,10 +718,26 @@ void CKartRaceManager::FinishRace( CHL2MP_Player *pPlayer, bool bDNF )
 	if ( !m_bSomeoneFinished )
 	{
 		m_bSomeoneFinished = true;
+		m_OnFirstFinish.FireOutput( pPlayer, this );
 		m_OnRaceFinish.FireOutput( pPlayer, this );
 	}
 
 	HL2MPRules()->OnKartFinished( pPlayer );
+}
+
+void CKartRaceManager::FireRaceReset( void )
+{
+	m_OnRaceReset.FireOutput( this, this );
+}
+
+void CKartRaceManager::FireCountdownStart( void )
+{
+	m_OnCountdownStart.FireOutput( this, this );
+}
+
+void CKartRaceManager::FireRaceEnd( void )
+{
+	m_OnRaceEnd.FireOutput( this, this );
 }
 
 void CKartRaceManager::StartRace( void )
@@ -708,6 +748,7 @@ void CKartRaceManager::StartRace( void )
 void CKartRaceManager::ResetRace( void )
 {
 	m_bSomeoneFinished = false;
+	m_nLeaderLap = 0;
 
 	for ( int i = 1; i <= gpGlobals->maxClients; i++ )
 	{

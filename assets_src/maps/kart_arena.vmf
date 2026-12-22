@@ -3930,6 +3930,234 @@ world
 			"visgroupautoshown" "1"
 		}
 	}
+	solid
+	{
+		"id" "576"
+		side
+		{
+			"id" "577"
+			"plane" "(-248 -1360 176) (-224 -1776 176) (-224 -1360 176)"
+			"material" "CONCRETE/CONCRETEWALL004A"
+			"uaxis" "[1 0 0 0] 0.25"
+			"vaxis" "[0 -1 0 0] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "578"
+			"plane" "(-248 -1776 592) (-224 -1360 592) (-224 -1776 592)"
+			"material" "CONCRETE/CONCRETEWALL004A"
+			"uaxis" "[1 0 0 0] 0.25"
+			"vaxis" "[0 -1 0 0] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "579"
+			"plane" "(-248 -1776 176) (-224 -1776 592) (-224 -1776 176)"
+			"material" "CONCRETE/CONCRETEWALL004A"
+			"uaxis" "[1 0 0 0] 0.25"
+			"vaxis" "[0 0 -1 0] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "580"
+			"plane" "(-224 -1776 176) (-224 -1360 592) (-224 -1360 176)"
+			"material" "CONCRETE/CONCRETEWALL004A"
+			"uaxis" "[0 1 0 0] 0.25"
+			"vaxis" "[0 0 -1 0] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "581"
+			"plane" "(-224 -1360 176) (-248 -1360 592) (-248 -1360 176)"
+			"material" "CONCRETE/CONCRETEWALL004A"
+			"uaxis" "[1 0 0 0] 0.25"
+			"vaxis" "[0 0 -1 0] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "582"
+			"plane" "(-248 -1360 176) (-248 -1776 592) (-248 -1776 176)"
+			"material" "CONCRETE/CONCRETEWALL004A"
+			"uaxis" "[0 1 0 0] 0.25"
+			"vaxis" "[0 0 -1 0] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		editor
+		{
+			"color" "0 180 220"
+			"visgroupshown" "1"
+			"visgroupautoshown" "1"
+		}
+	}
+	solid
+	{
+		"id" "583"
+		side
+		{
+			"id" "584"
+			"plane" "(-248 -1696 128) (-224 -1728 128) (-224 -1696 128)"
+			"material" "CONCRETE/CONCRETEWALL004A"
+			"uaxis" "[1 0 0 0] 0.25"
+			"vaxis" "[0 -1 0 0] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "585"
+			"plane" "(-248 -1728 176) (-224 -1696 176) (-224 -1728 176)"
+			"material" "CONCRETE/CONCRETEWALL004A"
+			"uaxis" "[1 0 0 0] 0.25"
+			"vaxis" "[0 -1 0 0] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "586"
+			"plane" "(-248 -1728 128) (-224 -1728 176) (-224 -1728 128)"
+			"material" "CONCRETE/CONCRETEWALL004A"
+			"uaxis" "[1 0 0 0] 0.25"
+			"vaxis" "[0 0 -1 0] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "587"
+			"plane" "(-224 -1728 128) (-224 -1696 176) (-224 -1696 128)"
+			"material" "CONCRETE/CONCRETEWALL004A"
+			"uaxis" "[0 1 0 0] 0.25"
+			"vaxis" "[0 0 -1 0] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "588"
+			"plane" "(-224 -1696 128) (-248 -1696 176) (-248 -1696 128)"
+			"material" "CONCRETE/CONCRETEWALL004A"
+			"uaxis" "[1 0 0 0] 0.25"
+			"vaxis" "[0 0 -1 0] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "589"
+			"plane" "(-248 -1696 128) (-248 -1728 176) (-248 -1728 128)"
+			"material" "CONCRETE/CONCRETEWALL004A"
+			"uaxis" "[0 1 0 0] 0.25"
+			"vaxis" "[0 0 -1 0] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		editor
+		{
+			"color" "0 180 220"
+			"visgroupshown" "1"
+			"visgroupautoshown" "1"
+		}
+	}
+	solid
+	{
+		"id" "590"
+		side
+		{
+			"id" "591"
+			"plane" "(-248 -1408 128) (-224 -1440 128) (-224 -1408 128)"
+			"material" "CONCRETE/CONCRETEWALL004A"
+			"uaxis" "[1 0 0 0] 0.25"
+			"vaxis" "[0 -1 0 0] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "592"
+			"plane" "(-248 -1440 176) (-224 -1408 176) (-224 -1440 176)"
+			"material" "CONCRETE/CONCRETEWALL004A"
+			"uaxis" "[1 0 0 0] 0.25"
+			"vaxis" "[0 -1 0 0] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "593"
+			"plane" "(-248 -1440 128) (-224 -1440 176) (-224 -1440 128)"
+			"material" "CONCRETE/CONCRETEWALL004A"
+			"uaxis" "[1 0 0 0] 0.25"
+			"vaxis" "[0 0 -1 0] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "594"
+			"plane" "(-224 -1440 128) (-224 -1408 176) (-224 -1408 128)"
+			"material" "CONCRETE/CONCRETEWALL004A"
+			"uaxis" "[0 1 0 0] 0.25"
+			"vaxis" "[0 0 -1 0] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "595"
+			"plane" "(-224 -1408 128) (-248 -1408 176) (-248 -1408 128)"
+			"material" "CONCRETE/CONCRETEWALL004A"
+			"uaxis" "[1 0 0 0] 0.25"
+			"vaxis" "[0 0 -1 0] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "596"
+			"plane" "(-248 -1408 128) (-248 -1440 176) (-248 -1440 128)"
+			"material" "CONCRETE/CONCRETEWALL004A"
+			"uaxis" "[0 1 0 0] 0.25"
+			"vaxis" "[0 0 -1 0] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		editor
+		{
+			"color" "0 180 220"
+			"visgroupshown" "1"
+			"visgroupautoshown" "1"
+		}
+	}
 }
 entity
 {
@@ -7096,7 +7324,117 @@ entity
 }
 entity
 {
-	"id" "576"
+	"id" "597"
+	"classname" "func_monitor"
+	"targetname" "leader_screen"
+	"target" "leader_camera"
+	"origin" "-252 -1568 384"
+	solid
+	{
+		"id" "598"
+		side
+		{
+			"id" "599"
+			"plane" "(-256 -1376 192) (-248 -1760 192) (-248 -1376 192)"
+			"material" "TOOLS/TOOLSNODRAW"
+			"uaxis" "[1 0 0 0] 0.25"
+			"vaxis" "[0 -1 0 0] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "600"
+			"plane" "(-256 -1760 576) (-248 -1376 576) (-248 -1760 576)"
+			"material" "TOOLS/TOOLSNODRAW"
+			"uaxis" "[1 0 0 0] 0.25"
+			"vaxis" "[0 -1 0 0] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "601"
+			"plane" "(-256 -1760 192) (-248 -1760 576) (-248 -1760 192)"
+			"material" "TOOLS/TOOLSNODRAW"
+			"uaxis" "[1 0 0 0] 0.25"
+			"vaxis" "[0 0 -1 0] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "602"
+			"plane" "(-248 -1760 192) (-248 -1376 576) (-248 -1376 192)"
+			"material" "TOOLS/TOOLSNODRAW"
+			"uaxis" "[0 1 0 0] 0.25"
+			"vaxis" "[0 0 -1 0] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "603"
+			"plane" "(-248 -1376 192) (-256 -1376 576) (-256 -1376 192)"
+			"material" "TOOLS/TOOLSNODRAW"
+			"uaxis" "[1 0 0 0] 0.25"
+			"vaxis" "[0 0 -1 0] 0.25"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		side
+		{
+			"id" "604"
+			"plane" "(-256 -1376 192) (-256 -1760 576) (-256 -1760 192)"
+			"material" "DEV/DEV_TVMONITORNONOISE"
+			"uaxis" "[0 1 0 -917.333] -1.5"
+			"vaxis" "[0 0 -1 384] 1.5"
+			"rotation" "0"
+			"lightmapscale" "16"
+			"smoothing_groups" "0"
+		}
+		editor
+		{
+			"color" "220 30 220"
+			"visgroupshown" "1"
+			"visgroupautoshown" "1"
+		}
+	}
+	editor
+	{
+		"color" "220 30 220"
+		"visgroupshown" "1"
+		"visgroupautoshown" "1"
+		"logicalpos" "[0 0]"
+	}
+}
+entity
+{
+	"id" "605"
+	"classname" "kart_leader_camera"
+	"targetname" "leader_camera"
+	"angles" "15 180 0"
+	"FOV" "75"
+	"chase_distance" "220"
+	"chase_height" "100"
+	"look_height" "32"
+	"origin" "-1000 -2400 256"
+	editor
+	{
+		"color" "220 30 220"
+		"visgroupshown" "1"
+		"visgroupautoshown" "1"
+		"logicalpos" "[0 0]"
+	}
+}
+entity
+{
+	"id" "606"
 	"classname" "prop_physics_multiplayer"
 	"model" "models/props_junk/trafficcone001a.mdl"
 	"angles" "0 0 0"
@@ -7115,7 +7453,7 @@ entity
 }
 entity
 {
-	"id" "577"
+	"id" "607"
 	"classname" "prop_physics_multiplayer"
 	"model" "models/props_junk/trafficcone001a.mdl"
 	"angles" "0 0 0"
@@ -7134,7 +7472,7 @@ entity
 }
 entity
 {
-	"id" "578"
+	"id" "608"
 	"classname" "prop_physics_multiplayer"
 	"model" "models/props_junk/trafficcone001a.mdl"
 	"angles" "0 0 0"
@@ -7153,7 +7491,7 @@ entity
 }
 entity
 {
-	"id" "579"
+	"id" "609"
 	"classname" "prop_physics_multiplayer"
 	"model" "models/props_junk/trafficcone001a.mdl"
 	"angles" "0 0 0"
@@ -7172,7 +7510,7 @@ entity
 }
 entity
 {
-	"id" "580"
+	"id" "610"
 	"classname" "prop_physics_multiplayer"
 	"model" "models/props_junk/trafficcone001a.mdl"
 	"angles" "0 0 0"
@@ -7191,7 +7529,7 @@ entity
 }
 entity
 {
-	"id" "581"
+	"id" "611"
 	"classname" "prop_physics_multiplayer"
 	"model" "models/props_junk/trafficcone001a.mdl"
 	"angles" "0 0 0"
@@ -7210,7 +7548,7 @@ entity
 }
 entity
 {
-	"id" "582"
+	"id" "612"
 	"classname" "prop_physics_multiplayer"
 	"model" "models/props_junk/trafficcone001a.mdl"
 	"angles" "0 0 0"
@@ -7229,7 +7567,7 @@ entity
 }
 entity
 {
-	"id" "583"
+	"id" "613"
 	"classname" "prop_physics_multiplayer"
 	"model" "models/props_junk/trafficcone001a.mdl"
 	"angles" "0 0 0"
@@ -7248,7 +7586,7 @@ entity
 }
 entity
 {
-	"id" "584"
+	"id" "614"
 	"classname" "prop_physics_multiplayer"
 	"model" "models/props_junk/trafficcone001a.mdl"
 	"angles" "0 0 0"
@@ -7267,7 +7605,7 @@ entity
 }
 entity
 {
-	"id" "585"
+	"id" "615"
 	"classname" "prop_physics_multiplayer"
 	"model" "models/props_junk/trafficcone001a.mdl"
 	"angles" "0 0 0"
@@ -7286,7 +7624,7 @@ entity
 }
 entity
 {
-	"id" "586"
+	"id" "616"
 	"classname" "prop_physics_multiplayer"
 	"model" "models/props_junk/trafficcone001a.mdl"
 	"angles" "0 0 0"
@@ -7305,7 +7643,7 @@ entity
 }
 entity
 {
-	"id" "587"
+	"id" "617"
 	"classname" "prop_physics_multiplayer"
 	"model" "models/props_junk/trafficcone001a.mdl"
 	"angles" "0 0 0"
@@ -7324,7 +7662,7 @@ entity
 }
 entity
 {
-	"id" "588"
+	"id" "618"
 	"classname" "prop_physics_multiplayer"
 	"model" "models/props_junk/trafficcone001a.mdl"
 	"angles" "0 0 0"
@@ -7343,7 +7681,7 @@ entity
 }
 entity
 {
-	"id" "589"
+	"id" "619"
 	"classname" "prop_physics_multiplayer"
 	"model" "models/props_junk/trafficcone001a.mdl"
 	"angles" "0 0 0"
@@ -7362,7 +7700,7 @@ entity
 }
 entity
 {
-	"id" "590"
+	"id" "620"
 	"classname" "prop_physics_multiplayer"
 	"model" "models/props_junk/trafficcone001a.mdl"
 	"angles" "0 0 0"
@@ -7381,7 +7719,7 @@ entity
 }
 entity
 {
-	"id" "591"
+	"id" "621"
 	"classname" "prop_physics_multiplayer"
 	"model" "models/props_junk/trafficcone001a.mdl"
 	"angles" "0 0 0"
@@ -7400,7 +7738,7 @@ entity
 }
 entity
 {
-	"id" "592"
+	"id" "622"
 	"classname" "prop_physics_multiplayer"
 	"model" "models/props_junk/trafficcone001a.mdl"
 	"angles" "0 0 0"
@@ -7419,7 +7757,7 @@ entity
 }
 entity
 {
-	"id" "593"
+	"id" "623"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 45 0"
@@ -7439,7 +7777,7 @@ entity
 }
 entity
 {
-	"id" "594"
+	"id" "624"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 -45 0"
@@ -7459,7 +7797,7 @@ entity
 }
 entity
 {
-	"id" "595"
+	"id" "625"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 45 0"
@@ -7479,7 +7817,7 @@ entity
 }
 entity
 {
-	"id" "596"
+	"id" "626"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 0 0"
@@ -7499,7 +7837,7 @@ entity
 }
 entity
 {
-	"id" "597"
+	"id" "627"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 0 0"
@@ -7519,7 +7857,7 @@ entity
 }
 entity
 {
-	"id" "598"
+	"id" "628"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 0 0"
@@ -7539,7 +7877,7 @@ entity
 }
 entity
 {
-	"id" "599"
+	"id" "629"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 0 0"
@@ -7559,7 +7897,7 @@ entity
 }
 entity
 {
-	"id" "600"
+	"id" "630"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 0 0"
@@ -7579,7 +7917,7 @@ entity
 }
 entity
 {
-	"id" "601"
+	"id" "631"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 0 0"
@@ -7599,7 +7937,7 @@ entity
 }
 entity
 {
-	"id" "602"
+	"id" "632"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 90 0"
@@ -7619,7 +7957,7 @@ entity
 }
 entity
 {
-	"id" "603"
+	"id" "633"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 90 0"
@@ -7639,7 +7977,7 @@ entity
 }
 entity
 {
-	"id" "604"
+	"id" "634"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 0 0"
@@ -7659,7 +7997,7 @@ entity
 }
 entity
 {
-	"id" "605"
+	"id" "635"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 90 0"
@@ -7679,7 +8017,7 @@ entity
 }
 entity
 {
-	"id" "606"
+	"id" "636"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 90 0"
@@ -7699,7 +8037,7 @@ entity
 }
 entity
 {
-	"id" "607"
+	"id" "637"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 0 0"
@@ -7719,7 +8057,7 @@ entity
 }
 entity
 {
-	"id" "608"
+	"id" "638"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 90 0"
@@ -7739,7 +8077,7 @@ entity
 }
 entity
 {
-	"id" "609"
+	"id" "639"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 90 0"
@@ -7759,7 +8097,7 @@ entity
 }
 entity
 {
-	"id" "610"
+	"id" "640"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 0 0"
@@ -7779,7 +8117,7 @@ entity
 }
 entity
 {
-	"id" "611"
+	"id" "641"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 90 0"
@@ -7799,7 +8137,7 @@ entity
 }
 entity
 {
-	"id" "612"
+	"id" "642"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 0 0"
@@ -7819,7 +8157,7 @@ entity
 }
 entity
 {
-	"id" "613"
+	"id" "643"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 90 0"
@@ -7839,7 +8177,7 @@ entity
 }
 entity
 {
-	"id" "614"
+	"id" "644"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 0 0"
@@ -7859,7 +8197,7 @@ entity
 }
 entity
 {
-	"id" "615"
+	"id" "645"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 90 0"
@@ -7879,7 +8217,7 @@ entity
 }
 entity
 {
-	"id" "616"
+	"id" "646"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 0 0"
@@ -7899,7 +8237,7 @@ entity
 }
 entity
 {
-	"id" "617"
+	"id" "647"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 90 0"
@@ -7919,7 +8257,7 @@ entity
 }
 entity
 {
-	"id" "618"
+	"id" "648"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 90 0"
@@ -7939,7 +8277,7 @@ entity
 }
 entity
 {
-	"id" "619"
+	"id" "649"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 0 0"
@@ -7959,7 +8297,7 @@ entity
 }
 entity
 {
-	"id" "620"
+	"id" "650"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 90 0"
@@ -7979,7 +8317,7 @@ entity
 }
 entity
 {
-	"id" "621"
+	"id" "651"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 0 0"
@@ -7999,7 +8337,7 @@ entity
 }
 entity
 {
-	"id" "622"
+	"id" "652"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 90 0"
@@ -8019,7 +8357,7 @@ entity
 }
 entity
 {
-	"id" "623"
+	"id" "653"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 0 0"
@@ -8039,7 +8377,7 @@ entity
 }
 entity
 {
-	"id" "624"
+	"id" "654"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 90 0"
@@ -8059,7 +8397,7 @@ entity
 }
 entity
 {
-	"id" "625"
+	"id" "655"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 90 0"
@@ -8079,7 +8417,7 @@ entity
 }
 entity
 {
-	"id" "626"
+	"id" "656"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 0 0"
@@ -8099,7 +8437,7 @@ entity
 }
 entity
 {
-	"id" "627"
+	"id" "657"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 90 0"
@@ -8119,7 +8457,7 @@ entity
 }
 entity
 {
-	"id" "628"
+	"id" "658"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 0 0"
@@ -8139,7 +8477,7 @@ entity
 }
 entity
 {
-	"id" "629"
+	"id" "659"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 0 0"
@@ -8159,7 +8497,7 @@ entity
 }
 entity
 {
-	"id" "630"
+	"id" "660"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 90 0"
@@ -8179,7 +8517,7 @@ entity
 }
 entity
 {
-	"id" "631"
+	"id" "661"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 0 0"
@@ -8199,7 +8537,7 @@ entity
 }
 entity
 {
-	"id" "632"
+	"id" "662"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 0 0"
@@ -8219,7 +8557,7 @@ entity
 }
 entity
 {
-	"id" "633"
+	"id" "663"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 90 0"
@@ -8239,7 +8577,7 @@ entity
 }
 entity
 {
-	"id" "634"
+	"id" "664"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 0 0"
@@ -8259,7 +8597,7 @@ entity
 }
 entity
 {
-	"id" "635"
+	"id" "665"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 0 0"
@@ -8279,7 +8617,7 @@ entity
 }
 entity
 {
-	"id" "636"
+	"id" "666"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 90 0"
@@ -8299,7 +8637,7 @@ entity
 }
 entity
 {
-	"id" "637"
+	"id" "667"
 	"classname" "prop_static"
 	"model" "models/props_c17/concrete_barrier001a.mdl"
 	"angles" "0 0 0"
@@ -8319,7 +8657,7 @@ entity
 }
 entity
 {
-	"id" "638"
+	"id" "668"
 	"classname" "prop_static"
 	"model" "models/props_c17/lamppost03a_off.mdl"
 	"angles" "0 45 0"
@@ -8339,7 +8677,7 @@ entity
 }
 entity
 {
-	"id" "639"
+	"id" "669"
 	"classname" "prop_static"
 	"model" "models/props_c17/lamppost03a_off.mdl"
 	"angles" "0 135 0"
@@ -8359,7 +8697,7 @@ entity
 }
 entity
 {
-	"id" "640"
+	"id" "670"
 	"classname" "prop_static"
 	"model" "models/props_c17/lamppost03a_off.mdl"
 	"angles" "0 -135 0"
@@ -8379,7 +8717,7 @@ entity
 }
 entity
 {
-	"id" "641"
+	"id" "671"
 	"classname" "prop_static"
 	"model" "models/props_c17/lamppost03a_off.mdl"
 	"angles" "0 -45 0"
@@ -8399,7 +8737,7 @@ entity
 }
 entity
 {
-	"id" "642"
+	"id" "672"
 	"classname" "prop_static"
 	"model" "models/props_c17/lamppost03a_off.mdl"
 	"angles" "0 -90 0"
@@ -8419,7 +8757,7 @@ entity
 }
 entity
 {
-	"id" "643"
+	"id" "673"
 	"classname" "prop_static"
 	"model" "models/props_c17/lamppost03a_off.mdl"
 	"angles" "0 0 0"
@@ -8439,7 +8777,7 @@ entity
 }
 entity
 {
-	"id" "644"
+	"id" "674"
 	"classname" "prop_static"
 	"model" "models/props_c17/lamppost03a_off.mdl"
 	"angles" "0 90 0"
@@ -8459,7 +8797,7 @@ entity
 }
 entity
 {
-	"id" "645"
+	"id" "675"
 	"classname" "prop_static"
 	"model" "models/props_c17/lamppost03a_off.mdl"
 	"angles" "0 180 0"
@@ -8479,7 +8817,7 @@ entity
 }
 entity
 {
-	"id" "646"
+	"id" "676"
 	"classname" "light_environment"
 	"angles" "0 225 0"
 	"pitch" "-50"
@@ -8501,7 +8839,7 @@ entity
 }
 entity
 {
-	"id" "647"
+	"id" "677"
 	"classname" "env_cubemap"
 	"cubemapsize" "0"
 	"origin" "-2048 -2400 64"
@@ -8515,7 +8853,7 @@ entity
 }
 entity
 {
-	"id" "648"
+	"id" "678"
 	"classname" "env_cubemap"
 	"cubemapsize" "0"
 	"origin" "0 2400 64"

@@ -4,7 +4,7 @@
 // Includes the stock hl2mp FGD (hl2mp.fgd, which itself includes halflife2.fgd),
 // so both must sit in the same folder as this file (the SDK's bin folder).
 // Keep this file in sync with src/game/server/hl2mp/kart_race_entities.cpp,
-// kart_racing_line.cpp and kart_item_box.cpp:
+// kart_racing_line.cpp, kart_leader_camera.cpp and kart_item_box.cpp:
 // every keyvalue, input and output in the code must be listed here.
 //=============================================================================
 
@@ -19,8 +19,57 @@
 	music(string) : "Music" : "music/hl2_song20_submix0.mp3" : "Race music, played from GO until the player finishes (then a short finish sting). An HL2 track with a Kart.Music.* entry in scripts/game_sounds_kart.txt, by file (music/hl2_song20_submix0.mp3, music/hl2_song20_submix4.mp3, music/hl2_song14.mp3, music/hl2_song16.mp3, music/hl2_song29.mp3, music/hl2_song3.mp3) or by entry name (Kart.Music.hl2_song14). Empty uses music/hl2_song20_submix0.mp3; 'none' plays no music. Players set the volume with kart_music_volume."
 	music_final(string) : "Final lap music" : "" : "Optional: the music cross-fades to this track when the player starts the final lap (after the final lap jingle), usually a faster variant of 'Music'. Named the same way: music/hl2_song20_submix4.mp3 or Kart.Music.hl2_song20_submix4. Empty keeps playing 'Music'. Not used in 1-lap races."
 
+	output OnRaceReset(void) : "Fired once before the next race when one was run or its countdown had begun: restore doors and gates here. Not fired before the first race on the map."
+	output OnCountdownStart(void) : "Fired when the countdown begins, with the karts on the grid."
 	output OnRaceStart(void) : "Fired at GO, when the countdown of each race ends."
-	output OnRaceFinish(void) : "Fired when the first kart finishes; activator is the winner."
+	output OnLeaderLap(integer) : "Fired when the first kart starts each lap, 1 to laps; the parameter is the lap number, the activator the kart."
+	output OnFinalLap(void) : "Fired when the first kart starts the last lap; activator is the kart."
+	output OnFirstFinish(void) : "Fired when the first kart finishes; activator is the winner."
+	output OnRaceFinish(void) : "The same as OnFirstFinish, under its older name."
+	output OnRaceEnd(void) : "Fired when every kart has finished or the finish timeout ran out, as the results come up."
+]
+
+@PointClass base(Targetname, Parentname, Angles) studioprop("models/editor/camera.mdl") = kart_leader_camera :
+	"A point_camera that chases the race leader, for func_monitor screens: set the func_monitor's target to this entity's name. Where you place it is its view while nobody races."
+[
+	spawnflags(Flags) =
+	[
+		1 : "Start Off" : 0
+	]
+
+	chase_distance(float) : "Chase distance" : "220" : "Units behind the leader."
+	chase_height(float) : "Chase height" : "100" : "Units above the leader."
+	chase_side(float) : "Chase side offset" : "0" : "Units to the leader's right (negative: left)."
+	look_height(float) : "Look height" : "32" : "The camera looks at the point this many units above the leader's origin."
+	blend_time(float) : "Blend time" : "0.75" : "Seconds to glide to a new leader. 0 always cuts."
+	cut_distance(float) : "Cut distance" : "1024" : "When the new leader's view is further away than this, the camera cuts instead of gliding."
+	hold_time(float) : "Hold time" : "1" : "Seconds a kart has to stay in the lead before the camera moves to it."
+
+	FOV(float) : "FOV" : "90" : "Field of view in degrees."
+	UseScreenAspectRatio(choices) : "Screen Aspect Ratio" : 0 =
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+	fogEnable(choices) : "Fog Enable" : 0 =
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+	fogColor(color255) : "Fog Color" : "0 0 0"
+	fogStart(float) : "Fog Start" : "2048" : "The near fog plane."
+	fogEnd(float) : "Fog End" : "4096" : "The far fog/clipping plane."
+	fogMaxDensity(float) : "Fog Max Density [0..1]" : "1" : "The maximum fog density. 0=no fog, 1=full fog."
+	fogRadial(choices) : "Use Radial Fog?" : 0 =
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+
+	input ChangeFOV(string) : "Changes the FOV over time: <FOV> <seconds>."
+	input SetOnAndTurnOthersOff(void) : "Turn this camera on, and every other camera off."
+	input SetOn(void) : "Turn this camera on."
+	input SetOff(void) : "Turn this camera off."
 ]
 
 @PointClass base(Targetname, Angles) studio("models/buggy.mdl") size(-32 -32 0, 32 32 48) color(0 200 0) = kart_start :

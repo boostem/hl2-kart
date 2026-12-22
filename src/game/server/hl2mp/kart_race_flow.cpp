@@ -568,6 +568,24 @@ void CHL2MPRules::KartNewRace( KartRaceState_t state )
 	KartSetState( state, flEndTime );
 
 	KartRace_RespawnOnGrid( order );
+
+	if ( !pManager )
+		return;
+
+	// Fired on the new manager, after CleanUpMap dropped the old one's queued
+	// outputs. Not for the countdown's own cleanup when the wait before it
+	// was already reset.
+	if ( m_bKartMapStaged )
+	{
+		m_bKartMapStaged = false;
+		pManager->FireRaceReset();
+	}
+
+	if ( state == KART_RACE_STATE_COUNTDOWN )
+	{
+		m_bKartMapStaged = true;
+		pManager->FireCountdownStart();
+	}
 }
 
 //-----------------------------------------------------------------------------
@@ -660,6 +678,11 @@ void CHL2MPRules::KartShowResults( void )
 		UTIL_ClientPrintAll( HUD_PRINTTALK, "%s1", szLine );
 		Msg( "  %s\n", szLine );
 	}
+
+	if ( KartRaceManager() )
+	{
+		KartRaceManager()->FireRaceEnd();
+	}
 }
 
 //-----------------------------------------------------------------------------
@@ -710,6 +733,14 @@ void CHL2MPRules::OnKartRaceReset( void )
 		// Marked first, so the spectators back on the track race this one.
 		KartMarkInRace();
 		KartRespawnSpectators();
+
+		// The map starts over too: restored, then GO again.
+		CKartRaceManager *pManager = KartRaceManager();
+		if ( pManager )
+		{
+			pManager->FireRaceReset();
+			pManager->StartRace();
+		}
 	}
 }
 
