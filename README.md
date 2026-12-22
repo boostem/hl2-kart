@@ -12,6 +12,16 @@ cd src && ./buildallprojects
 
 Before you open a pull request, run `tools/check.sh` ([docs/contributing.md](docs/contributing.md#before-you-open-a-pr)).
 
+## Install (Linux)
+
+To build and install into your Steam library:
+
+```sh
+./install.sh --from-source
+```
+
+See [`docs/playing.md`](docs/playing.md#install) for the other options (`--link`, `--uninstall`, `--dry-run`).
+
 ## Run
 
 Steam must be running and signed in.

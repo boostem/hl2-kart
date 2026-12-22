@@ -5,19 +5,52 @@ other with them; bots fill empty slots.
 
 ## Requirements
 
-- Steam, signed in.
+HL2 Kart is **Linux-only for now**: there are no Windows binaries and no Windows installer.
+
+- A 64-bit Linux PC (CachyOS, Arch and the like) or a Steam Deck, with the **native Linux Steam** client (or its
+  Flatpak), signed in.
 - **Source SDK Base 2013 Multiplayer** (Steam app 243750). It is free: in the Steam library, switch the filter to
-  *Tools* and install it. HL2 Kart uses its HL2 and HL2:DM content, so the package is small.
-- A 64-bit Linux or Windows PC. The release zip has the Linux binaries; Windows players need the Windows build of
-  `client.dll` and `server.dll` in `bin/x64/` (see `bin/README.txt` in the zip and [`release.md`](release.md)).
+  *Tools* and install it. HL2 Kart uses its HL2 and HL2:DM content, so the package is small. It must be the Linux
+  version: don't force a compatibility tool (Proton) on it.
 
 ## Install
 
-1. Download `hl2kart-<version>.zip` from the releases page.
-2. Unzip it into Steam's `sourcemods/` folder so you get `sourcemods/hl2kart/gameinfo.txt`:
-   - Linux: `~/.local/share/Steam/steamapps/sourcemods/`
-   - Windows: `C:\Program Files (x86)\Steam\steamapps\sourcemods\`
-3. Restart Steam. **HL2 Kart** shows up in your library; launch it from there.
+On a Steam Deck, do this in Desktop Mode. From a release, unzip `hl2kart-<version>.zip` anywhere and run:
+
+```sh
+bash hl2kart/install.sh
+```
+
+From a checkout (needs podman and git), build and install in one step:
+
+```sh
+./install.sh --from-source
+```
+
+The script finds Steam, checks the SDK is there (and opens Steam's install window if not), and copies the mod to
+`steamapps/sourcemods/hl2kart`. It downloads nothing and needs no root. Then restart Steam: **HL2 Kart** is in your
+library; launch it from there. It needs no launch options.
+
+| Option | Does |
+| --- | --- |
+| `--from-source` | Checkout only: run `src/buildallprojects`, then install the result |
+| `--link` | Install a symlink to the mod folder (`game/mod_hl2mp` in a checkout) instead of a copy, so a rebuild needs no reinstall |
+| `--uninstall` | Remove HL2 Kart from `sourcemods/`, including your settings in a copied install |
+| `--dry-run` | Say what would happen and change nothing |
+| `-y`, `--yes` | Don't ask before replacing or removing an install |
+
+Running it again updates the install. It asks first, and keeps your `cfg/config.cfg`, video settings, screenshots,
+downloads and `custom/` folder; other changes in the installed folder, such as an edited `cfg/server.cfg`, are
+overwritten. If Steam is somewhere the script doesn't look, run it with `STEAM_DIR=<folder holding steamapps/>`.
+
+With **Flatpak Steam**, `--link` also needs the sandbox to see your checkout; the script prints the `flatpak override`
+command.
+
+To install by hand instead, unzip the release into Steam's `sourcemods/` folder, so you get
+`sourcemods/hl2kart/gameinfo.txt`, and restart Steam:
+
+- Native: `~/.local/share/Steam/steamapps/sourcemods/`
+- Flatpak: `~/.var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/sourcemods/`
 
 ## Controls
 

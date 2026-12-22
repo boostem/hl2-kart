@@ -13,8 +13,11 @@
 # resource and scripts stay loose. The build fails if the VPK holds any path
 # that one of the SDK's own VPKs also holds, so no Valve file ships.
 #
+# The zip also gets install.sh (the Linux installer), inside the mod folder.
+#
 # Environment overrides: SDK_DIR (the Source SDK Base 2013 Multiplayer
-# install, found in the Steam libraries by default), RELEASE_NAME (hl2kart).
+# install, found in the Steam libraries by default), RELEASE_NAME (hl2kart),
+# RELEASE_OUT (release/), RELEASE_NO_ZIP=1 (stage only, as install.sh does).
 
 set -euo pipefail
 
@@ -23,7 +26,7 @@ MOD_SRC="$REPO/game/mod_hl2mp"
 NAME=${RELEASE_NAME:-hl2kart}
 VERSION=$(tr -d '[:space:]' < "$REPO/VERSION")
 COMMIT=$(git -C "$REPO" rev-parse --short HEAD)
-OUT="$REPO/release"
+OUT=${RELEASE_OUT:-$REPO/release}
 STAGE="$OUT/build/$NAME"
 PAK_DIR="$OUT/build/${NAME}_pak"
 ZIP="$OUT/$NAME-$VERSION.zip"
@@ -114,6 +117,8 @@ sed -e "s#mod_hl2mp/custom/\*#|gameinfo_path|custom/*#" \
 grep -q "${NAME}_pak.vpk" "$STAGE/gameinfo.txt" || die "could not add the VPK to gameinfo.txt"
 grep -q 'mod_hl2mp' "$STAGE/gameinfo.txt" && die "gameinfo.txt still refers to mod_hl2mp"
 
+cp "$REPO/install.sh" "$STAGE/install.sh"
+
 cat > "$STAGE/steam.inf" <<INF
 PatchVersion=$VERSION
 ClientVersion=$VERSION
@@ -147,6 +152,11 @@ if grep -v -E '^(materials|models|sound|particles|shaders)/' <<<"$listing"; then
 	die "unexpected paths in the VPK (above)"
 fi
 echo "VPK: $(wc -l <<<"$listing") files, none of them Valve paths"
+
+if [[ -n ${RELEASE_NO_ZIP:-} ]]; then
+	echo "Staged $STAGE"
+	exit 0
+fi
 
 ( cd "$OUT/build" && python3 -m zipfile -c "$ZIP" "$NAME" )
 echo "Wrote $ZIP ($(du -h "$ZIP" | cut -f1))"
