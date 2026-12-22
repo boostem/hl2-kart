@@ -268,7 +268,8 @@ void CKartGameMovement::KartPlayerMove( void )
 //			m_flKartDriftBlend, m_flKartDriftTime, m_flKartHopTime), the
 //			mini-turbo charge (m_flKartDriftCharge, m_nKartDriftTier), the boost
 //			(m_flKartBoostEndTime, m_flKartBoostScale), the boost pads
-//			(m_nKartPadsTouched, m_flKartPadNextBoost) and the hit reaction
+//			(m_nKartPadsTouched, m_flKartPadNextBoost), the slipstream
+//			(m_flKartDraftCharge, m_flKartDraftEndTime) and the hit reaction
 //			(m_nKartHitState, m_flKartHitEndTime) on the player, all predicted.
 //			Tuning: replicated convars, the same value on both sides.
 //			Time: gpGlobals->frametime, which is TICK_INTERVAL on both sides, and
@@ -340,6 +341,8 @@ void CKartGameMovement::KartMove( void )
 		pKart->m_nKartDriftTier = 0;
 		pKart->m_flKartBoostEndTime = 0.0f;
 	}
+
+	KartUpdateDraft( !bFrozen && nHit == KART_HIT_NONE, flFrametime );
 
 	pKart->m_nKartSteer = RoundFloatToInt( flSteer * KART_NET_STEER_MAX );	// only drawn: the wheels and steering wheel turn with it
 
@@ -588,6 +591,128 @@ void CKartGameMovement::KartMove( void )
 	pKart->m_vecKartGroundNormal = KartGroundNormal();
 }
 
+#ifndef CLIENT_DLL
+
+// Most a follower's direction of travel may differ from the leader's, as a cosine
+// (45 degrees), and the steepest line between the two (rise over run).
+#define KART_DRAFT_MIN_ALIGN	0.707f
+#define KART_DRAFT_MAX_SLOPE	0.5f
+
+//-----------------------------------------------------------------------------
+// Purpose: The nearest kart whose slipstream the current player is in: within
+//			kart_draft_range_min to _max behind it and kart_draft_angle of
+//			straight behind, both above kart_draft_min_speed and going roughly
+//			the same way, with no wall between. "Behind" goes by the leader's
+//			direction of travel, so a drifting kart's slipstream trails its path
+//			and not its tail.
+//-----------------------------------------------------------------------------
+CHL2MP_Player *CKartGameMovement::KartFindDraftLeader( void )
+{
+	CHL2MP_Player *pKart = GetKartPlayer();
+
+	const float flRangeMax = kart_draft_range_max.GetFloat();
+	const float flAngle = kart_draft_angle.GetFloat();
+	if ( kart_draft_bonus.GetFloat() <= 0.0f || flRangeMax <= 0.0f || flAngle <= 0.0f )
+		return NULL;
+
+	const float flMinSpeed = kart_max_speed.GetFloat() * kart_draft_min_speed.GetFloat();
+	if ( pKart->GetKartSpeed() <= flMinSpeed )
+		return NULL;
+
+	const float flMinCos = cos( DEG2RAD( MIN( flAngle, 90.0f ) ) );
+	const Vector vecOrigin = mv->GetAbsOrigin();
+	const Vector vecDir = KartForward( pKart->GetKartYaw() - pKart->GetKartSlipAngle() );
+
+	CHL2MP_Player *pBest = NULL;
+	float flBestDist = flRangeMax;
+
+	for ( int i = 1; i <= gpGlobals->maxClients; i++ )
+	{
+		CHL2MP_Player *pLeader = ToHL2MPPlayer( UTIL_PlayerByIndex( i ) );
+		if ( !pLeader || pLeader == pKart || !pLeader->IsInKart() || !pLeader->IsAlive() || pLeader->IsObserver() )
+			continue;
+
+		if ( pLeader->GetKartSpeed() <= flMinSpeed )
+			continue;
+
+		Vector vecToLeader = pLeader->GetAbsOrigin() - vecOrigin;
+		const float flRise = fabs( vecToLeader.z );
+		vecToLeader.z = 0.0f;
+		const float flDist = VectorNormalize( vecToLeader );
+		if ( flDist < kart_draft_range_min.GetFloat() || flDist > flBestDist || flRise > flDist * KART_DRAFT_MAX_SLOPE )
+			continue;
+
+		const Vector vecLeaderDir = KartForward( pLeader->GetKartYaw() - pLeader->GetKartSlipAngle() );
+		if ( DotProduct( vecToLeader, vecLeaderDir ) < flMinCos || DotProduct( vecDir, vecLeaderDir ) < KART_DRAFT_MIN_ALIGN )
+			continue;
+
+		trace_t tr;
+		UTIL_TraceLine( vecOrigin + KART_VIEW, pLeader->GetAbsOrigin() + KART_VIEW, MASK_SOLID_BRUSHONLY, pKart, COLLISION_GROUP_NONE, &tr );
+		if ( tr.fraction < 1.0f )
+			continue;
+
+		pBest = pLeader;
+		flBestDist = flDist;
+	}
+
+	return pBest;
+}
+
+#endif // !CLIENT_DLL
+
+//-----------------------------------------------------------------------------
+// Purpose: Slipstream for one tick, before the speed.
+//
+//			Whether the kart is in one (m_bKartInDraft) depends on the other
+//			karts, which the client only has interpolated, in the past. So the
+//			server decides it and networks it, and prediction runs on the last
+//			value received. Everything that follows from it is predicted here:
+//			kart_draft_charge_time in the slipstream starts the bonus
+//			(m_flKartDraftEndTime), which staying in it keeps up and which runs
+//			out kart_draft_linger after leaving. Leaving loses the charge, but
+//			coming back while the bonus still runs renews it.
+//-----------------------------------------------------------------------------
+void CKartGameMovement::KartUpdateDraft( bool bAllowed, float flFrametime )
+{
+	CHL2MP_Player *pKart = GetKartPlayer();
+
+#ifndef CLIENT_DLL
+	CHL2MP_Player *pLeader = bAllowed ? KartFindDraftLeader() : NULL;
+	pKart->m_bKartInDraft = ( pLeader != NULL );
+#endif
+
+	if ( !bAllowed || kart_draft_bonus.GetFloat() <= 0.0f )
+	{
+		pKart->m_flKartDraftCharge = 0.0f;
+		pKart->m_flKartDraftEndTime = 0.0f;
+		return;
+	}
+
+	if ( !pKart->m_bKartInDraft )
+	{
+		pKart->m_flKartDraftCharge = 0.0f;
+		return;
+	}
+
+	// The charge stops at full, so it isn't networked every tick of a long tow.
+	const float flChargeTime = MAX( kart_draft_charge_time.GetFloat(), 0.0f );
+	const bool bHadBonus = pKart->HasKartDraftBonus();
+	pKart->m_flKartDraftCharge = bHadBonus ? flChargeTime : MIN( pKart->m_flKartDraftCharge + flFrametime, flChargeTime );
+
+	if ( pKart->m_flKartDraftCharge >= flChargeTime )
+	{
+		// At least this tick, so a linger of 0 still gives the bonus in the slipstream.
+		pKart->m_flKartDraftEndTime = gpGlobals->curtime + MAX( kart_draft_linger.GetFloat(), 2.0f * flFrametime );
+
+#ifndef CLIENT_DLL
+		if ( !bHadBonus && kart_debug_server.GetBool() )
+		{
+			Msg( "[kart] %s: slipstream bonus behind %s\n", pKart->GetPlayerName(), pLeader->GetPlayerName() );
+		}
+#endif
+	}
+}
+
 //-----------------------------------------------------------------------------
 // Purpose: Whether the kart is on off-road ground and not boosting. Worked out
 //			from the predicted origin every tick, so there is no state to network.
@@ -767,7 +892,7 @@ void CKartGameMovement::KartTouchBoostPads( void )
 //			Above top speed (a boost just ended) it slows back down to it at
 //			kart_boost_decay whatever the throttle, or harder when braking.
 //			Top speed is kart_max_speed times the kart's top speed scale (kart
-//			bots' difficulty and rubber-banding), and kart_offroad_speed_scale
+//			bots' difficulty and rubber-banding), plus the slipstream bonus, times kart_offroad_speed_scale
 //			off-road: driving onto grass slows the kart like a boost ending does.
 //			Braking and reversing are the same everywhere. A hard turn takes flScrub
 //			of the top speed off: above what is left the kart slows down to it,
@@ -777,7 +902,12 @@ float CKartGameMovement::KartUpdateSpeed( float flSpeed, float flThrottle, bool 
 {
 	CHL2MP_Player *pKart = GetKartPlayer();
 
-	const float flMaxSpeed = kart_max_speed.GetFloat() * pKart->GetKartTopSpeedScale() * ( bOffroad ? kart_offroad_speed_scale.GetFloat() : 1.0f );
+	float flMaxSpeed = kart_max_speed.GetFloat() * pKart->GetKartTopSpeedScale() * ( bOffroad ? kart_offroad_speed_scale.GetFloat() : 1.0f );
+	if ( pKart->HasKartDraftBonus() )
+	{
+		flMaxSpeed *= 1.0f + kart_draft_bonus.GetFloat();
+	}
+
 	const float flAccelScale = bOffroad ? kart_offroad_accel_scale.GetFloat() : 1.0f;
 	if ( flSpeed > flMaxSpeed )
 	{

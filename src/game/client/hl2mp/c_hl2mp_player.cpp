@@ -82,6 +82,7 @@ ConVar kart_boost_cam_pullback( "kart_boost_cam_pullback", "30", FCVAR_ARCHIVE, 
 ConVar kart_boost_cam_blend( "kart_boost_cam_blend", "0.2", FCVAR_ARCHIVE, "Seconds the boost FOV kick and pull-back take to ease in and out." );
 ConVar kart_boost_fx( "kart_boost_fx", "1", FCVAR_ARCHIVE, "Draw the boost exhaust flame and mini-turbo drift sparks on karts." );
 ConVar kart_offroad_fx( "kart_offroad_fx", "1", FCVAR_ARCHIVE, "Draw dust from the rear wheels of karts driving off-road." );
+ConVar kart_draft_fx( "kart_draft_fx", "1", FCVAR_ARCHIVE, "Draw faint wind streaks around your kart while it has the slipstream bonus." );
 ConVar kart_tilt_smooth( "kart_tilt_smooth", "10", FCVAR_ARCHIVE, "How quickly a kart's model pitches and rolls to the ground under it. Higher is snappier, 0 draws karts level." );
 ConVar kart_body_roll( "kart_body_roll", "4", FCVAR_ARCHIVE, "Degrees a kart's body rolls out of a full turn at speed. 0 is off.", true, 0.0f, true, 30.0f );
 ConVar kart_body_drift_lean( "kart_body_drift_lean", "4", FCVAR_ARCHIVE, "Extra degrees a kart's body leans out of the turn while drifting. 0 is off.", true, 0.0f, true, 30.0f );
@@ -124,6 +125,9 @@ BEGIN_RECV_TABLE_NOBASE( C_HL2MP_Player, DT_HL2MPLocalPlayerExclusive )
 	RecvPropFloat( RECVINFO( m_flKartBoostScale ) ),
 	RecvPropInt( RECVINFO( m_nKartPadsTouched ) ),
 	RecvPropArray3( RECVINFO_ARRAY( m_flKartPadNextBoost ), RecvPropFloat( RECVINFO( m_flKartPadNextBoost[0] ) ) ),
+	RecvPropBool( RECVINFO( m_bKartInDraft ) ),
+	RecvPropFloat( RECVINFO( m_flKartDraftCharge ) ),
+	RecvPropFloat( RECVINFO( m_flKartDraftEndTime ) ),
 	RecvPropVector( RECVINFO( m_vecKartGroundNormal ) ),
 END_RECV_TABLE()
 
@@ -198,6 +202,9 @@ BEGIN_PREDICTION_DATA( C_HL2MP_Player )
 	DEFINE_PRED_FIELD_TOL( m_flKartBoostScale, FIELD_FLOAT, FTYPEDESC_INSENDTABLE, 0.001f ),
 	DEFINE_PRED_FIELD( m_nKartPadsTouched, FIELD_INTEGER, FTYPEDESC_INSENDTABLE ),
 	DEFINE_PRED_ARRAY_TOL( m_flKartPadNextBoost, FIELD_FLOAT, KART_MAX_BOOST_PADS, FTYPEDESC_INSENDTABLE, 0.001f ),
+	// m_bKartInDraft is left out on purpose: prediction never changes it, it reads the server's latest.
+	DEFINE_PRED_FIELD_TOL( m_flKartDraftCharge, FIELD_FLOAT, FTYPEDESC_INSENDTABLE, 0.001f ),
+	DEFINE_PRED_FIELD_TOL( m_flKartDraftEndTime, FIELD_FLOAT, FTYPEDESC_INSENDTABLE, 0.001f ),
 	DEFINE_PRED_FIELD_TOL( m_vecKartGroundNormal, FIELD_VECTOR, FTYPEDESC_INSENDTABLE, 0.01f ),
 	DEFINE_PRED_FIELD( m_nKartHitState, FIELD_INTEGER, FTYPEDESC_INSENDTABLE ),
 	DEFINE_PRED_FIELD_TOL( m_flKartHitEndTime, FIELD_FLOAT, FTYPEDESC_INSENDTABLE, 0.001f ),
@@ -274,6 +281,9 @@ C_HL2MP_Player::C_HL2MP_Player() : m_PlayerAnimState( this ), m_iv_angEyeAngles(
 	{
 		m_flKartPadNextBoost.Set( i, 0.0f );
 	}
+	m_bKartInDraft = false;
+	m_flKartDraftCharge = 0.0f;
+	m_flKartDraftEndTime = 0.0f;
 	m_vecKartGroundNormal.Init( 0.0f, 0.0f, 1.0f );
 	m_vecKartTiltNormal.Init( 0.0f, 0.0f, 1.0f );
 	m_flKartTiltTime = 0.0f;
@@ -310,6 +320,7 @@ C_HL2MP_Player::C_HL2MP_Player() : m_PlayerAnimState( this ), m_iv_angEyeAngles(
 	m_flKartExhaustAccum = 0.0f;
 	m_flKartSparkAccum = 0.0f;
 	m_flKartDustAccum = 0.0f;
+	m_flKartDraftAccum = 0.0f;
 
 	m_flKartCamYaw = 0.0f;
 	m_flKartCamYawVel = 0.0f;
@@ -596,6 +607,7 @@ void C_HL2MP_Player::ClientThink( void )
 	UpdateKartSkidmarks();
 	UpdateKartBoostFX();
 	UpdateKartOffroadFX();
+	UpdateKartDraftFX();
 
 	if ( IsLocalPlayer() && kart_debug.GetBool() )
 	{
@@ -649,6 +661,9 @@ void C_HL2MP_Player::DrawKartDebugOverlay( void )
 	DebugRow( "charge/tier", "%.2f / %d", m_flKartDriftCharge, m_nKartDriftTier );
 	DebugRow( "boost left", "%.2f", MAX( 0.0f, m_flKartBoostEndTime - gpGlobals->curtime ) );
 	DebugRow( "boost scale", "%.2f", IsKartBoosting() ? m_flKartBoostScale : 1.0f );
+	DebugRow( "slipstream", "%s, charge %.2f / %.2f, bonus %s %.2fs", m_bKartInDraft ? "in" : "out",
+		m_flKartDraftCharge, kart_draft_charge_time.GetFloat(), HasKartDraftBonus() ? "ON" : "off",
+		MAX( 0.0f, m_flKartDraftEndTime - gpGlobals->curtime ) );
 	DebugRow( "hop airtime", "%.2f", m_flKartHopTime );
 
 	// Items
@@ -1922,6 +1937,69 @@ void C_HL2MP_Player::EmitKartExhaust( int nCount )
 			pParticle->m_flRoll = RandomFloat( 0.0f, 360.0f );
 			pParticle->m_flRollDelta = RandomFloat( -4.0f, 4.0f );
 		}
+	}
+}
+
+// Slipstream wind streaks: how many per second, and the air's speed past the kart
+// on top of the kart's own.
+#define KART_DRAFT_STREAK_RATE	30.0f
+#define KART_DRAFT_STREAK_SPEED	400.0f
+
+//-----------------------------------------------------------------------------
+// Purpose: Faint white streaks blowing back past the local kart while it has the
+//			slipstream bonus. They start ahead of the kart, in an arch over it
+//			and to its sides that keeps the road in the middle clear.
+//-----------------------------------------------------------------------------
+void C_HL2MP_Player::UpdateKartDraftFX( void )
+{
+	if ( !IsLocalPlayer() || !kart_draft_fx.GetBool() || !IsInKart() || !IsAlive() || !HasKartDraftBonus() )
+	{
+		m_flKartDraftAccum = 0.0f;
+		return;
+	}
+
+	if ( !m_pKartDraftEmitter )
+	{
+		m_pKartDraftEmitter = CTrailParticles::Create( "C_HL2MP_Player::KartDraftFX" );
+		if ( !m_pKartDraftEmitter )
+			return;
+
+		// No gravity and no collision.
+		m_pKartDraftEmitter->Setup( GetAbsOrigin(), NULL, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, bitsPARTICLE_TRAIL_FADE, true );
+	}
+	m_pKartDraftEmitter->SetSortOrigin( GetAbsOrigin() );
+
+	m_flKartDraftAccum += gpGlobals->frametime * KART_DRAFT_STREAK_RATE;
+	int nCount = (int)m_flKartDraftAccum;
+	m_flKartDraftAccum -= nCount;
+	nCount = MIN( nCount, KART_FX_MAX_PER_THINK );
+	if ( nCount <= 0 )
+		return;
+
+	// Along the kart's travel, not its nose, so the wind blows right in a drift.
+	Vector vecForward, vecRight, vecUp;
+	AngleVectors( QAngle( 0, m_flKartYaw - m_flKartSlipAngle, 0 ), &vecForward, &vecRight, &vecUp );
+
+	PMaterialHandle hStreak = m_pKartDraftEmitter->GetPMaterial( "effects/kart_glow" );
+
+	for ( int i = 0; i < nCount; i++ )
+	{
+		float flSin, flCos;
+		SinCos( DEG2RAD( RandomFloat( 0.0f, 180.0f ) ), &flSin, &flCos );
+		const float flRadius = RandomFloat( 55.0f, 100.0f );
+		Vector vecPos = GetAbsOrigin() + vecForward * RandomFloat( 80.0f, 200.0f )
+			+ vecRight * ( flCos * flRadius ) + vecUp * ( 16.0f + flSin * flRadius );
+
+		TrailParticle *pStreak = (TrailParticle *)m_pKartDraftEmitter->AddParticle( sizeof( TrailParticle ), hStreak, vecPos );
+		if ( !pStreak )
+			break;
+
+		pStreak->m_vecVelocity = vecForward * -KART_DRAFT_STREAK_SPEED;
+		pStreak->m_flLifetime = 0.0f;
+		pStreak->m_flDieTime = RandomFloat( 0.25f, 0.4f );
+		pStreak->m_flLength = RandomFloat( 0.15f, 0.3f );	// seconds of travel: 60 to 120 units
+		pStreak->m_flWidth = RandomFloat( 1.5f, 3.0f );
+		Color32Init( pStreak->m_color, 255, 255, 255, 70 );
 	}
 }
 

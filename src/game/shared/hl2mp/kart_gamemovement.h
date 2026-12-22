@@ -72,6 +72,15 @@ protected:
 	// How fast the velocity turns toward the heading (fraction per second) for a speed.
 	static float	KartGrip( float flSpeed );
 
+	// Slipstream charge and bonus for one tick. bAllowed is false for a kart that
+	// is frozen or hit, which loses both.
+	void			KartUpdateDraft( bool bAllowed, float flFrametime );
+
+#ifndef CLIENT_DLL
+	// The kart whose slipstream the current player is in, NULL when in none.
+	CHL2MP_Player	*KartFindDraftLeader( void );
+#endif
+
 	// Hop and drift state for one tick: starts a hop (which takes the kart off
 	// the ground, so bOnGround can change), enters, keeps or ends the drift and
 	// eases the drift blend in or out.

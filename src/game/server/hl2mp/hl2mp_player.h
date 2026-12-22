@@ -127,6 +127,11 @@ public:
 	float GetKartBoostScale( void ) const { return m_flKartBoostScale; }
 	void KartGiveBoost( float flDuration, float flSpeedScale );
 
+	// Slipstream: in another kart's (decided by the server), and the top speed bonus
+	// it gives after a while. See CKartGameMovement::KartUpdateDraft.
+	bool IsInKartDraft( void ) const { return m_bKartInDraft; }
+	bool HasKartDraftBonus( void ) const { return gpGlobals->curtime < m_flKartDraftEndTime; }
+
 	// Kart hit reactions (spin-out, stun). The state is predicted: the kart
 	// movement plays it out and ends it. Entry is server-only, see KartApplyHit.
 	int GetKartHitState( void ) const { return m_nKartHitState; }
@@ -282,6 +287,9 @@ private:
 	CNetworkVar( float, m_flKartBoostScale );	// kart_max_speed multiplier of the current boost
 	CNetworkVar( int, m_nKartPadsTouched );		// boost pads the kart is in, a bit per pad slot
 	CNetworkArray( float, m_flKartPadNextBoost, KART_MAX_BOOST_PADS );	// per pad slot: time that pad may boost this kart again
+	CNetworkVar( bool, m_bKartInDraft );		// in another kart's slipstream, see CKartGameMovement::KartUpdateDraft
+	CNetworkVar( float, m_flKartDraftCharge );	// seconds in the slipstream, up to kart_draft_charge_time
+	CNetworkVar( float, m_flKartDraftEndTime );	// time the slipstream bonus ends, in the past when there is none
 	CNetworkVector( m_vecKartGroundNormal );	// normal of the ground under the kart, (0,0,1) in the air
 	CNetworkVar( int, m_nKartHitState );		// KartHitType being played out, KART_HIT_NONE when none
 	CNetworkVar( float, m_flKartHitEndTime );	// time the hit ends (and kart_hit_immunity starts counting)
