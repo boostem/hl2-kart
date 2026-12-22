@@ -36,7 +36,7 @@ VALVE = [
     "game/mod_hl2mp/scripts/*",
 ]
 # ...except these, which are ours (inside a Valve-derived directory).
-OURS_IN_VALVE_DIRS = ["game/mod_hl2mp/scripts/game_sounds_kart.txt"]
+OURS_IN_VALVE_DIRS = ["game/mod_hl2mp/scripts/game_sounds_kart.txt", "game/mod_hl2mp/scripts/kart_items.txt"]
 
 
 def match(path, pattern):

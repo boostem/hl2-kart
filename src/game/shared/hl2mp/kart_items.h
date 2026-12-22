@@ -1,7 +1,7 @@
 //========= Copyright Valve Corporation, All rights reserved. ============//
 //
 // Purpose: Kart item system, shared by the server, the client (HUD) and bots:
-//			the item list, the item table with the pick weights by race
+//			the item list, the item table with the built-in pick weights by race
 //			position, and the use input.
 //
 //			Items are server-authoritative and not predicted. Per-player item
@@ -73,7 +73,7 @@ struct KartItemInfo_t
 	const char *pszDisplayName;
 	const char *pszModel;		// what it looks like in the world (assets_src/items/); none: the item box
 	bool bBackward;				// can be thrown backwards
-	int nWeight[KART_ITEM_BUCKET_COUNT];	// relative chance in each bucket, 0 = never
+	int nDefaultWeight[KART_ITEM_BUCKET_COUNT];	// built-in relative chance in each bucket, 0 = never
 	int nCount[KART_ITEM_BUCKET_COUNT];		// uses given in each bucket, 1..KART_MAX_ITEM_COUNT
 #ifdef GAME_DLL
 	KartItemUseFn_t Use;
@@ -105,13 +105,6 @@ int KartItem_FromName( const char *pszName );
 int KartItem_GetBucket( int nPosition, int nRacers );
 const char *KartItem_GetBucketName( int bucket );
 
-// Total pick weight of a bucket.
-int KartItem_GetBucketWeight( int bucket );
-
-// Picks an item by weight for the bucket, uniformly when the bucket is
-// KART_ITEM_BUCKET_UNIFORM or has no weight at all.
-int KartItem_PickRandom( int bucket );
-
 // The use input: true when this command pressed the use button. bBackward is
 // set when it asks for a backward throw.
 bool KartItem_ReadUseInput( int nButtons, int nButtonsPressed, bool &bBackward );
@@ -123,6 +116,16 @@ extern ConVar kart_item_roulette_time;
 // Item box hooks, called by kart_item_box.
 bool KartPlayerHasItem( CHL2MP_Player *pPlayer );
 void KartGiveRandomItem( CHL2MP_Player *pPlayer );
+
+// Pick weights. They come from scripts/kart_items.txt, read at map start and by
+// kart_items_reload; the item table's when it is missing or malformed.
+//
+// Total pick weight of a bucket.
+int KartItem_GetBucketWeight( int bucket );
+
+// Picks an item by weight for the bucket, uniformly when the bucket is
+// KART_ITEM_BUCKET_UNIFORM.
+int KartItem_PickRandom( int bucket );
 
 // Lag compensation for projectile items. A projectile is thrown with the
 // other karts rewound to where its thrower saw them (StartLagCompensation

@@ -16,6 +16,8 @@
 #include "ilagcompensationmanager.h"
 #include "inetchannelinfo.h"
 #include "tier1/fmtstr.h"
+#include "tier1/utlbuffer.h"
+#include "filesystem.h"
 #endif
 
 // memdbgon must be the last include file in a .cpp file!!!
@@ -35,8 +37,9 @@ static bool KartItemUse_Buffer( CHL2MP_Player *pPlayer, bool bBackward );
 //	>> Item table
 // ##################################################################################
 // Weights by bucket: the leader gets defensive and weak items, the back of the
-// pack the strong ones. The balance pass (#46) tunes the weights with
-// kart_item_dump.
+// pack the strong ones. These are the built-in fallback: the server reads the
+// weights from scripts/kart_items.txt, which is where to tune them
+// (docs/item-odds.md).
 //
 // Models: original, built in Blender (assets_src/items/, see
 // docs/modeling-guide.md). The none row holds the item box's.
@@ -132,36 +135,6 @@ const char *KartItem_GetBucketName( int bucket )
 		return "uniform";
 
 	return s_pszBucketNames[bucket];
-}
-
-int KartItem_GetBucketWeight( int bucket )
-{
-	if ( bucket < 0 || bucket >= KART_ITEM_BUCKET_COUNT )
-		return 0;
-
-	int nTotal = 0;
-	for ( int i = KART_ITEM_NONE + 1; i < KART_ITEM_COUNT; i++ )
-	{
-		nTotal += MAX( 0, g_KartItems[i].nWeight[bucket] );
-	}
-	return nTotal;
-}
-
-int KartItem_PickRandom( int bucket )
-{
-	int nTotal = KartItem_GetBucketWeight( bucket );
-	if ( nTotal <= 0 )
-		return RandomInt( KART_ITEM_NONE + 1, KART_ITEM_COUNT - 1 );
-
-	int nRoll = RandomInt( 0, nTotal - 1 );
-	for ( int i = KART_ITEM_NONE + 1; i < KART_ITEM_COUNT; i++ )
-	{
-		nRoll -= MAX( 0, g_KartItems[i].nWeight[bucket] );
-		if ( nRoll < 0 )
-			return i;
-	}
-
-	return KART_ITEM_COUNT - 1;
 }
 
 bool KartItem_ReadUseInput( int nButtons, int nButtonsPressed, bool &bBackward )
@@ -337,6 +310,273 @@ float KartProj_GetLagSlop( CHL2MP_Player *pTarget )
 }
 
 // ##################################################################################
+//	>> Pick weights
+// ##################################################################################
+#define KART_ITEM_SCRIPT		"scripts/kart_items.txt"
+#define KART_ITEM_SCRIPT_ROOT	"KartItems"
+#define KART_ITEM_MAX_WEIGHT	100000	// keeps a bucket's total well inside an int
+
+typedef int KartItemWeights_t[KART_ITEM_COUNT][KART_ITEM_BUCKET_COUNT];
+
+static KartItemWeights_t s_nItemWeights;
+static bool s_bItemWeightsFromScript = false;
+
+static void KartItem_GetDefaultWeights( KartItemWeights_t weights )
+{
+	for ( int i = 0; i < KART_ITEM_COUNT; i++ )
+	{
+		V_memcpy( weights[i], g_KartItems[i].nDefaultWeight, sizeof( weights[i] ) );
+	}
+}
+
+// KeyValues accepts a truncated or unbalanced file and keeps what it could
+// read, so check the braces and quotes first. #include and #base are refused:
+// the file stands alone.
+static bool KartItem_CheckScriptSyntax( const char *pText, char *pszError, int nErrorSize )
+{
+	int nDepth = 0;
+	const char *p = pText;
+	while ( *p )
+	{
+		if ( V_isspace( (unsigned char)*p ) )
+		{
+			p++;
+		}
+		else if ( p[0] == '/' && p[1] == '/' )
+		{
+			while ( *p && *p != '\n' )
+				p++;
+		}
+		else if ( *p == '{' )
+		{
+			nDepth++;
+			p++;
+		}
+		else if ( *p == '}' )
+		{
+			if ( --nDepth < 0 )
+			{
+				V_strncpy( pszError, "a '}' without a '{'", nErrorSize );
+				return false;
+			}
+			p++;
+		}
+		else if ( *p == '"' )
+		{
+			p = strchr( p + 1, '"' );
+			if ( !p )
+			{
+				V_strncpy( pszError, "a quote is never closed", nErrorSize );
+				return false;
+			}
+			p++;
+		}
+		else
+		{
+			if ( *p == '#' )
+			{
+				V_strncpy( pszError, "#include and #base are not supported", nErrorSize );
+				return false;
+			}
+			while ( *p && !V_isspace( (unsigned char)*p ) && *p != '{' && *p != '}' && *p != '"' )
+				p++;
+		}
+	}
+
+	if ( nDepth != 0 )
+	{
+		V_strncpy( pszError, "a '{' is never closed", nErrorSize );
+		return false;
+	}
+	return true;
+}
+
+// Every item needs a weight for every bucket, once, and every bucket something
+// to pick.
+static bool KartItem_ParseWeights( KeyValues *pRoot, KartItemWeights_t weights, char *pszError, int nErrorSize )
+{
+	if ( V_stricmp( pRoot->GetName(), KART_ITEM_SCRIPT_ROOT ) || pRoot->GetNextKey() )
+	{
+		V_snprintf( pszError, nErrorSize, "expected a single \"%s\" block", KART_ITEM_SCRIPT_ROOT );
+		return false;
+	}
+
+	bool bSet[KART_ITEM_COUNT][KART_ITEM_BUCKET_COUNT] = {};
+	for ( KeyValues *pItem = pRoot->GetFirstSubKey(); pItem; pItem = pItem->GetNextKey() )
+	{
+		int item = KART_ITEM_NONE + 1;
+		while ( item < KART_ITEM_COUNT && V_stricmp( pItem->GetName(), g_KartItems[item].pszName ) )
+		{
+			item++;
+		}
+		if ( item == KART_ITEM_COUNT )
+		{
+			V_snprintf( pszError, nErrorSize, "unknown item \"%s\"", pItem->GetName() );
+			return false;
+		}
+
+		for ( KeyValues *pWeight = pItem->GetFirstSubKey(); pWeight; pWeight = pWeight->GetNextKey() )
+		{
+			int bucket = 0;
+			while ( bucket < KART_ITEM_BUCKET_COUNT && V_stricmp( pWeight->GetName(), s_pszBucketNames[bucket] ) )
+			{
+				bucket++;
+			}
+			if ( bucket == KART_ITEM_BUCKET_COUNT )
+			{
+				V_snprintf( pszError, nErrorSize, "\"%s\": unknown band \"%s\"", g_KartItems[item].pszName, pWeight->GetName() );
+				return false;
+			}
+			if ( bSet[item][bucket] )
+			{
+				V_snprintf( pszError, nErrorSize, "\"%s\": \"%s\" is given twice", g_KartItems[item].pszName, s_pszBucketNames[bucket] );
+				return false;
+			}
+
+			const char *pszValue = pWeight->GetFirstSubKey() ? "" : pWeight->GetString();
+			char *pszEnd = NULL;
+			long nWeight = strtol( pszValue, &pszEnd, 10 );
+			if ( !pszValue[0] || *pszEnd != '\0' || nWeight < 0 || nWeight > KART_ITEM_MAX_WEIGHT )
+			{
+				V_snprintf( pszError, nErrorSize, "\"%s\" \"%s\": the weight must be a whole number from 0 to %d", g_KartItems[item].pszName, s_pszBucketNames[bucket], KART_ITEM_MAX_WEIGHT );
+				return false;
+			}
+
+			weights[item][bucket] = (int)nWeight;
+			bSet[item][bucket] = true;
+		}
+	}
+
+	for ( int bucket = 0; bucket < KART_ITEM_BUCKET_COUNT; bucket++ )
+	{
+		int nTotal = 0;
+		for ( int i = KART_ITEM_NONE + 1; i < KART_ITEM_COUNT; i++ )
+		{
+			if ( !bSet[i][bucket] )
+			{
+				V_snprintf( pszError, nErrorSize, "\"%s\" has no \"%s\" weight", g_KartItems[i].pszName, s_pszBucketNames[bucket] );
+				return false;
+			}
+			nTotal += weights[i][bucket];
+		}
+		if ( nTotal == 0 )
+		{
+			V_snprintf( pszError, nErrorSize, "every \"%s\" weight is 0", s_pszBucketNames[bucket] );
+			return false;
+		}
+	}
+
+	return true;
+}
+
+static bool KartItem_ReadScript( KartItemWeights_t weights, char *pszError, int nErrorSize )
+{
+	CUtlBuffer buf( 0, 0, CUtlBuffer::TEXT_BUFFER );
+	if ( !filesystem->ReadFile( KART_ITEM_SCRIPT, "MOD", buf ) )
+	{
+		V_strncpy( pszError, "the file is missing", nErrorSize );
+		return false;
+	}
+	buf.PutChar( '\0' );
+
+	const char *pText = (const char *)buf.Base();
+	if ( !V_strncmp( pText, "\xEF\xBB\xBF", 3 ) )	// UTF-8 byte order mark, from Windows editors
+		pText += 3;
+
+	if ( !KartItem_CheckScriptSyntax( pText, pszError, nErrorSize ) )
+		return false;
+
+	KeyValues::AutoDelete pRoot( "" );
+	if ( !pRoot->LoadFromBuffer( KART_ITEM_SCRIPT, pText ) )
+	{
+		V_strncpy( pszError, "it is not a KeyValues file", nErrorSize );
+		return false;
+	}
+
+	return KartItem_ParseWeights( pRoot, weights, pszError, nErrorSize );
+}
+
+static void KartItem_LoadWeights()
+{
+	KartItemWeights_t weights = {};
+	char szError[256];
+	s_bItemWeightsFromScript = KartItem_ReadScript( weights, szError, sizeof( szError ) );
+	if ( !s_bItemWeightsFromScript )
+	{
+		Warning( "[kart] %s: %s. Using the built-in item odds.\n", KART_ITEM_SCRIPT, szError );
+		KartItem_GetDefaultWeights( weights );
+	}
+	V_memcpy( s_nItemWeights, weights, sizeof( s_nItemWeights ) );
+}
+
+class CKartItemSystem : public CAutoGameSystem
+{
+public:
+	CKartItemSystem() : CAutoGameSystem( "CKartItemSystem" ) {}
+
+	virtual bool Init()
+	{
+		KartItem_GetDefaultWeights( s_nItemWeights );
+		return true;
+	}
+
+	virtual void LevelInitPreEntity()
+	{
+		KartItem_LoadWeights();
+	}
+};
+
+static CKartItemSystem s_KartItemSystem;
+
+int KartItem_GetBucketWeight( int bucket )
+{
+	if ( bucket < 0 || bucket >= KART_ITEM_BUCKET_COUNT )
+		return 0;
+
+	int nTotal = 0;
+	for ( int i = KART_ITEM_NONE + 1; i < KART_ITEM_COUNT; i++ )
+	{
+		nTotal += s_nItemWeights[i][bucket];
+	}
+	return nTotal;
+}
+
+int KartItem_PickRandom( int bucket )
+{
+	int nTotal = KartItem_GetBucketWeight( bucket );
+	if ( nTotal <= 0 )
+		return RandomInt( KART_ITEM_NONE + 1, KART_ITEM_COUNT - 1 );
+
+	int nRoll = RandomInt( 0, nTotal - 1 );
+	for ( int i = KART_ITEM_NONE + 1; i < KART_ITEM_COUNT; i++ )
+	{
+		nRoll -= s_nItemWeights[i][bucket];
+		if ( nRoll < 0 )
+			return i;
+	}
+
+	return KART_ITEM_COUNT - 1;
+}
+
+CON_COMMAND_F( kart_items_reload, "Re-read the item odds from scripts/kart_items.txt. sv_cheats only.", FCVAR_CHEAT )
+{
+	if ( !UTIL_IsCommandIssuedByServerAdmin() )
+		return;
+
+	if ( !sv_cheats || !sv_cheats->GetBool() )
+	{
+		Warning( "[kart] kart_items_reload needs sv_cheats 1.\n" );
+		return;
+	}
+
+	KartItem_LoadWeights();
+	if ( s_bItemWeightsFromScript )
+	{
+		Msg( "[kart] Item odds reloaded from %s.\n", KART_ITEM_SCRIPT );
+	}
+}
+
+// ##################################################################################
 //	>> kart_item_dump
 // ##################################################################################
 CON_COMMAND( kart_item_dump, "Print the kart item table: each item's weight and uses by race position bucket, and every kart's held item." )
@@ -345,7 +585,8 @@ CON_COMMAND( kart_item_dump, "Print the kart item table: each item's weight and 
 	if ( !UTIL_IsCommandIssuedByServerAdmin() )
 		return;
 
-	Msg( "[kart] Items (%s), roulette %.2fs. Weight%% (uses) by bucket:\n", kart_items_enabled.GetBool() ? "enabled" : "disabled", kart_item_roulette_time.GetFloat() );
+	Msg( "[kart] Items (%s), roulette %.2fs, odds from %s. Weight%% (uses) by bucket:\n", kart_items_enabled.GetBool() ? "enabled" : "disabled", kart_item_roulette_time.GetFloat(),
+		s_bItemWeightsFromScript ? KART_ITEM_SCRIPT : "the built-in table" );
 
 	CUtlString line;
 	line.Format( "  %2s  %-10s %-8s", "#", "name", "backward" );
@@ -362,8 +603,8 @@ CON_COMMAND( kart_item_dump, "Print the kart item table: each item's weight and 
 		for ( int bucket = 0; bucket < KART_ITEM_BUCKET_COUNT; bucket++ )
 		{
 			int nTotal = KartItem_GetBucketWeight( bucket );
-			float flPercent = nTotal > 0 ? 100.0f * MAX( 0, info.nWeight[bucket] ) / nTotal : 0.0f;
-			line.Append( CFmtStr( " %3d %5.1f%% (%d)", info.nWeight[bucket], flPercent, info.nCount[bucket] ) );
+			float flPercent = nTotal > 0 ? 100.0f * s_nItemWeights[i][bucket] / nTotal : 0.0f;
+			line.Append( CFmtStr( " %3d %5.1f%% (%d)", s_nItemWeights[i][bucket], flPercent, info.nCount[bucket] ) );
 		}
 		Msg( "%s\n", line.Get() );
 	}
