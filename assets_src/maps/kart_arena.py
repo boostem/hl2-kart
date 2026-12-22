@@ -11,7 +11,7 @@ import math
 import os
 import sys
 
-from kartmap import NODRAW, SINK, SKY, Map, clockwise
+from kartmap import NODRAW, SINK, SKY, Face, Map, brushes, clockwise
 
 # Materials (Source content by path; see docs/valve-content.md).
 FLOOR = "concrete/concretefloor011a"
@@ -21,6 +21,7 @@ ISLAND_SIDE = "concrete/concretewall008a"
 RAMP = "concrete/concretefloor033a"
 RAMP_SIDE = "concrete/concretewall004a"
 BANK = "concrete/concretefloor020a"
+SCREEN = "dev/dev_tvmonitornonoise"   # shows the camera a func_monitor is linked to (256 x 256)
 START_LINE = "dev/dev_hazzardstripe01a"
 PAD = "dev/dev_hazzardstripe01a"   # bright paint for the boost pads
 
@@ -33,6 +34,18 @@ ISLAND = 1792      # central island spans +-ISLAND
 LANE_MID = (INNER + ISLAND) // 2   # 2400, middle of each lane
 FINISH_X = -1536   # start/finish line across the south lane, near its west end
 TRIGGER_H = 512    # race triggers reach this high, well above the jump's arc
+
+
+def monitor(m, x, y0, y1, z0, z1, thick=8, **kv):
+    """Adds a func_monitor facing west (-x) at `x`, its picture filling the face once."""
+    eid = m.id()
+    solids = []
+    # Seen from the west, right is south (-y) and down is -z: u runs 0-256 from y1 to y0, v from z1 to z0.
+    su, sv = (y1 - y0) / 256, (z1 - z0) / 256
+    screen = Face(SCREEN, scale=(-su, sv), shift=(y1 / su, z1 / sv))
+    m.add(brushes.box(x, y0, z0, x + thick, y1, z1, {"top": NODRAW, "bottom": NODRAW, "side": NODRAW, "west": screen}),
+          solids)
+    m.entities.append((eid, "func_monitor", (x + thick / 2, (y0 + y1) / 2, (z0 + z1) / 2), kv, solids))
 
 
 def build():
@@ -220,6 +233,17 @@ def build():
              StartU="0", EndU=str((2 * l) // 64), StartV="0", EndV="1",
              uv0="%d %d 0" % (-l, -w), uv1="%d %d 0" % (-l, w), uv2="%d %d 0" % (l, w), uv3="%d %d 0" % (l, -w),
              fademindist="-1", fademaxdist="0")
+
+    # Leader screen: a 384 x 384 func_monitor on the island's south edge, facing the grid and the south straight, on
+    # two posts and in a concrete frame. The camera chases the race leader; placed, it looks back over the grid.
+    frame = {"top": WALL, "bottom": WALL, "side": WALL}
+    sx0, sy0, sy1, sz0, sz1 = -256, -1760, -1376, 192, 576
+    m.box(sx0 + 8, sy0 - 16, sz0 - 16, sx0 + 32, sy1 + 16, sz1 + 16, frame)          # back panel, 16 wider all round
+    for y in (sy0 + 32, sy1 - 64):
+        m.box(sx0 + 8, y, WALL_H, sx0 + 32, y + 32, sz0 - 16, frame)
+    monitor(m, sx0, sy0, sy1, sz0, sz1, targetname="leader_screen", target="leader_camera")
+    m.entity("kart_leader_camera", (-1000, -LANE_MID, 256), targetname="leader_camera", angles="15 180 0", FOV="75",
+             chase_distance="220", chase_height="100", look_height="32")
 
     def prop(model, origin, yaw=0):
         m.entity("prop_static", origin, model=model, angles="0 %d 0" % yaw, solid="6", skin="0",

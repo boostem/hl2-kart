@@ -243,6 +243,7 @@ private:
 	int m_iKartCountdownTick;			// last countdown second announced
 	float m_flKartStartLightsGreenEndTime;	// kart_start_lights are green until then
 	bool m_bKartRestartPending;			// kart_race_restart, done on the next think
+	bool m_bKartMapStaged;				// a countdown has started since the last OnRaceReset
 	CUtlVector< int > m_KartGridOrder;	// userids by the last race's finish order
 #endif
 

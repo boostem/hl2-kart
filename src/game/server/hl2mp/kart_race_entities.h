@@ -196,8 +196,12 @@ public:
 	// Every tick: each kart's progress, then the race positions.
 	void RaceThink( void );
 
-	// The race flow's GO: fires OnRaceStart.
+	// From the race flow, once per race each: the map restored for the next
+	// race, the countdown's start, GO and the results.
+	void FireRaceReset( void );
+	void FireCountdownStart( void );
 	void StartRace( void );
+	void FireRaceEnd( void );
 
 	// kart_finish_timeout ran out: finishes every kart still racing, in its
 	// current race order, as did-not-finish.
@@ -207,10 +211,14 @@ public:
 	// late joiner waiting for the next race.
 	static bool IsRacing( CHL2MP_Player *pPlayer );
 
-	// OnRaceStart is fired at the race flow's GO; OnRaceFinish when the first
-	// kart finishes.
-	COutputEvent m_OnRaceStart;
-	COutputEvent m_OnRaceFinish;
+	COutputEvent m_OnRaceReset;			// a race was run or staged, the next one is coming
+	COutputEvent m_OnCountdownStart;	// karts on the grid, the countdown begins
+	COutputEvent m_OnRaceStart;			// GO
+	COutputInt m_OnLeaderLap;			// first kart to start each lap; the lap number
+	COutputEvent m_OnFinalLap;			// first kart to start the last lap
+	COutputEvent m_OnFirstFinish;		// first kart home
+	COutputEvent m_OnRaceFinish;		// the same moment, the older name
+	COutputEvent m_OnRaceEnd;			// every kart finished or timed out: the results
 
 private:
 
@@ -224,6 +232,8 @@ private:
 	void CheckKillZ( void );
 	void UpdatePositions( void );
 	void FinishRace( CHL2MP_Player *pPlayer, bool bDNF );
+	// A kart started a lap: fires OnLeaderLap and OnFinalLap when it is the first.
+	void OnLapStarted( CHL2MP_Player *pPlayer );
 	void SetupMusic( void );
 
 	int m_iLaps;
@@ -250,7 +260,8 @@ private:
 
 	CKartRacingLine m_RacingLine;
 
-	bool m_bSomeoneFinished;	// OnRaceFinish has fired
+	bool m_bSomeoneFinished;	// OnFirstFinish and OnRaceFinish have fired
+	int m_nLeaderLap;			// highest lap any kart has started: OnLeaderLap has fired for it
 };
 
 // The map's race manager, or NULL on a map without one (free drive).

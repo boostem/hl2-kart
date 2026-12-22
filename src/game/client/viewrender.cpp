@@ -3276,6 +3276,9 @@ void CViewRender::DrawMonitors( const CViewSetup &cameraView )
 		if ( !pCameraEnt->IsActive() || pCameraEnt->IsDormant() )
 			continue;
 
+		if ( !pCameraEnt->IsMonitorInView( cameraView ) )
+			continue;
+
 #ifdef TF_CLIENT_DLL
 		if ( bNeedToToggleForceDraw && pLocalTFPlayer )
 		{

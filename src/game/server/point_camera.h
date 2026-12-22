@@ -32,6 +32,10 @@ public:
 	int  ShouldTransmit( const CCheckTransmitInfo *pInfo );
 	int  UpdateTransmitState( void );
 	void TransmitToPlayer( int nPlayerIndex, bool bTransmit );
+	// Set while a monitor linked to this camera is in the player's PVS. Only
+	// meaningful for clients that receive snapshots: it starts out set.
+	bool IsTransmittedToPlayer( int nPlayerIndex ) const { return m_bitsTransmitPlayers.IsBitSet( nPlayerIndex ); }
+	bool IsOn( void ) const { return m_bIsOn; }
 
 	void ChangeFOVThink( void );
 
