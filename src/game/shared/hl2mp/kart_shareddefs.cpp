@@ -6,6 +6,8 @@
 
 #include "cbase.h"
 #include "kart_shareddefs.h"
+#include "util_shared.h"
+#include "vphysics_interface.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -101,6 +103,55 @@ float KartInputAxis( float flMove, float flCurve )
 
 	const float flInput = powf( ( flTravel - flDeadzone ) / ( 1.0f - flDeadzone ), flCurve );
 	return ( flMove < 0.0f ) ? -flInput : flInput;
+}
+
+// Off-road
+ConVar kart_offroad_speed_scale( "kart_offroad_speed_scale", "0.6", KART_TUNING_FLAGS, "Kart top speed on grass, dirt, sand, gravel and mud, as a fraction of its normal top speed. A boost ignores it. 1: no penalty.", true, 0.1f, true, 1.0f );
+ConVar kart_offroad_accel_scale( "kart_offroad_accel_scale", "0.6", KART_TUNING_FLAGS, "Kart acceleration off-road, as a fraction of its normal acceleration. A boost ignores it.", true, 0.1f, true, 1.0f );
+ConVar kart_offroad_grip_scale( "kart_offroad_grip_scale", "0.85", KART_TUNING_FLAGS, "Kart steering and drift turn rates off-road, as a fraction of the normal rates: less grip, wider turns. A boost ignores it.", true, 0.1f, true, 1.0f );
+
+// Off-road surfaces, by $surfaceprop name. The game material letter won't do:
+// gravel shares concrete's, and rubber, carpet and cardboard share dirt's.
+// Keep the list in docs/mapping-guide.md the same.
+static const char *s_pszKartOffroadSurfaces[] =
+{
+	"grass",
+	"dirt",
+	"mud",
+	"sand",
+	"antlionsand",
+	"gravel",
+};
+
+int KartGroundSurface( const Vector &vecOrigin, CBaseEntity *pKart )
+{
+	// A line, not the hull: a hull across the edge of the road touches both
+	// surfaces and reports either. Other karts don't count as ground.
+	trace_t tr;
+	UTIL_TraceLine( vecOrigin + Vector( 0.0f, 0.0f, 8.0f ), vecOrigin - Vector( 0.0f, 0.0f, KART_SURFACE_TRACE_DEPTH ),
+		MASK_PLAYERSOLID_BRUSHONLY, pKart, COLLISION_GROUP_PLAYER_MOVEMENT, &tr );
+
+	if ( tr.fraction == 1.0f || tr.startsolid )
+		return -1;
+
+	return tr.surface.surfaceProps;
+}
+
+const char *KartSurfaceName( int nSurfaceProp )
+{
+	const char *pszName = ( nSurfaceProp >= 0 ) ? physprops->GetPropName( nSurfaceProp ) : NULL;
+	return pszName ? pszName : "none";
+}
+
+bool KartIsOffroadSurface( int nSurfaceProp )
+{
+	const char *pszName = KartSurfaceName( nSurfaceProp );
+	for ( int i = 0; i < ARRAYSIZE( s_pszKartOffroadSurfaces ); i++ )
+	{
+		if ( !Q_stricmp( pszName, s_pszKartOffroadSurfaces[i] ) )
+			return true;
+	}
+	return false;
 }
 
 const color32 g_KartColors[KART_COLOR_COUNT] =

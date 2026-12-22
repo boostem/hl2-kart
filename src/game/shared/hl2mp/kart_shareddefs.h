@@ -80,6 +80,24 @@ extern ConVar kart_spinout_decel;
 extern ConVar kart_stun_time;
 extern ConVar kart_stun_speed_scale;
 extern ConVar kart_hit_immunity;
+extern ConVar kart_offroad_speed_scale;
+extern ConVar kart_offroad_accel_scale;
+extern ConVar kart_offroad_grip_scale;
+
+// Off-road ground: slower, with less grip, unless the kart is boosting.
+// The surface property (an index, see physprops) of the ground under a kart
+// whose origin is vecOrigin: what is below its centre, so a kart is off-road
+// when more than half of it is. -1 when there is none within
+// KART_SURFACE_TRACE_DEPTH. The same on both sides for the same origin.
+int KartGroundSurface( const Vector &vecOrigin, CBaseEntity *pKart );
+// Its $surfaceprop name, "none" for -1.
+const char *KartSurfaceName( int nSurfaceProp );
+// Whether that name is one of the off-road ones (docs/mapping-guide.md).
+bool KartIsOffroadSurface( int nSurfaceProp );
+
+// Deep enough for the ground under the centre of the hull on the steepest slope
+// a kart stands on (32 units) plus a hop (21 units at the default tuning).
+#define KART_SURFACE_TRACE_DEPTH	64.0f
 
 // forwardmove and sidemove of a full input: a held key (cl_forwardspeed and
 // cl_sidespeed), a stick or trigger all the way, a bot.

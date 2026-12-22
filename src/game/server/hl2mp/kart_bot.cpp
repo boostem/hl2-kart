@@ -391,8 +391,9 @@ static int KartBot_SteerToward( float flError, int nLastSteer, float flDeadzone 
 
 // Fastest speed, up to flTopSpeed, at which the steering (or a drift) can
 // follow a line turning flCurve degrees per unit. The steering rate follows
-// the speed as a fraction of kart_max_speed (flMaxSpeed).
-static float KartBot_CornerSpeed( float flCurve, bool bDrift, float flMaxSpeed, float flTopSpeed )
+// the speed as a fraction of kart_max_speed (flMaxSpeed), times flGrip (less
+// than 1 off-road).
+static float KartBot_CornerSpeed( float flCurve, bool bDrift, float flGrip, float flMaxSpeed, float flTopSpeed )
 {
 	if ( flCurve <= 0.0001f )
 		return flTopSpeed;
@@ -401,7 +402,7 @@ static float KartBot_CornerSpeed( float flCurve, bool bDrift, float flMaxSpeed, 
 	{
 		float flRate = bDrift ? kart_drift_turn_max.GetFloat()
 			: RemapValClamped( flSpeed / flMaxSpeed, 0.0f, 1.0f, kart_turn_rate_low.GetFloat(), kart_turn_rate_high.GetFloat() );
-		if ( flSpeed * flCurve <= KART_BOT_TURN_MARGIN * flRate )
+		if ( flSpeed * flCurve <= KART_BOT_TURN_MARGIN * flGrip * flRate )
 			return flSpeed;
 	}
 
@@ -921,7 +922,9 @@ void CKartBotSystem::BuildCommand( CHL2MP_Player *pBot, KartBotState_t &st, CUse
 	}
 
 	// Target speed.
-	float flTarget = MIN( flTopSpeed * flSpeedScale, KartBot_CornerSpeed( flCurve, bDriftCorner || st.nDrift != 0, flMaxSpeed, flTopSpeed ) );
+	const bool bOffroad = !pBot->IsKartBoosting() && KartIsOffroadSurface( KartGroundSurface( vecOrigin, pBot ) );
+	const float flGrip = bOffroad ? kart_offroad_grip_scale.GetFloat() : 1.0f;
+	float flTarget = MIN( flTopSpeed * flSpeedScale, KartBot_CornerSpeed( flCurve, bDriftCorner || st.nDrift != 0, flGrip, flMaxSpeed, flTopSpeed ) );
 	if ( st.nDrift == 0 && fabs( flError ) > KART_BOT_WIDE_ERROR )
 	{
 		flTarget = MIN( flTarget, 0.5f * flMaxSpeed );

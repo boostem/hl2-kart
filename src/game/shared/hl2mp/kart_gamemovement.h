@@ -60,7 +60,10 @@ protected:
 	void			KartMove( void );
 
 	// The speed after one tick of throttle, signed (negative is reversing).
-	float			KartUpdateSpeed( float flSpeed, float flThrottle, float flFrametime );
+	float			KartUpdateSpeed( float flSpeed, float flThrottle, bool bOffroad, float flFrametime );
+
+	// True while the off-road penalty applies this tick.
+	bool			KartIsOffroad( bool bOnGround );
 
 	// Hop and drift state for one tick: starts a hop (which takes the kart off
 	// the ground, so bOnGround can change), enters, keeps or ends the drift and

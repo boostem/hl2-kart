@@ -195,6 +195,8 @@ public:
 	void UpdateKartBoostFX( void );
 	void EmitKartExhaust( int nCount );
 	void EmitKartDriftSparks( int nCount );
+	void UpdateKartOffroadFX( void );
+	void EmitKartDust( int nCount, const color24 &color );
 
 	// Turns the front wheels and steering wheel bones of karts that have them.
 	void UpdateKartSteering( void );
@@ -318,6 +320,7 @@ private:
 	CSmartPtr<CSimpleEmitter>	m_pKartFXEmitter;
 	float	m_flKartExhaustAccum;	// exhaust particles owed to the emission rate
 	float	m_flKartSparkAccum;		// drift spark particles owed to the emission rate
+	float	m_flKartDustAccum;		// off-road dust puffs owed to the emission rate
 
 	// Chase camera (local player only, never predicted or networked).
 	void	CalcKartView( Vector &eyeOrigin, QAngle &eyeAngles, float &fov );
