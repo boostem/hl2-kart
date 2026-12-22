@@ -61,6 +61,7 @@ Drive through the checkpoints in order to finish laps and drive through item box
 | `Space` | Hop; hold it in a turn to drift, release to get a boost |
 | Left mouse | Use the item (hold `S` to use it backward) |
 | Right mouse | Use the item backward |
+| `C` | Look back while held |
 | `Tab` | Scoreboard |
 | `` ` `` | Console (once enabled) |
 

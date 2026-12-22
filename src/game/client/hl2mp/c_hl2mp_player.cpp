@@ -12,6 +12,7 @@
 #include "takedamageinfo.h"
 #include "hl2mp_gamerules.h"
 #include "kart_shareddefs.h"
+#include "igamesystem.h"
 #include "kart_items.h"
 #include "in_buttons.h"
 #include "input.h"
@@ -48,7 +49,15 @@ extern ConVar r_decals;
 ConVar kart_cam_dist( "kart_cam_dist", "220", FCVAR_ARCHIVE, "Kart chase camera distance behind the kart." );
 ConVar kart_cam_height( "kart_cam_height", "70", FCVAR_ARCHIVE, "Kart chase camera height above the look-at point." );
 ConVar kart_cam_target_height( "kart_cam_target_height", "30", FCVAR_ARCHIVE, "Height of the chase camera's look-at point above the kart origin." );
-ConVar kart_cam_follow( "kart_cam_follow", "6", FCVAR_ARCHIVE, "How quickly the chase camera swings in behind the kart in turns. Higher is stiffer." );
+ConVar kart_cam_follow( "kart_cam_follow", "6", FCVAR_ARCHIVE, "How quickly the chase camera swings in behind the kart in turns: it trails a steady turn by 1/this seconds. Higher is stiffer.", true, 0.5f, true, 100.0f );
+ConVar kart_cam_pos_follow( "kart_cam_pos_follow", "5", FCVAR_ARCHIVE, "How quickly the chase camera absorbs sudden speed changes (wall bumps, boosts). Higher is stiffer.", true, 0.5f, true, 100.0f );
+ConVar kart_cam_vert_follow( "kart_cam_vert_follow", "2", FCVAR_ARCHIVE, "How quickly the chase camera follows the kart up and down over hops and kerbs. Lower is smoother.", true, 0.5f, true, 100.0f );
+ConVar kart_cam_vert_max( "kart_cam_vert_max", "40", FCVAR_ARCHIVE, "Most units the chase camera's height may trail the kart's.", true, 0.0f, false, 0.0f );
+ConVar kart_cam_slope( "kart_cam_slope", "0.75", FCVAR_ARCHIVE, "How much of the slope under the kart the chase camera pitches with: 0 stays level, 1 is all of it.", true, 0.0f, true, 1.0f );
+ConVar kart_cam_slope_follow( "kart_cam_slope_follow", "4", FCVAR_ARCHIVE, "How quickly the chase camera pitches to a new slope. Higher is stiffer.", true, 0.5f, true, 100.0f );
+ConVar kart_cam_drift_angle( "kart_cam_drift_angle", "8", FCVAR_ARCHIVE, "Degrees the chase camera looks into the turn while drifting.", true, 0.0f, true, 45.0f );
+ConVar kart_cam_drift_follow( "kart_cam_drift_follow", "4", FCVAR_ARCHIVE, "How quickly the drift look eases in and out. Higher is quicker.", true, 0.5f, true, 100.0f );
+ConVar kart_cam_wall_ease( "kart_cam_wall_ease", "4", FCVAR_ARCHIVE, "How quickly the chase camera eases back out after a wall pulled it in. Higher is quicker.", true, 0.5f, true, 100.0f );
 ConVar kart_cam_fov( "kart_cam_fov", "95", FCVAR_ARCHIVE, "Kart chase camera field of view." );
 ConVar cl_kart_steer_angle( "cl_kart_steer_angle", "25", FCVAR_ARCHIVE, "Kart front wheel steering lock at low speed, in degrees. It shrinks with the turn rate at speed." );
 ConVar cl_kart_steer_ratio( "cl_kart_steer_ratio", "3", FCVAR_ARCHIVE, "Kart steering ratio: degrees the steering wheel turns per degree of the front wheels." );
@@ -268,6 +277,21 @@ C_HL2MP_Player::C_HL2MP_Player() : m_PlayerAnimState( this ), m_iv_angEyeAngles(
 	m_flKartSparkAccum = 0.0f;
 
 	m_flKartCamYaw = 0.0f;
+	m_flKartCamYawVel = 0.0f;
+	m_flKartCamLastYaw = 0.0f;
+	m_vecKartCamPos.Init();
+	m_vecKartCamVel.Init();
+	m_vecKartCamLastTarget.Init();
+	m_vecKartCamSlope.Init();
+	m_vecKartCamSlopeVel.Init();
+	m_vecKartCamSlopeTarget.Init();
+	m_flKartCamAirTime = 0.0f;
+	m_flKartCamDrift = 0.0f;
+	m_flKartCamDriftVel = 0.0f;
+	m_flKartCamReach = 1.0f;
+	m_flKartCamReachVel = 0.0f;
+	m_iKartCamSpawnCounter = 0;
+	m_bKartCamLookBack = false;
 	m_bKartCamActive = false;
 	m_bKartCamTooClose = false;
 	m_flKartCamBoost = 0.0f;
@@ -2446,73 +2470,226 @@ void C_HL2MP_Player::CalcView( Vector &eyeOrigin, QAngle &eyeAngles, float &zNea
 }
 
 //-----------------------------------------------------------------------------
+// Purpose: Steps a critically damped spring by flDelta seconds towards a target that
+//			moved steadily from flFrom to flTo over them. flRate is the stiffness:
+//			the spring trails a steadily moving target by 1 / flRate seconds, less
+//			the part of the target's speed passed in flLead (all of it: no trail).
+//			This is the exact solution, not an integration step, so the motion is
+//			the same at any frame rate and stable at any stiffness.
+//-----------------------------------------------------------------------------
+static void KartCamSpring( float &flPos, float &flVel, float flFrom, float flTo, float flLead, float flRate, float flDelta )
+{
+	if ( flDelta <= 0.0f )
+		return;
+
+	float flOmega = 2.0f * flRate;
+	float flTargetVel = ( flTo - flFrom ) / flDelta;
+	float flTrail = ( flTargetVel - flLead ) / flRate;
+
+	float flOffset = flPos - ( flFrom - flTrail );
+	float flOffsetVel = flVel - flTargetVel;
+	float flTemp = flOffsetVel + flOmega * flOffset;
+	float flDecay = expf( -flOmega * flDelta );
+
+	flPos = flTo - flTrail + ( flOffset + flTemp * flDelta ) * flDecay;
+	flVel = flTargetVel + ( flOffsetVel - flOmega * flTemp * flDelta ) * flDecay;
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Puts +kart_lookback on C for players whose config still has HL2DM's
+//			"impulse 50" there: from an older version of the mod, or from the
+//			config_default.cfg of the base game that a first start runs. The
+//			impulse does nothing in a kart. A C bound to anything else, or to
+//			nothing, is left alone.
+//-----------------------------------------------------------------------------
+class CKartLookBackBind : public CAutoGameSystem
+{
+public:
+	CKartLookBackBind() : CAutoGameSystem( "CKartLookBackBind" ) {}
+
+	virtual void LevelInitPostEntity( void )
+	{
+		if ( engine->Key_LookupBindingExact( "+kart_lookback" ) || engine->Key_LookupBindingExact( "+lookback" ) )
+			return;
+
+		const char *pszBinding = engine->Key_BindingForKey( KEY_C );
+		if ( pszBinding && !V_stricmp( pszBinding, "impulse 50" ) )
+		{
+			engine->ClientCmd_Unrestricted( "bind c +kart_lookback\n" );
+		}
+	}
+};
+static CKartLookBackBind s_KartLookBackBind;
+
+// Seconds off the ground before the chase camera levels out: longer than a hop.
+#define KART_CAM_AIR_HOLD	0.75f
+
+//-----------------------------------------------------------------------------
+// Purpose: Cuts the chase camera to its resting place behind the kart.
+//-----------------------------------------------------------------------------
+void C_HL2MP_Player::ResetKartCam( const Vector &vecTarget, const Vector &vecSlope )
+{
+	m_flKartCamYaw = m_flKartCamLastYaw = m_flKartYaw;
+	m_flKartCamYawVel = 0.0f;
+	m_vecKartCamPos = m_vecKartCamLastTarget = vecTarget;
+	m_vecKartCamVel = GetAbsVelocity();
+	m_vecKartCamSlope = m_vecKartCamSlopeTarget = vecSlope;
+	m_vecKartCamSlopeVel.Init();
+	m_flKartCamAirTime = 0.0f;
+	m_flKartCamDrift = 0.0f;
+	m_flKartCamDriftVel = 0.0f;
+	m_flKartCamReach = 1.0f;
+	m_flKartCamReachVel = 0.0f;
+	m_flKartCamBoost = 0.0f;
+	m_iKartCamSpawnCounter = m_iSpawnInterpCounter;
+	m_bKartCamActive = true;
+}
+
+//-----------------------------------------------------------------------------
 // Purpose: Chase camera behind and above the kart. It looks at a point above the
 //			kart's origin (smoothed like the first-person eye, so prediction
 //			corrections don't jerk it) from kart_cam_dist behind the kart's
-//			heading. The camera heading lags the predicted kart heading in turns
-//			(the TF2 halloween kart formula: the bigger the gap, the faster it
-//			closes) and +lookback flips it with no lag while held. A hull trace
-//			toward the camera keeps it out of walls: it slides in toward the kart.
+//			heading. Critically damped springs smooth the heading, the look-at
+//			point (its height most, so hops and kerbs don't shake the view), the
+//			pitch along the slope under the kart and the look into a drift.
+//			+kart_lookback flips the view with no lag while held. A hull trace from
+//			the kart keeps the camera out of walls: it slides in at once and eases
+//			back out. A respawn or teleport cuts to the new place.
 //-----------------------------------------------------------------------------
 void C_HL2MP_Player::CalcKartView( Vector &eyeOrigin, QAngle &eyeAngles, float &fov )
 {
+	float flDelta = gpGlobals->frametime;
+
 	Vector vecSmooth;
 	GetPredictionErrorSmoothingVector( vecSmooth );
 	Vector vecTarget = GetAbsOrigin() + Vector( 0.0f, 0.0f, kart_cam_target_height.GetFloat() ) + vecSmooth;
 
-	if ( !m_bKartCamActive )
+	// The ground's rise per unit travelled along world x and y. The ground normal
+	// is straight up in the air.
+	bool bOnGround = GetGroundEntity() != NULL;
+	Vector vecSlope = vec3_origin;
+	if ( bOnGround )
 	{
-		m_flKartCamYaw = m_flKartYaw;
-		m_flKartCamBoost = 0.0f;
-		m_bKartCamActive = true;
-	}
-	else
-	{
-		float flDelta = AngleDiff( m_flKartYaw, m_flKartCamYaw );
-		float flGap = MAX( 2.0f, fabs( flDelta ) );
-		float flSpeed = gpGlobals->frametime * flGap * flGap * kart_cam_follow.GetFloat();
-		m_flKartCamYaw = AngleNormalize( m_flKartCamYaw + Approach( flDelta, 0.0f, flSpeed ) );
+		float flUp = MAX( m_vecKartGroundNormal.z, 0.3f );
+		vecSlope.Init( -m_vecKartGroundNormal.x / flUp, -m_vecKartGroundNormal.y / flUp, 0.0f );
 	}
 
-	// The lagged heading keeps tracking while looking back, so letting go snaps
-	// straight back to where the camera would be.
-	float flCamYaw = m_flKartCamYaw;
-	if ( input->GetButtonBits( 0 ) & IN_LOOKBACK )
+	// Respawned, or moved further than any kart can drive or fall in a frame.
+	bool bTeleported = m_iKartCamSpawnCounter != m_iSpawnInterpCounter ||
+		( vecTarget - m_vecKartCamLastTarget ).Length() > 64.0f + 4000.0f * flDelta;
+
+	if ( !m_bKartCamActive || bTeleported )
 	{
-		flCamYaw = AngleNormalize( m_flKartYaw + 180.0f );
+		ResetKartCam( vecTarget, vecSlope );
 	}
+	else if ( flDelta > 0.0f )
+	{
+		// Heading, unwrapped so the spring takes the short way round.
+		float flYawTo = m_flKartCamYaw + AngleDiff( m_flKartYaw, m_flKartCamYaw );
+		float flYawFrom = flYawTo - AngleDiff( m_flKartYaw, m_flKartCamLastYaw );
+		KartCamSpring( m_flKartCamYaw, m_flKartCamYawVel, flYawFrom, flYawTo, 0.0f, kart_cam_follow.GetFloat(), flDelta );
+		m_flKartCamYaw = AngleNormalize( m_flKartCamYaw );
+		m_flKartCamLastYaw = m_flKartYaw;
+
+		// Slope: keep the last one through a hop, level out in a longer flight.
+		m_flKartCamAirTime = bOnGround ? 0.0f : m_flKartCamAirTime + flDelta;
+		if ( bOnGround || m_flKartCamAirTime > KART_CAM_AIR_HOLD )
+		{
+			m_vecKartCamSlopeTarget = vecSlope;
+		}
+
+		for ( int i = 0; i < 2; i++ )
+		{
+			KartCamSpring( m_vecKartCamSlope[i], m_vecKartCamSlopeVel[i], m_vecKartCamSlopeTarget[i], m_vecKartCamSlopeTarget[i],
+				0.0f, kart_cam_slope_follow.GetFloat(), flDelta );
+		}
+
+		// Look-at point. Along the ground it keeps up with a steady speed and only
+		// absorbs changes. Its height trails, except for the climb of the slope.
+		Vector vecTargetVel = ( vecTarget - m_vecKartCamLastTarget ) / flDelta;
+		for ( int i = 0; i < 2; i++ )
+		{
+			KartCamSpring( m_vecKartCamPos[i], m_vecKartCamVel[i], m_vecKartCamLastTarget[i], vecTarget[i],
+				vecTargetVel[i], kart_cam_pos_follow.GetFloat(), flDelta );
+		}
+
+		float flClimb = bOnGround ? vecTargetVel.x * m_vecKartCamSlope.x + vecTargetVel.y * m_vecKartCamSlope.y : 0.0f;
+		KartCamSpring( m_vecKartCamPos.z, m_vecKartCamVel.z, m_vecKartCamLastTarget.z, vecTarget.z,
+			flClimb, kart_cam_vert_follow.GetFloat(), flDelta );
+
+		float flMaxTrail = kart_cam_vert_max.GetFloat();
+		float flHeight = clamp( m_vecKartCamPos.z, vecTarget.z - flMaxTrail, vecTarget.z + flMaxTrail );
+		if ( flHeight != m_vecKartCamPos.z )
+		{
+			// At the limit the camera moves with the kart.
+			m_vecKartCamPos.z = flHeight;
+			m_vecKartCamVel.z = vecTargetVel.z;
+		}
+		m_vecKartCamLastTarget = vecTarget;
+
+		float flDrift = m_nKartDriftDir;
+		KartCamSpring( m_flKartCamDrift, m_flKartCamDriftVel, flDrift, flDrift, 0.0f, kart_cam_drift_follow.GetFloat(), flDelta );
+	}
+
+	// Everything keeps tracking while looking back, so letting go cuts straight
+	// back to where the camera would be.
+	bool bLookBack = ( input->GetButtonBits( 0 ) & IN_LOOKBACK ) != 0;
+	float flCamYaw = bLookBack ? AngleNormalize( m_flKartCamYaw + 180.0f ) : m_flKartCamYaw;
 
 	// Boost: ease the FOV kick and the pull-back in and out over kart_boost_cam_blend.
 	float flBoostTarget = IsKartBoosting() ? 1.0f : 0.0f;
 	float flBlendTime = kart_boost_cam_blend.GetFloat();
-	m_flKartCamBoost = flBlendTime > 0.0f ? Approach( flBoostTarget, m_flKartCamBoost, gpGlobals->frametime / flBlendTime ) : flBoostTarget;
+	m_flKartCamBoost = flBlendTime > 0.0f ? Approach( flBoostTarget, m_flKartCamBoost, flDelta / flBlendTime ) : flBoostTarget;
 	float flBoost = SimpleSpline( m_flKartCamBoost );
 
-	Vector vecForward;
+	// Behind and above the look-at point, tilted with the slope along the view.
+	Vector vecForward, vecUp;
 	AngleVectors( QAngle( 0.0f, flCamYaw, 0.0f ), &vecForward );
+	float flPitch = -RAD2DEG( atanf( DotProduct( m_vecKartCamSlope, vecForward ) ) ) * kart_cam_slope.GetFloat();
+	AngleVectors( QAngle( flPitch, flCamYaw, 0.0f ), &vecForward, NULL, &vecUp );
 	float flCamDist = kart_cam_dist.GetFloat() + flBoost * kart_boost_cam_pullback.GetFloat();
-	Vector vecCamera = vecTarget - vecForward * flCamDist + Vector( 0.0f, 0.0f, kart_cam_height.GetFloat() );
+	Vector vecCamera = m_vecKartCamPos - vecForward * flCamDist + vecUp * kart_cam_height.GetFloat();
 
 	Vector WALL_MIN( -WALL_OFFSET, -WALL_OFFSET, -WALL_OFFSET );
 	Vector WALL_MAX( WALL_OFFSET, WALL_OFFSET, WALL_OFFSET );
 
-	trace_t trace; // clip against world
+	// Clip against the world from the kart itself: the smoothed point may be in the ground.
+	trace_t trace;
 	C_BaseEntity::PushEnableAbsRecomputations( false ); // HACK don't recompute positions while doing RayTrace
 	UTIL_TraceHull( vecTarget, vecCamera, WALL_MIN, WALL_MAX, MASK_SOLID_BRUSHONLY, this, COLLISION_GROUP_NONE, &trace );
 	C_BaseEntity::PopEnableAbsRecomputations();
 
-	eyeOrigin = trace.endpos;
-
-	Vector vecLook = vecTarget - eyeOrigin;
-	m_bKartCamTooClose = vecLook.Length() < kart_cam_min_dist.GetFloat();
-	if ( vecLook.IsZero() )
+	// In at once, back out on a spring; a cut or a flip of the view starts afresh.
+	float flReach = trace.startsolid ? 0.0f : trace.fraction;
+	bool bCut = bTeleported || bLookBack != m_bKartCamLookBack;
+	m_bKartCamLookBack = bLookBack;
+	if ( !bCut )
 	{
-		// Trace started solid: look along the kart's heading.
-		vecLook = vecForward;
+		KartCamSpring( m_flKartCamReach, m_flKartCamReachVel, flReach, flReach, 0.0f, kart_cam_wall_ease.GetFloat(), flDelta );
+	}
+	if ( bCut || m_flKartCamReach >= flReach )
+	{
+		m_flKartCamReach = flReach;
+		m_flKartCamReachVel = 0.0f;
 	}
 
+	eyeOrigin = vecTarget + ( vecCamera - vecTarget ) * m_flKartCamReach;
+	m_bKartCamTooClose = ( eyeOrigin - vecTarget ).Length() < kart_cam_min_dist.GetFloat();
+
+	// The direction doesn't depend on the reach, so a wall never turns the view.
+	Vector vecLook = m_vecKartCamPos - vecCamera;
+	if ( vecLook.IsZero() )
+	{
+		vecLook = vecForward;	// kart_cam_dist and kart_cam_height are both 0
+	}
 	VectorAngles( vecLook, eyeAngles );
 	eyeAngles[ROLL] = 0.0f;
+
+	// Look into the turn while drifting: + is right, which is a smaller yaw.
+	if ( !bLookBack )
+	{
+		eyeAngles[YAW] = AngleNormalize( eyeAngles[YAW] - m_flKartCamDrift * kart_cam_drift_angle.GetFloat() );
+	}
 
 	fov = kart_cam_fov.GetFloat() + flBoost * kart_boost_fov_kick.GetFloat();
 }

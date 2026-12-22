@@ -315,8 +315,24 @@ private:
 
 	// Chase camera (local player only, never predicted or networked).
 	void	CalcKartView( Vector &eyeOrigin, QAngle &eyeAngles, float &fov );
-	float	m_flKartCamYaw;		// lagged camera heading, chasing m_flKartYaw
-	bool	m_bKartCamActive;	// the chase camera ran last frame; otherwise snap m_flKartCamYaw
+	void	ResetKartCam( const Vector &vecTarget, const Vector &vecSlope );
+	float	m_flKartCamYaw;		// sprung camera heading, chasing m_flKartYaw
+	float	m_flKartCamYawVel;
+	float	m_flKartCamLastYaw;	// m_flKartYaw last frame
+	Vector	m_vecKartCamPos;	// sprung look-at point, chasing the one above the kart
+	Vector	m_vecKartCamVel;
+	Vector	m_vecKartCamLastTarget;	// the point above the kart last frame
+	Vector	m_vecKartCamSlope;	// sprung rise per unit travelled along world x and y (z unused)
+	Vector	m_vecKartCamSlopeVel;
+	Vector	m_vecKartCamSlopeTarget;	// slope under the kart, held through hops
+	float	m_flKartCamAirTime;	// seconds off the ground
+	float	m_flKartCamDrift;	// sprung look into a drift, -1 (left) to 1 (right)
+	float	m_flKartCamDriftVel;
+	float	m_flKartCamReach;	// 0-1, how far out walls let the camera be
+	float	m_flKartCamReachVel;
+	int		m_iKartCamSpawnCounter;	// m_iSpawnInterpCounter last frame: a change is a respawn
+	bool	m_bKartCamLookBack;	// looked back last frame
+	bool	m_bKartCamActive;	// the chase camera ran last frame; otherwise cut to the kart
 	bool	m_bKartCamTooClose;	// a wall pulled the camera into the kart: hide the local model
 	float	m_flKartCamBoost;	// 0-1, eases the boost FOV kick and pull-back in and out
 
