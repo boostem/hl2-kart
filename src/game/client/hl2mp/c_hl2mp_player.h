@@ -75,6 +75,7 @@ public:
 	virtual ShadowType_t		ShadowCastType( void );
 	virtual C_BaseAnimating *BecomeRagdollOnClient();
 	virtual const QAngle& GetRenderAngles();
+	virtual const Vector& GetRenderOrigin();
 	virtual bool ShouldDraw( void );
 	virtual void OnDataChanged( DataUpdateType_t type );
 	virtual float GetFOV( void );
@@ -305,6 +306,9 @@ private:
 	float	m_flKartInputForward;	// forwardmove and sidemove of the last command, for kart_debug
 	float	m_flKartInputSide;
 	QAngle	m_angKartRenderAngles;	// what GetRenderAngles() returns in kart mode
+	Vector	m_vecKartRenderOrigin;	// what GetRenderOrigin() returns in kart mode on a slope
+	Vector	m_vecKartRenderBase;	// the origin and tilt it was worked out for
+	Vector	m_vecKartRenderTilt;
 
 	// Kart race state, from the server's race manager.
 	int		m_nKartLap;

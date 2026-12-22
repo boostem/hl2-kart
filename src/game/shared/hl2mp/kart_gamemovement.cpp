@@ -9,6 +9,7 @@
 #include "kart_shareddefs.h"
 #include "kart_boost_pad.h"
 #include "in_buttons.h"
+#include "movevars_shared.h"
 #include "coordsize.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
@@ -103,8 +104,38 @@ public:
 	}
 };
 
+// Ground no steeper than this normal z always counts as road, like for a player on foot.
+#define KART_ROAD_NORMAL_Z		0.7f
+
+// On steeper ground (a bank) the direction of travel may not climb or drop faster than
+// this, the sine of the slope at KART_ROAD_NORMAL_Z: along a bank, never straight up it.
+#define KART_BANK_MAX_CLIMB		0.7142f
+
+// How far below the hull's bottom the road under the kart's middle is looked for. The
+// hull is a box, so on a slope it stands on an edge with the middle above the road: 78
+// units for a corner on the steepest bank.
+#define KART_ROAD_REACH			96.0f
+
+// At a joint between two pieces of a bank the hull stands on an edge, whose normal can be
+// anything. It is still on the road if it is within this many units of where the road
+// under its middle holds it, on a road tilted at least KART_JOINT_NORMAL_Z (18 degrees).
+#define KART_JOINT_SLACK		6.0f
+#define KART_JOINT_NORMAL_Z		0.95f
+
+// Units per second a kart has to move away from the ground to be off it.
+#define KART_SEPARATION_SPEED	5.0f
+
+// Units per second the road has to drop away at for a crest to throw the kart. Less is
+// just a joint between two pieces of a curved road.
+#define KART_CREST_MIN_LAUNCH	60.0f
+
+// Climbing faster than this, a ramp that ends in a drop throws the kart at any speed.
+#define KART_LIP_MIN_CLIMB		20.0f
+
 CKartGameMovement::CKartGameMovement()
 {
+	m_vecKartDir.Init( 1.0f, 0.0f, 0.0f );
+	m_flKartDirSpeed = 0.0f;
 }
 
 //-----------------------------------------------------------------------------
@@ -159,6 +190,92 @@ Vector CKartGameMovement::KartForward( float flYaw )
 }
 
 //-----------------------------------------------------------------------------
+// Purpose: The unit vector along a plane that is vecDir (unit, horizontal) seen
+//			from above. Steering stays a plain heading on any slope.
+//-----------------------------------------------------------------------------
+Vector CKartGameMovement::KartAlongGround( const Vector &vecDir, const Vector &vecNormal )
+{
+	Vector vecAlong( vecDir.x, vecDir.y, -( vecNormal.x * vecDir.x + vecNormal.y * vecDir.y ) / vecNormal.z );
+	VectorNormalize( vecAlong );
+	return vecAlong;
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: The velocity on a road with this normal: flSpeed along it the way the
+//			kart is going, plus a bump's slide of flSide (horizontal, positive
+//			right) that follows the road up or down sideways.
+//-----------------------------------------------------------------------------
+Vector CKartGameMovement::KartRoadVelocity( const Vector &vecNormal, float flSpeed, float flSide ) const
+{
+	Vector vecVelocity = KartAlongGround( m_vecKartDir, vecNormal ) * flSpeed;
+
+	const Vector vecSideDir( m_vecKartDir.y, -m_vecKartDir.x, 0.0f );
+	vecVelocity += vecSideDir * flSide;
+	vecVelocity.z -= ( vecNormal.x * vecSideDir.x + vecNormal.y * vecSideDir.y ) / vecNormal.z * flSide;
+	return vecVelocity;
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Whether the kart can drive on ground with this normal: always down to
+//			KART_ROAD_NORMAL_Z, and on a bank down to kart_bank_normal while it
+//			goes at least kart_bank_min_speed and not too steeply up or down it.
+//-----------------------------------------------------------------------------
+bool CKartGameMovement::KartIsRoad( const Vector &vecNormal ) const
+{
+	if ( vecNormal.z >= KART_ROAD_NORMAL_Z )
+		return true;
+
+	if ( vecNormal.z < MAX( kart_bank_normal.GetFloat(), 0.1f ) || fabs( m_flKartDirSpeed ) < kart_bank_min_speed.GetFloat() )
+		return false;
+
+	return fabs( KartAlongGround( m_vecKartDir, vecNormal ).z ) <= KART_BANK_MAX_CLIMB;
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: The road under the middle of a kart at vecOrigin: its normal and
+//			height. The hull's own contact is no good for the slope: past the top
+//			of a ramp its back edge still rests on the lip, as if on flat ground.
+//			False with no road there.
+//-----------------------------------------------------------------------------
+bool CKartGameMovement::KartRoadUnder( const Vector &vecOrigin, Vector &vecNormal, float &flHeight ) const
+{
+	trace_t tr;
+	CTraceFilterKartMove filter( player, COLLISION_GROUP_PLAYER_MOVEMENT );
+	UTIL_TraceLine( vecOrigin + Vector( 0.0f, 0.0f, 8.0f ), vecOrigin - Vector( 0.0f, 0.0f, KART_ROAD_REACH ),
+		const_cast< CKartGameMovement * >( this )->PlayerSolidMask(), &filter, &tr );
+
+	if ( tr.fraction == 1.0f || tr.startsolid || !KartIsRoad( tr.plane.normal ) )
+		return false;
+
+	vecNormal = tr.plane.normal;
+	flHeight = tr.endpos.z;
+	return true;
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Whether a kart at vecOrigin whose hull touches vecNormal below it is on
+//			the road. If so vecNormal becomes the road's: at a joint in a bank the
+//			hull touches an edge, and the road under the middle decides.
+//-----------------------------------------------------------------------------
+bool CKartGameMovement::KartOnRoad( const Vector &vecOrigin, Vector &vecNormal ) const
+{
+	if ( KartIsRoad( vecNormal ) )
+		return true;
+
+	Vector vecRoadNormal;
+	float flHeight;
+	if ( !KartRoadUnder( vecOrigin, vecRoadNormal, flHeight ) || vecRoadNormal.z > KART_JOINT_NORMAL_Z )
+		return false;
+
+	const float flHeld = KART_HULL_MAX.x * ( fabs( vecRoadNormal.x ) + fabs( vecRoadNormal.y ) ) / vecRoadNormal.z;
+	if ( vecOrigin.z - flHeight > flHeld + KART_JOINT_SLACK )
+		return false;
+
+	vecNormal = vecRoadNormal;
+	return true;
+}
+
+//-----------------------------------------------------------------------------
 // Purpose: Kart movement only applies to a live, walking kart. Dead players
 //			(observer / none), noclip and anything else keep the stock movement
 //			so spectating, "kill" and sv_cheats noclip keep working in kart mode.
@@ -210,6 +327,10 @@ void CKartGameMovement::KartPlayerMove( void )
 	MoveHelper()->ResetTouchList();				// Assume we don't touch anything
 
 	ReduceTimers();
+
+	// Which way the kart is going, for what counts as road (KartIsRoad).
+	m_vecKartDir = KartForward( pKart->m_flKartYaw - pKart->m_flKartSlipAngle );
+	m_flKartDirSpeed = pKart->m_flKartSpeed;
 
 	// Always try and unstick us (we are alive and walking here, see ShouldKartMove).
 	bool bStuck = false;
@@ -280,6 +401,13 @@ void CKartGameMovement::KartPlayerMove( void )
 //			degrees in a turn. A drift adds its own, fixed slip to that lag;
 //			m_flKartSlipAngle is the sum. In the air the slip is whatever the real
 //			velocity makes it, and the grip takes it up from there on landing.
+//
+//			Slopes: on the ground m_flKartSpeed is the speed along the road, so a
+//			climb covers less ground; in the air it is the horizontal speed. The
+//			road's slope along the direction of travel pulls on the kart and moves
+//			its top speed (KartUpdateSpeed). A crest or the end of a ramp can throw
+//			the kart (KartLeavesRoad), and landing turns the fall into speed along
+//			the slope it lands on. On flat ground all of it comes to nothing.
 //
 //			Hits: only the server starts one (CHL2MP_Player::KartApplyHit); this
 //			plays it out and ends it. A spin-out takes every input away and skids
@@ -359,6 +487,27 @@ void CKartGameMovement::KartMove( void )
 		flScrub = kart_turn_scrub.GetFloat() * flSteerRamp * flSteerRamp * ( 1.0f - KartDriftWeight( pKart->m_flKartDriftBlend ) );
 	}
 
+	Vector vecStart = mv->GetAbsOrigin();
+
+	// The road the kart is on, and how much of its direction of travel is down.
+	// A frozen kart doesn't roll off a sloping grid.
+	Vector vecRoadNormal( 0.0f, 0.0f, 1.0f );
+	float flRoadHeight = vecStart.z;
+	bool bRoad = false;
+	float flDownhill = 0.0f;
+	if ( bOnGround )
+	{
+		bRoad = KartRoadUnder( vecStart, vecRoadNormal, flRoadHeight );
+		if ( !bRoad )
+		{
+			vecRoadNormal = KartGroundNormal();
+		}
+		if ( !bFrozen )
+		{
+			flDownhill = -KartAlongGround( m_vecKartDir, vecRoadNormal ).z;
+		}
+	}
+
 	float flSpeed;
 	if ( nHit == KART_HIT_SPINOUT )
 	{
@@ -368,7 +517,7 @@ void CKartGameMovement::KartMove( void )
 	}
 	else
 	{
-		flSpeed = KartUpdateSpeed( pKart->m_flKartSpeed, flThrottle, bOffroad, flScrub, flFrametime );
+		flSpeed = KartUpdateSpeed( pKart->m_flKartSpeed, flThrottle, flDownhill, bOffroad, flScrub, flFrametime );
 
 		if ( nHit == KART_HIT_STUN )
 		{
@@ -380,6 +529,7 @@ void CKartGameMovement::KartMove( void )
 	const float flOldSlip = pKart->m_flKartSlipAngle;
 	float flLag = flOldSlip - KartDriftSlip( pKart->m_flKartDriftBlend );
 
+	const bool bWasOnGround = bOnGround;
 	KartUpdateHopAndDrift( flSpeed, flSteer, bJumpHeld, bJumpPressed, bOnGround, flFrametime );
 
 	// Boost (a mini-turbo given just above, boost pads, items): the speed jumps
@@ -450,48 +600,84 @@ void CKartGameMovement::KartMove( void )
 	// that reads them (the view angles are never used for movement in a kart).
 	AngleVectors( QAngle( 0.0f, flYaw, 0.0f ), &m_vecForward, &m_vecRight, &m_vecUp );
 
-	Vector vecStart = mv->GetAbsOrigin();
+	m_vecKartDir = vecMoveDir;
+	m_flKartDirSpeed = flSpeed;
+
+	// The velocity along the road the kart started the tick on, and how much of
+	// it is horizontal (1 on flat ground).
+	const Vector vecRoadDir = KartAlongGround( vecMoveDir, vecRoadNormal );
+	const Vector vecRoadVelocity = vecRoadDir * flSpeed;
+	const float flRun = vecRoadDir.Length2D();
 
 	// The speed along the velocity yaw the move would keep with nothing in the way:
 	// whatever the collisions take off it is what the bump check looks at.
 	float flExpected;
 
+	// The ground move followed the road without hitting anything.
+	bool bClearMove = false;
+
+	// What KartCollideBody took off the velocity along the velocity yaw on the ground.
+	float flBodyTook = 0.0f;
+
+	// Thrown off the road by this tick's move, and by the end of a ramp.
+	bool bLeaves = false;
+	bool bJump = false;
+
+	// In the air: the velocity before the tick, before the move and after it.
+	Vector vecAirStart = vec3_origin;
+	Vector vecAirMove = vec3_origin;
+	Vector vecAirEnd = vec3_origin;
+
 	if ( bOnGround )
 	{
-		// On the ground the velocity is the velocity yaw times the speed, plus a
-		// bump's slide: the kart goes where it points, less the slip.
-		mv->m_vecVelocity.x = vecMoveDir.x * flSpeed + vecSideDir.x * flSide;
-		mv->m_vecVelocity.y = vecMoveDir.y * flSpeed + vecSideDir.y * flSide;
-		mv->m_vecVelocity.z = 0.0f;
+		// On the ground the velocity is the velocity yaw times the speed, no
+		// momentum sideways but a bump's: the kart goes where it points, less the slip.
+		mv->m_vecVelocity = KartRoadVelocity( vecRoadNormal, flSpeed, flSide );
 		flExpected = flSpeed;
 
-		Vector dest;
-		dest.x = vecStart.x + mv->m_vecVelocity.x * flFrametime;
-		dest.y = vecStart.y + mv->m_vecVelocity.y * flFrametime;
-		dest.z = vecStart.z;
+		bClearMove = KartGroundMove( flSpeed, flSide );
 
-		trace_t pm;
-		TracePlayerBBox( vecStart, dest, PlayerSolidMask(), COLLISION_GROUP_PLAYER_MOVEMENT, pm );
-
-		if ( pm.fraction == 1 )
+		bLeaves = KartLeavesRoad( vecStart, vecRoadVelocity, bRoad, flRoadHeight, bJump );
+		if ( bLeaves )
 		{
-			mv->SetAbsOrigin( pm.endpos );
+			// A jump throws the kart up the ramp's way without costing it any
+			// horizontal speed, so gaps can be built for the speed on the flat.
+			SetGroundEntity( NULL );
+			if ( bJump )
+			{
+				const float flDrive = DotProduct2D( mv->m_vecVelocity.AsVector2D(), vecMoveDir.AsVector2D() );
+				mv->m_vecVelocity += vecMoveDir * ( flDrive / flRun - flDrive );
+			}
+			mv->m_vecVelocity.z = bJump ? vecRoadVelocity.z / flRun : vecRoadVelocity.z;
 		}
 		else
 		{
-			// Stairs, ramps, walls: step up or slide, whichever goes farther.
-			StepMove( dest, pm );
+			KartStayOnGround();
+			mv->m_vecVelocity.z = 0.0f;
 		}
 
-		StayOnGround();
-
+		// The nose and tail, after the hull's move. What the walls take off the
+		// velocity counts even when the hull's own move was clear.
+		const Vector vecHullVelocity = mv->m_vecVelocity;
 		if ( KartCollideBody( flYaw ) )
 		{
-			StayOnGround();
+			flBodyTook = DotProduct2D( ( vecHullVelocity - mv->m_vecVelocity ).AsVector2D(), vecMoveDir.AsVector2D() );
+			if ( !bLeaves )
+			{
+				KartStayOnGround();
+			}
 		}
 	}
 	else
 	{
+		if ( bWasOnGround )
+		{
+			// Hopped: up from the road, whichever way that was going.
+			mv->m_vecVelocity.z += vecRoadVelocity.z;
+			flSpeed *= flRun;
+		}
+		vecAirStart = mv->m_vecVelocity;
+
 		// Air control: the momentum turns toward the velocity yaw, a little each tick,
 		// so the kart can line up a landing without steering like on the ground.
 		float flBlend = clamp( kart_air_control.GetFloat() * flFrametime, 0.0f, 1.0f );
@@ -500,19 +686,23 @@ void CKartGameMovement::KartMove( void )
 		flExpected = mv->m_vecVelocity.x * vecMoveDir.x + mv->m_vecVelocity.y * vecMoveDir.y;
 
 		StartGravity();
+		vecAirMove = mv->m_vecVelocity;
 		TryPlayerMove();
 		KartCollideBody( flYaw );
+		vecAirEnd = mv->m_vecVelocity;
 		FinishGravity();
 	}
 
 	// Set final flags.
 	CategorizePosition();
 
-	// Driving off the ground keeps the climb of the slope it left, so a ramp
-	// gives a little air instead of the kart dropping off its lip.
-	if ( bOnGround && player->GetGroundEntity() == NULL )
+	const bool bNowOnGround = ( player->GetGroundEntity() != NULL );
+
+	// Driving off the ground keeps the climb (or drop) of the slope it left, so a
+	// ramp gives some air instead of the kart dropping off its lip.
+	if ( bOnGround && !bNowOnGround && !bLeaves )
 	{
-		mv->m_vecVelocity.z = KartLaunchSpeed( vecStart );
+		mv->m_vecVelocity.z = vecRoadVelocity.z;
 	}
 
 	// Make sure velocity is valid.
@@ -524,14 +714,45 @@ void CKartGameMovement::KartMove( void )
 		mv->m_vecVelocity.z = 0.0f;
 	}
 
+	// What the collisions left of the velocity along the velocity yaw. On the ground
+	// flExpected is along the road, so this is too; following the road onto another
+	// slope turns the velocity but is no loss.
+	float flAlong = mv->m_vecVelocity.x * vecMoveDir.x + mv->m_vecVelocity.y * vecMoveDir.y;
+	if ( bClearMove )
+	{
+		flAlong = flExpected - flBodyTook / flRun;
+	}
+	else if ( bOnGround )
+	{
+		flAlong /= flRun;
+	}
+
+	// Landing: the velocity turns to run along the ground. That is no wall bump, so
+	// both sides of the check below are taken after it, and the speed changes by
+	// what the fall adds going downhill or takes off going uphill. Nothing on flat
+	// ground, and landing on a slope that matches the flight keeps all the speed.
+	float flLandingGain = 0.0f;
+	if ( !bOnGround && bNowOnGround )
+	{
+		const Vector vecLandNormal = KartGroundNormal();
+		const Vector vecExpected = vecAirMove - vecLandNormal * MIN( DotProduct( vecAirMove, vecLandNormal ), 0.0f );
+		const Vector vecLeft = vecAirEnd - vecLandNormal * MIN( DotProduct( vecAirEnd, vecLandNormal ), 0.0f );
+		flExpected = DotProduct2D( vecExpected.AsVector2D(), vecMoveDir.AsVector2D() );
+		flAlong = DotProduct2D( vecLeft.AsVector2D(), vecMoveDir.AsVector2D() );
+		flLandingGain = DotProduct( vecAirMove, KartAlongGround( vecMoveDir, vecLandNormal ) )
+			- DotProduct2D( vecAirMove.AsVector2D(), vecMoveDir.AsVector2D() );
+
+		// Only the fall into the slope is a rough landing, not the fall along it.
+		const float flImpact = MAX( -DotProduct( vecAirStart, vecLandNormal ), 0.0f );
+		player->m_Local.m_flFallVelocity = MIN( player->m_Local.m_flFallVelocity, flImpact );
+	}
+
 	CheckFalling();
 
 	// Wall contact: the speed state follows what the collision left of the
 	// velocity along the velocity yaw, so a glancing hit bleeds speed. A hit that
 	// takes more than kart_bump_threshold off is a bump: the kart keeps only part
 	// of what is left, thuds and drops out of any drift.
-	float flAlong = mv->m_vecVelocity.x * vecMoveDir.x + mv->m_vecVelocity.y * vecMoveDir.y;
-
 	// On the ground flExpected is flSpeed, so this is flAlong. In the air the
 	// velocity trails it (air control); only the collision's share comes off the speed.
 	flSpeed += flAlong - flExpected;
@@ -584,8 +805,21 @@ void CKartGameMovement::KartMove( void )
 	}
 
 	pKart->m_flKartSideSpeed = flSide;
+
+	if ( flLandingGain != 0.0f )
+	{
+		// Uphill can stop the kart but not turn it round.
+		const float flLanded = clamp( flSpeed + flLandingGain, KART_NET_SPEED_MIN, KART_NET_SPEED_MAX );
+		flSpeed = ( flSpeed * flLanded < 0.0f ) ? 0.0f : flLanded;
+	}
+	else if ( bOnGround && !bNowOnGround && !bJump )
+	{
+		flSpeed *= flRun;	// horizontal from here on
+	}
+
 	pKart->m_flKartSpeed = flSpeed;
 	pKart->m_flKartYaw = flYaw;
+	m_flKartDirSpeed = flSpeed;
 
 	// Only drawn: the client tilts the kart model with it.
 	pKart->m_vecKartGroundNormal = KartGroundNormal();
@@ -897,36 +1131,53 @@ void CKartGameMovement::KartTouchBoostPads( void )
 //			Braking and reversing are the same everywhere. A hard turn takes flScrub
 //			of the top speed off: above what is left the kart slows down to it,
 //			throttle or not.
+//
+//			flDownhill is the sine of the road's slope along the kart's nose,
+//			positive with the nose down. Gravity along it (kart_slope_gravity)
+//			adds to or works against every rate here, and top speed changes by
+//			kart_slope_top_speed times it. A kart too fast for the hill it is on,
+//			but not above its flat top speed, just rolls down to the hill's.
+//			With no throttle it rolls away once gravity beats kart_coast_decel.
 //-----------------------------------------------------------------------------
-float CKartGameMovement::KartUpdateSpeed( float flSpeed, float flThrottle, bool bOffroad, float flScrub, float flFrametime )
+float CKartGameMovement::KartUpdateSpeed( float flSpeed, float flThrottle, float flDownhill, bool bOffroad, float flScrub, float flFrametime )
 {
 	CHL2MP_Player *pKart = GetKartPlayer();
 
-	float flMaxSpeed = kart_max_speed.GetFloat() * pKart->GetKartTopSpeedScale() * ( bOffroad ? kart_offroad_speed_scale.GetFloat() : 1.0f );
+	const float flGravity = flDownhill * kart_slope_gravity.GetFloat() * GetCurrentGravity();
+	const float flCoastDecel = kart_coast_decel.GetFloat();
+	float flFlatMaxSpeed = kart_max_speed.GetFloat() * pKart->GetKartTopSpeedScale() * ( bOffroad ? kart_offroad_speed_scale.GetFloat() : 1.0f );
 	if ( pKart->HasKartDraftBonus() )
 	{
-		flMaxSpeed *= 1.0f + kart_draft_bonus.GetFloat();
+		flFlatMaxSpeed *= 1.0f + kart_draft_bonus.GetFloat();
 	}
-
 	const float flAccelScale = bOffroad ? kart_offroad_accel_scale.GetFloat() : 1.0f;
+	const float flMaxSpeed = flFlatMaxSpeed * MAX( 1.0f + flDownhill * kart_slope_top_speed.GetFloat(), 0.1f );
 	if ( flSpeed > flMaxSpeed )
 	{
 		pKart->m_flKartReverseTime = 0.0f;
 
-		float flRate = kart_boost_decay.GetFloat();
+		float flRate = flCoastDecel;
+		if ( flSpeed > flFlatMaxSpeed )
+		{
+			flRate = kart_boost_decay.GetFloat();
+		}
+		else if ( flThrottle > 0.0f && flGravity < 0.0f )
+		{
+			flRate = 0.0f;	// a run-up: the engine takes the friction, gravity slows it
+		}
 		if ( flThrottle < 0.0f )
 		{
 			flRate = MAX( flRate, kart_brake_decel.GetFloat() * -flThrottle );
 		}
 
-		return Approach( flMaxSpeed, flSpeed, flRate * flFrametime );
+		return Approach( flMaxSpeed, flSpeed, KartSlowRate( flRate, flGravity ) * flFrametime );
 	}
 
 	const float flTurnSpeed = flMaxSpeed * ( 1.0f - flScrub );
 	if ( flSpeed > flTurnSpeed && flThrottle >= 0.0f )
 	{
 		pKart->m_flKartReverseTime = 0.0f;
-		return Approach( flTurnSpeed, flSpeed, kart_accel.GetFloat() * flFrametime );
+		return Approach( flTurnSpeed, flSpeed, KartSlowRate( kart_accel.GetFloat(), flGravity ) * flFrametime );
 	}
 
 	if ( flThrottle > 0.0f )
@@ -935,7 +1186,7 @@ float CKartGameMovement::KartUpdateSpeed( float flSpeed, float flThrottle, bool 
 
 		const float flTarget = MIN( flMaxSpeed * flThrottle, flTurnSpeed );
 		if ( flSpeed > flTarget )
-			return Approach( flTarget, flSpeed, kart_coast_decel.GetFloat() * flFrametime );
+			return Approach( flTarget, flSpeed, KartSlowRate( flCoastDecel, flGravity ) * flFrametime );
 
 		// Still rolling backwards: brake. Otherwise a punchy launch, then a slower
 		// climb to top speed (and a slow-down to it if above).
@@ -947,7 +1198,13 @@ float CKartGameMovement::KartUpdateSpeed( float flSpeed, float flThrottle, bool 
 		else
 			flRate = kart_accel.GetFloat() * flAccelScale;
 
-		return Approach( flTarget, flSpeed, flRate * flThrottle * flFrametime );
+		// Gravity helps or hinders the engine. Less than full throttle on a hill
+		// too steep for it slips back no faster than with no throttle at all.
+		flRate = MAX( flRate * flThrottle + flGravity, MIN( flGravity + flCoastDecel, 0.0f ) );
+		if ( flRate < 0.0f )
+			return flSpeed + flRate * flFrametime;	// too steep for the engine
+
+		return Approach( flTarget, flSpeed, flRate * flFrametime );
 	}
 
 	if ( flThrottle < 0.0f )
@@ -959,7 +1216,7 @@ float CKartGameMovement::KartUpdateSpeed( float flSpeed, float flThrottle, bool 
 		{
 			// Rolling forward: brake.
 			pKart->m_flKartReverseTime = 0.0f;
-			return Approach( 0.0f, flSpeed, flBrakeStep );
+			return Approach( 0.0f, flSpeed, KartSlowRate( kart_brake_decel.GetFloat() * -flThrottle, flGravity ) * flFrametime );
 		}
 
 		if ( flSpeed >= -KART_STOPPED_SPEED && pKart->m_flKartReverseTime < kart_reverse_delay.GetFloat() )
@@ -970,11 +1227,25 @@ float CKartGameMovement::KartUpdateSpeed( float flSpeed, float flThrottle, bool 
 			return Approach( 0.0f, flSpeed, flBrakeStep );
 		}
 
-		return Approach( -flReverseSpeed, flSpeed, kart_reverse_accel.GetFloat() * -flThrottle * flFrametime );
+		return Approach( -flReverseSpeed, flSpeed, KartSlowRate( kart_reverse_accel.GetFloat() * -flThrottle, flGravity ) * flFrametime );
 	}
 
 	pKart->m_flKartReverseTime = 0.0f;
-	return Approach( 0.0f, flSpeed, kart_coast_decel.GetFloat() * flFrametime );
+
+	// Rolling: gravity pulls, friction holds against whichever way that goes.
+	// Backwards it gets no faster than reversing.
+	const float flRolled = Approach( 0.0f, flSpeed + flGravity * flFrametime, flCoastDecel * flFrametime );
+	return MAX( flRolled, MIN( flSpeed, -kart_reverse_speed.GetFloat() ) );
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: A deceleration with gravity pulling the kart forward at flGravity
+//			(negative uphill, which helps). It keeps at least the coasting rate,
+//			so the brakes hold on any hill.
+//-----------------------------------------------------------------------------
+float CKartGameMovement::KartSlowRate( float flRate, float flGravity )
+{
+	return MAX( flRate - flGravity, MIN( flRate, kart_coast_decel.GetFloat() ) );
 }
 
 //-----------------------------------------------------------------------------
@@ -1035,22 +1306,203 @@ float CKartGameMovement::KartTurnRate( float flSpeed, bool bOnGround )
 }
 
 //-----------------------------------------------------------------------------
-// Purpose: Upward speed for a kart that just drove off the ground at vecStart:
-//			its ground velocity projected onto the slope it was on. Zero on flat
-//			or downhill ground, and only walkable slopes count, so a step edge
-//			never throws the kart.
+// Purpose: Moves the kart along the ground for one tick at mv->m_vecVelocity
+//			(KartRoadVelocity of flSpeed and flSide). Where the road changes slope the kart turns
+//			to follow it and keeps its speed. Anything that isn't road (walls,
+//			kerbs, props) gets the ordinary step or slide, from the start. True
+//			when there was nothing of that kind in the way.
 //-----------------------------------------------------------------------------
-float CKartGameMovement::KartLaunchSpeed( const Vector &vecStart )
+bool CKartGameMovement::KartGroundMove( float flSpeed, float flSide )
 {
+	const Vector vecStart = mv->GetAbsOrigin();
+	const Vector vecVelocity = mv->m_vecVelocity;
+	Vector vecFirstDest = vecStart + vecVelocity * gpGlobals->frametime;
+	Vector vecDest = vecFirstDest;
+	float flTimeLeft = gpGlobals->frametime;
+	trace_t pmFirst;
+
+	for ( int i = 0; i < 4; i++ )
+	{
+		trace_t pm;
+		TracePlayerBBox( mv->GetAbsOrigin(), vecDest, PlayerSolidMask(), COLLISION_GROUP_PLAYER_MOVEMENT, pm );
+		if ( i == 0 )
+		{
+			pmFirst = pm;
+		}
+
+		if ( pm.fraction == 1.0f )
+		{
+			if ( i > 0 )
+			{
+				// A box swept along terrain can end up inside it (see TryPlayerMove).
+				trace_t stuck;
+				TracePlayerBBox( pm.endpos, pm.endpos, PlayerSolidMask(), COLLISION_GROUP_PLAYER_MOVEMENT, stuck );
+				if ( stuck.startsolid || stuck.fraction != 1.0f )
+					break;
+			}
+			mv->SetAbsOrigin( pm.endpos );
+			return true;
+		}
+
+		if ( pm.startsolid || pm.allsolid || !KartIsRoad( pm.plane.normal ) )
+			break;
+
+		MoveHelper()->AddToTouched( pm, mv->m_vecVelocity );
+
+		mv->SetAbsOrigin( pm.endpos );
+		mv->m_vecVelocity = KartRoadVelocity( pm.plane.normal, flSpeed, flSide );
+		flTimeLeft -= flTimeLeft * pm.fraction;
+		vecDest = pm.endpos + mv->m_vecVelocity * flTimeLeft + pm.plane.normal * DIST_EPSILON;
+	}
+
+	mv->SetAbsOrigin( vecStart );
+	mv->m_vecVelocity = vecVelocity;
+	if ( KartBankStep( vecFirstDest ) )
+		return true;
+
+	StepMove( vecFirstDest, pmFirst );
+	return false;
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Steps over a joint between two pieces of a bank, which StepMove() can't:
+//			it only steps onto ground a player can stand on. False, with the kart
+//			where it was, when this isn't one.
+//-----------------------------------------------------------------------------
+bool CKartGameMovement::KartBankStep( const Vector &vecDest )
+{
+	const Vector vecStart = mv->GetAbsOrigin();
+	const Vector vecStep( 0.0f, 0.0f, player->m_Local.m_flStepSize );
 	trace_t pm;
-	TracePlayerBBox( vecStart, vecStart - Vector( 0.0f, 0.0f, 2.0f ), PlayerSolidMask(), COLLISION_GROUP_PLAYER_MOVEMENT, pm );
 
-	if ( pm.fraction == 1.0f || pm.startsolid || pm.plane.normal.z < 0.7f )
-		return 0.0f;
+	TracePlayerBBox( vecStart, vecStart + vecStep, PlayerSolidMask(), COLLISION_GROUP_PLAYER_MOVEMENT, pm );
+	if ( pm.startsolid )
+		return false;
 
-	const Vector &n = pm.plane.normal;
-	float flClimb = -( n.x * mv->m_vecVelocity.x + n.y * mv->m_vecVelocity.y ) / n.z;
-	return MAX( flClimb, 0.0f );
+	const Vector vecUp = pm.endpos;
+	const Vector vecOver( vecDest.x, vecDest.y, vecUp.z );
+	TracePlayerBBox( vecUp, vecOver, PlayerSolidMask(), COLLISION_GROUP_PLAYER_MOVEMENT, pm );
+	if ( pm.startsolid || pm.fraction != 1.0f )
+		return false;
+
+	TracePlayerBBox( vecOver, vecOver - vecStep * 2.0f, PlayerSolidMask(), COLLISION_GROUP_PLAYER_MOVEMENT, pm );
+	if ( pm.startsolid || pm.fraction == 1.0f || pm.plane.normal.z >= KART_ROAD_NORMAL_Z )
+		return false;
+
+	// No steeper up than a bank may be driven: a wall is no joint.
+	Vector vecNormal = pm.plane.normal;
+	const float flMoved = ( vecOver - vecStart ).Length2D();
+	if ( pm.endpos.z - vecStart.z > flMoved + 1.0f || !KartOnRoad( pm.endpos, vecNormal ) )
+		return false;
+
+	mv->SetAbsOrigin( pm.endpos );
+	return true;
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Whether the kart takes off at the end of a ground move, which started
+//			at vecStart with vecRoadVelocity along the road (at flRoadHeight under
+//			its middle, if bRoad). It does when
+//			- it was climbing and the road ends in a drop, at any speed (bJump);
+//			- the road bends down (a crest) and it goes faster than kart_crest_speed.
+//-----------------------------------------------------------------------------
+bool CKartGameMovement::KartLeavesRoad( const Vector &vecStart, const Vector &vecRoadVelocity, bool bRoad, float flRoadHeight, bool &bJump ) const
+{
+	const Vector &vecOrigin = mv->GetAbsOrigin();
+	Vector vecNormal;
+	float flHeight;
+	const bool bRoadNow = KartRoadUnder( vecOrigin, vecNormal, flHeight );
+
+	if ( bRoad && vecRoadVelocity.z > KART_LIP_MIN_CLIMB )
+	{
+		// A road going down is no steeper than about 45 degrees: more is a drop.
+		const float flMoved = ( vecOrigin - vecStart ).Length2D();
+		if ( !bRoadNow || flRoadHeight - flHeight > flMoved + 2.0f )
+		{
+			bJump = true;
+			return true;
+		}
+	}
+
+	return bRoadNow && fabs( m_flKartDirSpeed ) > kart_crest_speed.GetFloat()
+		&& DotProduct( vecRoadVelocity, vecNormal ) > KART_CREST_MIN_LAUNCH;
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: CGameMovement::StayOnGround() for the kart: puts it back down on the
+//			road after a move, up to a step's height below, on banks too.
+//-----------------------------------------------------------------------------
+void CKartGameMovement::KartStayOnGround( void )
+{
+	trace_t trace;
+	Vector start( mv->GetAbsOrigin() );
+	Vector end( mv->GetAbsOrigin() );
+	start.z += 2.0f;
+	end.z -= player->m_Local.m_flStepSize;
+
+	TracePlayerBBox( mv->GetAbsOrigin(), start, PlayerSolidMask(), COLLISION_GROUP_PLAYER_MOVEMENT, trace );
+	start = trace.endpos;
+
+	TracePlayerBBox( start, end, PlayerSolidMask(), COLLISION_GROUP_PLAYER_MOVEMENT, trace );
+	Vector vecNormal = trace.plane.normal;
+	if ( trace.fraction > 0.0f && trace.fraction < 1.0f && !trace.startsolid && KartOnRoad( trace.endpos, vecNormal ) )
+	{
+		// Not for less than an origin can be networked at (see StayOnGround).
+		if ( fabs( mv->GetAbsOrigin().z - trace.endpos.z ) > 0.5f * COORD_RESOLUTION )
+		{
+			mv->SetAbsOrigin( trace.endpos );
+		}
+	}
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Whether the kart is on the ground. The base goes by the upward speed
+//			and a fixed steepness; a kart going up a hill moves up fast, and drives
+//			on banks. So here the ground is anything KartIsRoad says, and a kart in
+//			the air stays there while it moves away from the road.
+//-----------------------------------------------------------------------------
+void CKartGameMovement::CategorizePosition( void )
+{
+	const bool bWasOnGround = ( player->GetGroundEntity() != NULL );
+	const Vector vecVelocity = mv->m_vecVelocity;
+
+	BaseClass::CategorizePosition();	// water, surface and ordinary ground
+
+	if ( !ShouldKartMove() )
+		return;
+
+	trace_t pm;
+	const Vector &vecOrigin = mv->GetAbsOrigin();
+	TracePlayerBBox( vecOrigin, vecOrigin - Vector( 0.0f, 0.0f, 2.0f ), PlayerSolidMask(), COLLISION_GROUP_PLAYER_MOVEMENT, pm );
+	Vector vecNormal = pm.plane.normal;
+	if ( !pm.m_pEnt || !KartOnRoad( vecOrigin, vecNormal ) )
+		return;
+
+	if ( !bWasOnGround )
+	{
+		// Just past a crest the hull's back edge is still over the top while the
+		// middle is over the way down: the road that falls away faster counts.
+		float flSeparation = DotProduct( vecVelocity, vecNormal );
+		Vector vecRoadNormal;
+		float flRoadHeight;
+		if ( KartRoadUnder( vecOrigin, vecRoadNormal, flRoadHeight )
+			&& DotProduct2D( vecRoadNormal.AsVector2D(), vecVelocity.AsVector2D() ) > DotProduct2D( vecNormal.AsVector2D(), vecVelocity.AsVector2D() ) )
+		{
+			flSeparation = MAX( flSeparation, DotProduct( vecVelocity, vecRoadNormal ) );
+		}
+
+		if ( flSeparation > KART_SEPARATION_SPEED )
+		{
+			SetGroundEntity( NULL );
+			mv->m_vecVelocity = vecVelocity;
+			return;
+		}
+	}
+
+	if ( player->GetGroundEntity() == NULL )
+	{
+		SetGroundEntity( &pm );
+	}
 }
 
 //-----------------------------------------------------------------------------
@@ -1067,10 +1519,11 @@ Vector CKartGameMovement::KartGroundNormal( void )
 	const Vector &vecOrigin = mv->GetAbsOrigin();
 	TracePlayerBBox( vecOrigin, vecOrigin - Vector( 0.0f, 0.0f, 4.0f ), PlayerSolidMask(), COLLISION_GROUP_PLAYER_MOVEMENT, pm );
 
-	if ( pm.fraction == 1.0f || pm.startsolid || pm.plane.normal.z < 0.7f )
+	Vector vecNormal = pm.plane.normal;
+	if ( pm.fraction == 1.0f || pm.startsolid || !KartOnRoad( vecOrigin, vecNormal ) )
 		return Vector( 0.0f, 0.0f, 1.0f );
 
-	return pm.plane.normal;
+	return vecNormal;
 }
 
 //-----------------------------------------------------------------------------
@@ -1199,7 +1652,7 @@ bool CKartGameMovement::KartPushOut( const Vector &vecForward )
 
 //-----------------------------------------------------------------------------
 // Purpose: Moves the hull from vecStart by the horizontal vecPush, as far as it goes.
-//			On the ground it can go up a slope or a step to get there; StayOnGround
+//			On the ground it can go up a slope or a step to get there; KartStayOnGround
 //			takes it down one. tr is the trace that decided how far.
 //-----------------------------------------------------------------------------
 void CKartGameMovement::KartPushHull( const Vector &vecStart, const Vector &vecPush, trace_t &tr )
@@ -1217,7 +1670,7 @@ void CKartGameMovement::KartPushHull( const Vector &vecStart, const Vector &vecP
 		return;
 
 	TracePlayerBBox( trOver.endpos, Vector( trOver.endpos.x, trOver.endpos.y, vecStart.z ), PlayerSolidMask(), COLLISION_GROUP_PLAYER_MOVEMENT, trDown );
-	if ( trDown.startsolid || ( trDown.fraction < 1.0f && trDown.plane.normal.z < 0.7f ) )
+	if ( trDown.startsolid || ( trDown.fraction < 1.0f && !KartIsRoad( trDown.plane.normal ) ) )
 		return;
 
 	mv->SetAbsOrigin( trDown.endpos );
@@ -1237,7 +1690,8 @@ bool CKartGameMovement::KartProbe( const Vector &vecStart, const Vector &vecEnd,
 	CTraceFilterKartProbe filter( player, COLLISION_GROUP_PLAYER_MOVEMENT );
 	UTIL_TraceHull( vecStart, vecEnd, vecMins, vecMaxs, PlayerSolidMask(), &filter, &tr );
 
-	if ( tr.fraction == 1.0f || tr.startsolid || fabs( tr.plane.normal.z ) >= KART_WALL_NORMAL_Z )
+	if ( tr.fraction == 1.0f || tr.startsolid || fabs( tr.plane.normal.z ) >= KART_WALL_NORMAL_Z
+		|| KartIsRoad( tr.plane.normal ) )
 		return false;
 
 	const Vector &vecPlane = tr.plane.normal;

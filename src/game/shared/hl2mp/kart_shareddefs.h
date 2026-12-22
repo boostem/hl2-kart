@@ -56,6 +56,11 @@ extern ConVar kart_grip_high_speed;
 extern ConVar kart_turn_scrub;
 extern ConVar kart_air_turn_scale;
 extern ConVar kart_air_control;
+extern ConVar kart_slope_gravity;
+extern ConVar kart_slope_top_speed;
+extern ConVar kart_crest_speed;
+extern ConVar kart_bank_normal;
+extern ConVar kart_bank_min_speed;
 extern ConVar kart_bump_threshold;
 extern ConVar kart_bump_restitution;
 extern ConVar kart_bump_cooldown;
@@ -108,9 +113,9 @@ const char *KartSurfaceName( int nSurfaceProp );
 // Whether that name is one of the off-road ones (docs/mapping-guide.md).
 bool KartIsOffroadSurface( int nSurfaceProp );
 
-// Deep enough for the ground under the centre of the hull on the steepest slope
-// a kart stands on (32 units) plus a hop (21 units at the default tuning).
-#define KART_SURFACE_TRACE_DEPTH	64.0f
+// Deep enough for the ground under the centre of the hull on the steepest bank a
+// kart drives on (78 units for a corner) plus a hop (21 units at the default tuning).
+#define KART_SURFACE_TRACE_DEPTH	100.0f
 
 // forwardmove and sidemove of a full input: a held key (cl_forwardspeed and
 // cl_sidespeed), a stick or trigger all the way, a bot.

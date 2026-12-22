@@ -92,6 +92,20 @@ material without a `$surfaceprop`).
 - Check a surface in the game: `sv_cheats 1; kart_debug 1` shows it in the `surface` row.
 - Bots don't look for grass; keep the racing line on the road.
 
+### Slopes, banks and jumps
+
+- **Hills** slow karts down on the way up and speed them up on the way down: top speed (650) is about 605 / 695 on
+  10 degrees, 561 / 739 on 20 and 520 / 780 on 30. `kart_slope_gravity` and `kart_slope_top_speed` tune it.
+- **Ground up to 45 degrees** can be driven on in any direction. **Banks up to 60 degrees** can be driven along at
+  200 or more (`kart_bank_min_speed`), not straight up; a slower kart slides down. Let the bank grow from flat over
+  500 units or more, and build curves from triangular prisms so every top is planar.
+- **Crests** where the road goes on: karts stay on it up to `kart_crest_speed` (700) and take off above that, so after a
+  boost or a downhill run. The road has to bend by at least 5 degrees or so at one edge: a hill rounded off in smaller
+  steps never throws a kart.
+- **Jumps**: a ramp that ends in a drop throws the kart at any speed, without taking off horizontal speed. Leave a drop
+  of 16 units or more behind the lip.
+- `kart_test_slopes` has one of each to try ([asset-pipeline.md](asset-pipeline.md), "Slope test map").
+
 ### Wrong way
 
 While the race runs, a kart that faces more than ~100° away from the line between its last and next checkpoint centers,
