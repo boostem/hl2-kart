@@ -1,30 +1,114 @@
 # HL2 Kart
 
-HL2 Kart is a kart-racing mod built on the Source SDK 2013 multiplayer code (HL2:DM base).
+HL2 Kart is a Mario Kart style racing mod for Half-Life 2: Deathmatch, built on Valve's Source SDK 2013.
+Race laps, drift for boost, grab items from item boxes and hit your friends (or bots) with them.
 
-Players: see [`docs/playing.md`](docs/playing.md) (needs Source SDK Base 2013 Multiplayer). Contributors: see [`docs/contributing.md`](docs/contributing.md).
+![Renders of the track props: tyre walls, ramps, finish gantry, start lights, signs and boost pad](docs/images/dressing-kit.jpg)
+
+*Renders of some of the track props (not in-game screenshots).*
+
+**HL2 Kart is Linux-only for now** (CachyOS, Arch, Steam Deck and the like); there is no Windows version.
+
+[Releases](https://github.com/boostem/hl2-kart/releases) · [Player guide](docs/playing.md) · [Credits](CREDITS.md) · [Licence](LICENSE)
+
+## Install
+
+You need the **native Linux Steam** client (or its Flatpak), signed in. On a Steam Deck, use Desktop Mode.
+
+No release is published yet, so build it from source. The first build downloads the Steam Runtime container
+image (several GB) and takes a while.
+
+1. Install **Source SDK Base 2013 Multiplayer** (free): open [`steam://install/243750`](steam://install/243750)
+   (paste it into a browser if the link isn't clickable), or find it in your Steam library with the *Tools* filter
+   on. Wait for the download to finish. Don't force a compatibility tool (Proton) on it.
+2. Install `git` and `podman` if you don't have them. On Arch and CachyOS: `sudo pacman -S git podman`.
+3. Build and install, in a terminal:
+
+   ```sh
+   git clone https://github.com/boostem/hl2-kart.git
+   cd hl2-kart
+   ./install.sh --from-source
+   ```
+
+4. Restart Steam (*Steam > Exit*, then start it again) and launch **HL2 Kart** from your library. No launch options
+   are needed.
+
+To update later: `git pull`, then `./install.sh --from-source` again. To remove it: `./install.sh --uninstall`.
+
+### From a release zip (once a release exists)
+
+1. Install Source SDK Base 2013 Multiplayer, as in step 1 above.
+2. Download the latest `hl2kart-<version>.zip` from the [releases page](https://github.com/boostem/hl2-kart/releases).
+3. Unzip it and run `bash hl2kart/install.sh`. Or unzip it into Steam's `steamapps/sourcemods/` yourself, so that
+   you get `steamapps/sourcemods/hl2kart/gameinfo.txt`
+   (usually under `~/.local/share/Steam/`, for Flatpak Steam under
+   `~/.var/app/com.valvesoftware.Steam/.local/share/Steam/`).
+4. Restart Steam and launch **HL2 Kart**.
+
+More installer options: [player guide](docs/playing.md#install).
+
+## Play
+
+Pick **QUICK RACE** in the main menu to race on `kart_arena`. It starts **without bots**: to add some, enable the
+console (*Options > Keyboard > Advanced*), press `` ` `` and type `kart_bot_quota 4`.
+
+Drive through the checkpoints in order to finish laps and drive through item boxes to get items.
+
+| Key | Does |
+| --- | --- |
+| `W` / `S` | Accelerate / brake and reverse |
+| `A` / `D` | Steer |
+| `Space` | Hop; hold it in a turn to drift, release to get a boost |
+| Left mouse | Use the item (hold `S` to use it backward) |
+| Right mouse | Use the item backward |
+| `Tab` | Scoreboard |
+| `` ` `` | Console (once enabled) |
+
+Stuck? Type `kart_respawn` in the console to get back on the track.
+
+**Gamepad:** the mod ships no controller layout and gamepad play is untested. With a gamepad or on a Steam Deck,
+use Steam Input to map the controller to the keys above.
+
+## Host a game or join a friend
+
+Both of you need HL2 Kart installed, built from the same version.
+
+- **Host:** pick **QUICK RACE** (up to 8 players) or **Create Server** in the main menu.
+- **Join:** in the console, type `connect <host's IP address>`. On your own network use the host's local address.
+  Over the internet, the host has to open or forward UDP port 27015 and give you their public address.
+- Race settings the host can change are listed in the [player guide](docs/playing.md#console-variables).
+- For an always-on server, see [Dedicated server](#dedicated-server).
+
+## Troubleshooting
+
+| Problem | Try |
+| --- | --- |
+| HL2 Kart isn't in the Steam library | Restart Steam completely. Check that `steamapps/sourcemods/hl2kart/gameinfo.txt` exists, directly in that folder. |
+| `install.sh` can't find Steam | Run `STEAM_DIR=<folder holding steamapps/> ./install.sh --from-source`. |
+| `install.sh` says the SDK is missing or not the Linux version | Finish installing Source SDK Base 2013 Multiplayer; turn off forcing a compatibility tool in its *Properties > Compatibility*. |
+| Purple and black checkerboard textures, missing models or sounds | The SDK Base content is incomplete: in its *Properties > Installed Files*, verify the integrity of the files. |
+| The game doesn't start | Add `-condebug` to the launch options of HL2 Kart and read `console.log` in `steamapps/sourcemods/hl2kart/`. |
+
+---
+
+# Developing HL2 Kart
+
+Read [`docs/contributing.md`](docs/contributing.md) first. All docs: [`docs/README.md`](docs/README.md).
 
 ## Build (Linux)
+
+Needs Source SDK Base 2013 Multiplayer, `git` and `podman`.
 
 ```sh
 cd src && ./buildallprojects
 ```
 
-Before you open a pull request, run `tools/check.sh` ([docs/contributing.md](docs/contributing.md#before-you-open-a-pr)).
-
-## Install (Linux)
-
-To build and install into your Steam library:
-
-```sh
-./install.sh --from-source
-```
-
-See [`docs/playing.md`](docs/playing.md#install) for the other options (`--link`, `--uninstall`, `--dry-run`).
+`./install.sh --from-source --link` builds and links `game/mod_hl2mp` into Steam, so later rebuilds need no
+reinstall.
 
 ## Run
 
-Steam must be running and signed in.
+Steam must be running and signed in. From the repository root, after a build:
 
 ```sh
 cd game && ./mod_hl2mp_linux64 -condebug
@@ -33,7 +117,7 @@ cd game && ./mod_hl2mp_linux64 -condebug
 Playtest launch line:
 
 ```sh
-cd game && ./mod_hl2mp_linux64 -condebug -windowed -w 1600 -h 900 -novid +sv_cheats 1 +map dm_lockdown
+cd game && ./mod_hl2mp_linux64 -condebug -windowed -w 1600 -h 900 -novid +sv_cheats 1 +map kart_arena
 ```
 
 ## Playtesting
@@ -76,6 +160,20 @@ Settings are in `game/mod_hl2mp/cfg/`: `server.cfg` (hostname, `kart_laps`, `kar
 `kart_bot_quota`, `sv_pure`, rates), `mapcycle.txt` and `kart_tuning.cfg`. The welcome text is
 `game/mod_hl2mp/motd.txt`. `kart_bot_add` and `kart_bot_kick` work from the server console or over rcon.
 
+## Checks before a pull request
+
+There is no hosted build: run the checks on your machine and paste the summary into the pull request
+([details](docs/contributing.md#before-you-open-a-pr)).
+
+```sh
+tools/check.sh
+```
+
+## Maps
+
+Tracks are made in Hammer with the entities in `game/mod_hl2mp/hl2kart.fgd`; setup and track rules are in
+[`docs/mapping-guide.md`](docs/mapping-guide.md).
+
 ## Asset policy
 
 - Use existing Source content first, referenced by path. Never copy Valve files into the repo.
@@ -86,6 +184,12 @@ Settings are in `game/mod_hl2mp/cfg/`: `server.cfg` (hostname, `kart_laps`, `kar
 Every non-Valve file under `game/mod_hl2mp/` needs a `CREDITS.md` row; `tools/release/credits_audit.py` checks it.
 
 See `assets_src/README.md`, `CREDITS.md` and `docs/README.md`.
+
+## Licence
+
+The code is based on the Source SDK 2013 and is under the [Source 1 SDK License](LICENSE) (non-commercial); see also
+[`ThirdPartyLegalNotices.txt`](ThirdPartyLegalNotices.txt). Asset authors and licences are listed in
+[`CREDITS.md`](CREDITS.md).
 
 ---
 
