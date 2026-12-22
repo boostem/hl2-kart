@@ -1,5 +1,5 @@
-// The main menu. "Quick race" starts the kart arena on a local 8-player server
-// (room for bots); the rest are HL2MP's own entries.
+// The main menu. "Quick race" opens a dialog to pick the track, laps and
+// bots (resource/ui/KartQuickRace.res); the rest are HL2MP's own entries.
 "GameMenu"
 {
 	"1"
@@ -29,7 +29,7 @@
 	"5"
 	{
 		"label" "QUICK RACE"
-		"command" "engine disconnect; maxplayers 8; map kart_arena"
+		"command" "engine kart_quick_race"
 	}
 	"6"
 	{

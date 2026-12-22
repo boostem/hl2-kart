@@ -107,10 +107,39 @@ Console: `kart_race_restart` starts over from Waiting, `kart_race_reset` puts ev
 
 Use the Source materials and models listed in [`valve-content.md`](valve-content.md). Reference them by path; never copy Valve files into the repo.
 
-## 7. Original design
+## 7. Listing a track
+
+The **Quick Race** dialog lists the tracks in `game/mod_hl2mp/scripts/kart_tracks.txt`, in that order. A new track needs a block there and no code change:
+
+```
+"track"
+{
+	"map"		"kart_example"
+	"name"		"Example Track"
+	"thumbnail"	"kart/tracks/kart_example"
+	"laps"		"3"
+}
+```
+
+| Key | Meaning |
+| --- | --- |
+| `map` | The map's file name without `.bsp`. If `maps/<map>.bsp` doesn't exist the track is left out, with a warning in the console. |
+| `name` | The name in the list. Default: the map name. |
+| `thumbnail` | A material under `materials/vgui/`, without extension. Optional: without one, or when it is missing, the dialog says "NO PICTURE". |
+| `laps` | The laps the dialog starts at, 1 to 31. Default 3. Use the same number as the `laps` of the map's `kart_race_manager`. |
+
+To make the thumbnail, take a 16:9 screenshot of the track (`cl_drawhud 0; screenshot`, saved in `game/mod_hl2mp/screenshots/`), save it as a 512 x 288 PNG in `assets_src/textures/tracks/` and convert it. The texture is stored at 512 x 256 and the dialog stretches it back:
+
+```sh
+tools/venv/bin/python tools/img2vtf.py assets_src/textures/tracks/kart_example.png vgui/kart/tracks/kart_example --type vgui
+```
+
+The dialog reads the list each time it opens, so you can edit it while the game runs. To have servers rotate to the track as well, add the map to `cfg/mapcycle.txt`.
+
+## 8. Original design
 
 Tracks must be original designs. Do not recreate tracks, layouts or art from other racing games.
 
-## 8. Keeping the FGD in sync
+## 9. Keeping the FGD in sync
 
 Every ticket that adds or changes a kart entity (keyvalue, input or output) must update `game/mod_hl2mp/hl2kart.fgd` and this guide in the same pull request.

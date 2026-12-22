@@ -335,13 +335,14 @@ CHL2MP_Player *CHL2MPRules::GetKartLeader( void )
 
 //-----------------------------------------------------------------------------
 // Purpose: Racers (CKartRaceManager::IsRacing), how many have finished, and
-//			whether every one of them has said mp_ready_signal (bots always
-//			have).
+//			whether every human has said mp_ready_signal (never with only
+//			bots in).
 //-----------------------------------------------------------------------------
 int CHL2MPRules::KartCountRacers( int *pnFinished, bool *pbAllReady )
 {
 	int nRacers = 0;
 	int nFinished = 0;
+	int nHumans = 0;
 	bool bAllReady = true;
 
 	for ( int i = 1; i <= gpGlobals->maxClients; i++ )
@@ -357,9 +358,13 @@ int CHL2MPRules::KartCountRacers( int *pnFinished, bool *pbAllReady )
 			nFinished++;
 		}
 
-		if ( !pPlayer->IsFakeClient() && !pPlayer->IsReady() )
+		if ( !pPlayer->IsFakeClient() )
 		{
-			bAllReady = false;
+			nHumans++;
+			if ( !pPlayer->IsReady() )
+			{
+				bAllReady = false;
+			}
 		}
 	}
 
@@ -369,7 +374,8 @@ int CHL2MPRules::KartCountRacers( int *pnFinished, bool *pbAllReady )
 	}
 	if ( pbAllReady )
 	{
-		*pbAllReady = ( nRacers > 0 && bAllReady );
+		// Bots alone don't count as ready: they are in before a listen server's host is.
+		*pbAllReady = ( nHumans > 0 && bAllReady );
 	}
 
 	return nRacers;

@@ -1,0 +1,18 @@
+// The tracks in the Quick Race dialog, in this order. To add one, add a block;
+// no code change is needed (docs/mapping-guide.md, "Listing a track").
+//
+//	map			maps/<map>.bsp; a track whose map is missing is left out
+//	name		shown in the list (default: the map name)
+//	thumbnail	material under materials/vgui/, 16:9, without extension; without
+//				one the dialog says "NO PICTURE"
+//	laps		what the dialog starts at, 1 to 31 (default 3)
+"KartTracks"
+{
+	"track"
+	{
+		"map"		"kart_arena"
+		"name"		"Kart Arena"
+		"thumbnail"	"kart/tracks/kart_arena"
+		"laps"		"3"
+	}
+}

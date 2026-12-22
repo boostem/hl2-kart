@@ -266,5 +266,6 @@ racer kart (`models/kart/kart_racer.mdl`) on a non-solid `prop_dynamic` mid corn
   `tools/venv/bin/python tools/img2vtf.py assets_src/textures/logo.png console/logo --type vgui`.
 - `gameinfo.txt` has `gamelogo 1` and an empty `title`, so the menu shows `resource/GameLogo.res` (an `ImagePanel`
   with `../console/logo`, 480 x 120) above its entries instead of the title text.
-- `resource/GameMenu.res` lists the entries: HL2MP's, plus **Quick race** (`disconnect; maxplayers 8; map
-  kart_arena`, a local 8-player server so there is room for bots).
+- `resource/GameMenu.res` lists the entries: HL2MP's, plus **Quick race** (`kart_quick_race`), which
+  opens the dialog in `resource/ui/KartQuickRace.res`. It starts a local 8-player server on a track from
+  `scripts/kart_tracks.txt` ([Listing a track](mapping-guide.md#7-listing-a-track)).
