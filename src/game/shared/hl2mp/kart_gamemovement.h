@@ -5,7 +5,7 @@
 //			that runs identically on the server and in client prediction.
 //
 //			The whole point is determinism: every input comes from the usercmd
-//			(forwardmove / sidemove signs) and every piece of state is a
+//			(forwardmove / sidemove, analog) and every piece of state is a
 //			predicted player field (m_flKartSpeed, m_flKartYaw, ...) or shared
 //			replicated convar. The client never integrates the heading outside
 //			this code; it only feeds the predicted yaw back as the view angle so

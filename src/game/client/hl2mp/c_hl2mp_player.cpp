@@ -25,6 +25,9 @@
 #include "datacache/imdlcache.h"
 #include "animation.h"
 #include "clienteffectprecachesystem.h"
+#include "inputsystem/iinputsystem.h"
+#include <vgui/ISurface.h>
+#include <vgui_controls/Controls.h>
 
 // Don't alias here
 #if defined( CHL2MP_Player )
@@ -36,6 +39,8 @@
 #define MsgPredTest2(...)
 
 ConVar sv_infinite_aux_power( "sv_infinite_aux_power", "0", FCVAR_CHEAT | FCVAR_REPLICATED );
+
+ConVar kart_gamepad_triggers( "kart_gamepad_triggers", "0", FCVAR_ARCHIVE, "1: a gamepad's right trigger is the throttle and its left one the brake, both analog (cfg/kart_gamepad.cfg sets it). 0: the triggers do what they are bound to." );
 
 ConVar kart_engine_pitch_min( "kart_engine_pitch_min", "85", FCVAR_ARCHIVE, "Kart engine loop pitch at a standstill (percent)." );
 ConVar kart_engine_pitch_max( "kart_engine_pitch_max", "170", FCVAR_ARCHIVE, "Kart engine loop pitch at kart_max_speed (percent)." );
@@ -233,6 +238,8 @@ C_HL2MP_Player::C_HL2MP_Player() : m_PlayerAnimState( this ), m_iv_angEyeAngles(
 	m_flKartBumpCooldown = 0.0f;
 	m_nKartDriftDir = 0;
 	m_nKartSteer = 0;
+	m_flKartInputForward = 0.0f;
+	m_flKartInputSide = 0.0f;
 	m_flKartSlipAngle = 0.0f;
 	m_flKartDriftTime = 0.0f;
 	m_flKartHopTime = 0.0f;
@@ -560,9 +567,6 @@ void C_HL2MP_Player::DrawKartDebugOverlay( void )
 {
 	s_nKartDebugRow = 10;	// below cl_showpos / net_graph text
 	Vector vecOrigin = GetAbsOrigin();
-	int nButtons = m_nButtons;
-	int nThrottle = ( ( nButtons & IN_FORWARD ) ? 1 : 0 ) - ( ( nButtons & IN_BACK ) ? 1 : 0 );
-	int nSteer = ( ( nButtons & IN_MOVERIGHT ) ? 1 : 0 ) - ( ( nButtons & IN_MOVELEFT ) ? 1 : 0 );
 
 	DebugRow( "kart mode", "%s", m_bKartMode ? "on" : "off" );
 	DebugRow( "speed", "%.1f", m_flKartSpeed );
@@ -576,8 +580,9 @@ void C_HL2MP_Player::DrawKartDebugOverlay( void )
 	DebugRow( "grounded", "%s", ( GetFlags() & FL_ONGROUND ) ? "yes" : "no" );
 	DebugRow( "ground normal", "%.2f %.2f %.2f", m_vecKartGroundNormal.x, m_vecKartGroundNormal.y, m_vecKartGroundNormal.z );
 	DebugRow( "origin", "%.1f %.1f %.1f", vecOrigin.x, vecOrigin.y, vecOrigin.z );
-	DebugRow( "throttle", "%d (W=+1, S=-1)", nThrottle );
-	DebugRow( "steer", "%d (D=+1, A=-1)", nSteer );
+	// The input the movement uses, and the usercmd move it comes from.
+	DebugRow( "throttle", "%+.2f (move %+.0f of %.0f)", KartThrottleInput( m_flKartInputForward ), m_flKartInputForward, KART_FULL_MOVE );
+	DebugRow( "steer", "%+.2f (move %+.0f of %.0f)", KartSteerInput( m_flKartInputSide ), m_flKartInputSide, KART_FULL_MOVE );
 	DebugRow( "pred errors", "set cl_showerror 1 to log them" );
 
 	// Drift and boost state
@@ -669,22 +674,15 @@ void C_HL2MP_Player::UpdateKartSteering( void )
 	{
 		float flInto = 0.15f, flNone = 0.5f, flAgainst = 0.9f;
 		sscanf( cl_kart_steer_drift_counter.GetString(), "%f %f %f", &flInto, &flNone, &flAgainst );
-		float flCounter = flNone;
-		if ( m_nKartSteer == m_nKartDriftDir )
-		{
-			flCounter = flInto;
-		}
-		else if ( m_nKartSteer != 0 )
-		{
-			flCounter = flAgainst;
-		}
+		const float flToward = GetKartSteer() * m_nKartDriftDir;	// 1 into the drift, -1 against it
+		const float flCounter = Lerp( fabs( flToward ), flNone, ( flToward > 0.0f ) ? flInto : flAgainst );
 		flTarget = -m_nKartDriftDir * flCounter * flLock;
 	}
 	else
 	{
 		float flLow = MAX( kart_turn_rate_low.GetFloat(), 1.0f );
 		float flSpeedScale = RemapValClamped( fabs( m_flKartSpeed ) / KartEngineMaxSpeed(), 0.0f, 1.0f, 1.0f, kart_turn_rate_high.GetFloat() / flLow );
-		flTarget = m_nKartSteer * flLock * flSpeedScale;
+		flTarget = GetKartSteer() * flLock * flSpeedScale;
 	}
 
 	float flBlend = clamp( gpGlobals->frametime * cl_kart_steer_speed.GetFloat(), 0.0f, 1.0f );
@@ -1209,7 +1207,7 @@ void C_HL2MP_Player::UpdateKartDriver( void )
 		return;
 	}
 
-	float flTurn = ( m_nKartDriftDir != 0 ) ? m_nKartDriftDir : m_nKartSteer;
+	float flTurn = ( m_nKartDriftDir != 0 ) ? m_nKartDriftDir : GetKartSteer();
 	float flTarget = flTurn * RemapValClamped( fabs( m_flKartSpeed ), 0.0f, KartEngineMaxSpeed() * 0.5f, 0.0f, 1.0f );
 	float flBlend = clamp( gpGlobals->frametime * cl_kart_steer_speed.GetFloat() * 0.5f, 0.0f, 1.0f );
 	m_flKartDriverLean += ( flTarget - m_flKartDriverLean ) * flBlend;
@@ -2941,12 +2939,105 @@ void C_HL2MPRagdoll::SetupWeights( const matrix3x4_t *pBoneToWorld, int nFlexWei
 }
 
 //-----------------------------------------------------------------------------
+// Purpose: The gamepad's triggers as a throttle, from -1 (left, brake) to 1
+//			(right), and the IN_FORWARD and IN_BACK they hold down.
+//
+//			The input system puts both triggers on the Z axis with the same sign,
+//			and the last one to move wins: only their button states tell which it
+//			is, and letting go of one zeroes the axis under the other. So each
+//			trigger keeps the last value that was surely its own. Both held cancel
+//			out, like W and S.
+//-----------------------------------------------------------------------------
+static float KartTriggerThrottle( int &nButtons )
+{
+	static ConVarRef joy_axisbutton_threshold( "joy_axisbutton_threshold" );	// travel a trigger's button takes
+	static bool s_bHeld[2];
+	static float s_flValue[2];
+
+	const ButtonCode_t nCodes[2] = { KEY_XBUTTON_LTRIGGER, KEY_XBUTTON_RTRIGGER };
+	const float flAxis = MIN( abs( inputsystem->GetAnalogValue( (AnalogCode_t)JOYSTICK_AXIS( 0, JOY_AXIS_Z ) ) ) / ( MAX_BUTTONSAMPLE - 1.0f ), 1.0f );
+	const bool bHeld[2] = { inputsystem->IsButtonDown( nCodes[0] ), inputsystem->IsButtonDown( nCodes[1] ) };
+	const float flThreshold = joy_axisbutton_threshold.IsValid() ? joy_axisbutton_threshold.GetFloat() : 0.0f;
+
+	for ( int i = 0; i < 2; i++ )
+	{
+		if ( bHeld[i] && !s_bHeld[i] )
+		{
+			s_flValue[i] = 1.0f;	// until the axis is known to be its own
+		}
+		if ( bHeld[i] && !bHeld[1 - i] && flAxis > 0.0f && flAxis >= flThreshold )
+		{
+			s_flValue[i] = flAxis;
+		}
+		s_bHeld[i] = bHeld[i];
+	}
+
+	nButtons = ( bHeld[0] ? IN_BACK : 0 ) | ( bHeld[1] ? IN_FORWARD : 0 );
+	if ( bHeld[0] == bHeld[1] )
+		return 0.0f;
+
+	return bHeld[1] ? s_flValue[1] : -s_flValue[0];
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Makes the command's forwardmove and sidemove the kart's throttle and
+//			steering, KART_FULL_MOVE being full, for the client's prediction and
+//			the server alike (KartInputAxis).
+//
+//			An axis with a key held is always full: the engine sends half a move
+//			for the tick a key goes down in, which would soften the keyboard.
+//			Sticks and triggers keep their analog value.
+//-----------------------------------------------------------------------------
+void C_HL2MP_Player::KartReadMoveInput( CUserCmd *pCmd )
+{
+	extern ConVar in_joystick;
+	const bool bGamepad = in_joystick.GetBool();
+	const int nKeys = input->GetButtonBits( 0 );	// held keys only: the command's IN_FORWARD and IN_BACK can come from the stick
+
+	int nTriggers = 0;
+	if ( bGamepad && kart_gamepad_triggers.GetBool() )
+	{
+		const float flTrigger = KartTriggerThrottle( nTriggers );
+		if ( vgui::surface()->IsCursorVisible() )
+		{
+			nTriggers = 0;	// in a menu, as for the sticks
+		}
+		else
+		{
+			pCmd->forwardmove += flTrigger * KART_FULL_MOVE;
+		}
+	}
+
+	if ( !bGamepad || ( nKeys & ( IN_FORWARD | IN_BACK ) ) )
+	{
+		pCmd->forwardmove = ( pCmd->forwardmove > 0.0f ) ? KART_FULL_MOVE : ( ( pCmd->forwardmove < 0.0f ) ? -KART_FULL_MOVE : 0.0f );
+	}
+	if ( !bGamepad || ( nKeys & ( IN_MOVELEFT | IN_MOVERIGHT ) ) )
+	{
+		pCmd->sidemove = ( pCmd->sidemove > 0.0f ) ? KART_FULL_MOVE : ( ( pCmd->sidemove < 0.0f ) ? -KART_FULL_MOVE : 0.0f );
+	}
+
+	if ( bGamepad )
+	{
+		// The buttons say gas or brake (engine sound, throwing an item backward):
+		// not for a stick inside the dead zone.
+		const float flThrottle = KartThrottleInput( pCmd->forwardmove );
+		pCmd->buttons &= ~( IN_FORWARD | IN_BACK );
+		pCmd->buttons |= ( nKeys & ( IN_FORWARD | IN_BACK ) ) | nTriggers;
+		pCmd->buttons |= ( flThrottle > 0.0f ) ? IN_FORWARD : ( ( flThrottle < 0.0f ) ? IN_BACK : 0 );
+	}
+
+	m_flKartInputForward = pCmd->forwardmove;
+	m_flKartInputSide = pCmd->sidemove;
+}
+
+//-----------------------------------------------------------------------------
 // Purpose: Input handling. In kart mode the mouse does nothing and most keys
 //			mean nothing: the view angle sent with every command is the kart's
 //			predicted heading (so the engine's view angles, which in_main.cpp
 //			sets from cmd->viewangles right after this, drop the mouse deltas),
-//			and only the driving keys survive. forwardmove/sidemove stay as the
-//			input system made them; the movement only reads their signs.
+//			and only the driving keys survive. forwardmove/sidemove are the
+//			throttle and steering, see KartReadMoveInput.
 //
 //			Only a live, walking kart is locked: a dead kart spectates and a
 //			noclipping one flies with the normal view, matching
@@ -2958,6 +3049,7 @@ bool C_HL2MP_Player::CreateMove( float flInputSampleTime, CUserCmd *pCmd )
 
 	if ( IsInKart() && IsAlive() && GetMoveType() == MOVETYPE_WALK )
 	{
+		KartReadMoveInput( pCmd );
 		pCmd->buttons &= ( IN_FORWARD | IN_BACK | IN_MOVELEFT | IN_MOVERIGHT | IN_JUMP | IN_ATTACK | IN_ATTACK2 | IN_SCORE | IN_LOOKBACK );
 		pCmd->weaponselect = 0;
 		pCmd->impulse = 0;

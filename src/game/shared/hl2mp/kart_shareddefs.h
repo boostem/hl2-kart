@@ -46,6 +46,8 @@ extern ConVar kart_coast_decel;
 extern ConVar kart_turn_rate_low;
 extern ConVar kart_turn_rate_high;
 extern ConVar kart_turn_min_speed;
+extern ConVar kart_input_deadzone;
+extern ConVar kart_steer_curve;
 extern ConVar kart_air_turn_scale;
 extern ConVar kart_air_control;
 extern ConVar kart_bump_threshold;
@@ -53,6 +55,7 @@ extern ConVar kart_bump_restitution;
 extern ConVar kart_bump_cooldown;
 extern ConVar kart_hop_velocity;
 extern ConVar kart_drift_min_speed;
+extern ConVar kart_drift_min_steer;
 extern ConVar kart_drift_slip_angle;
 extern ConVar kart_drift_turn_min;
 extern ConVar kart_drift_turn_max;
@@ -74,6 +77,22 @@ extern ConVar kart_spinout_decel;
 extern ConVar kart_stun_time;
 extern ConVar kart_stun_speed_scale;
 extern ConVar kart_hit_immunity;
+
+// forwardmove and sidemove of a full input: a held key (cl_forwardspeed and
+// cl_sidespeed), a stick or trigger all the way, a bot.
+#define KART_FULL_MOVE		450.0f
+
+// A usercmd move as an input from -1 to 1, with kart_input_deadzone and a
+// response curve (1 is linear). The same on the server and in prediction.
+float KartInputAxis( float flMove, float flCurve );
+
+inline float KartThrottleInput( float flForwardMove )	{ return KartInputAxis( flForwardMove, 1.0f ); }
+inline float KartSteerInput( float flSideMove )			{ return KartInputAxis( flSideMove, kart_steer_curve.GetFloat() ); }
+
+// m_nKartSteer, the steering other players see drawn: -KART_NET_STEER_MAX (full
+// left) to KART_NET_STEER_MAX.
+#define KART_NET_STEER_MAX	15
+#define KART_NET_STEER_BITS	5	// signed
 
 // What an item does to the kart it hits (CHL2MP_Player::KartApplyHit). The
 // kart movement plays the state out until m_flKartHitEndTime.

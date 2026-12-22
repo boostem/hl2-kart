@@ -120,7 +120,7 @@ IMPLEMENT_SERVERCLASS_ST(CHL2MP_Player, DT_HL2MP_Player)
 	SendPropInt( SENDINFO( m_iPlayerSoundType), 3 ),
 	SendPropBool( SENDINFO( m_bKartMode ) ),
 	SendPropInt( SENDINFO( m_nKartDriftDir ), 2 ),	// signed: -1, 0, 1. Everyone gets it, for drift effects on other karts.
-	SendPropInt( SENDINFO( m_nKartSteer ), 2 ),	// signed: -1, 0, 1. Everyone gets it, to turn the wheels of other karts.
+	SendPropInt( SENDINFO( m_nKartSteer ), KART_NET_STEER_BITS ),	// signed. Everyone gets it, to turn the wheels of other karts.
 	SendPropModelIndex( SENDINFO( m_nKartDriverModel ) ),
 	SendPropInt( SENDINFO( m_nKartDriftTier ), 2, SPROP_UNSIGNED ),	// 0-3, for mini-turbo spark effects on every kart
 	SendPropFloat( SENDINFO( m_flKartBoostEndTime ), -1, SPROP_NOSCALE ),	// full precision: the local player predicts it
