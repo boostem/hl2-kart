@@ -5,6 +5,7 @@ Start with the [README](../README.md): install, play, build.
 - [`asset-pipeline.md`](asset-pipeline.md): asset pipelines
 - [`mapping-guide.md`](mapping-guide.md): Hammer setup, kart entities and track rules
 - [`map-editor.md`](map-editor.md): map tools without Hammer: real in-game screenshots of a map
+- [`tracks/kart_spillway.md`](tracks/kart_spillway.md): design of the first full race track (layout, sectors, budgets, assets)
 - [`valve-content.md`](valve-content.md): Valve content inventory (paths into the SDK VPKs)
 - [`modeling-guide.md`](modeling-guide.md): Blender build scripts, BST export, scale and the four model renders
 - [`dressing-kit.md`](dressing-kit.md): track props (tyre walls, ramps, finish gantry, start lights, signs, boost pad)

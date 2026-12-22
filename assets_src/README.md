@@ -13,6 +13,8 @@ Sources for assets before compilation.
 - `assets_src/maps/*.vmf`: map sources. `kart_arena.vmf` and `kart_bg.vmf` (the main menu background) are written by
   `kart_arena.py` and `kart_bg.py` (see `docs/asset-pipeline.md`) with the shared package `kartmap/` (see
   `docs/mapping-guide.md`, "Generated maps").
+- `assets_src/maps/kart_spillway_layout.py`: the layout of the `kart_spillway` track as data, with its checks and plots
+  (see `docs/tracks/kart_spillway.md`).
 - `assets_src/textures/`: texture originals, e.g. `logo.png` (main menu logo, drawn by `make_logo.py`) and `kart_bg.png`
   (the menu background still).
 - `assets_src/sounds/`: sound originals before conversion.
