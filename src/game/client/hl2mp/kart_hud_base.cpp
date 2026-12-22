@@ -86,7 +86,7 @@ Color CKartHudElement::GetKartColor( vgui::IScheme *pScheme, const char *pszName
 // Purpose: TEMPORARY. One line of text in each kart font, to check that the
 //			scheme loads them. Goes away when the real elements land.
 //-----------------------------------------------------------------------------
-static ConVar kart_hud_test( "kart_hud_test", "1", 0, "Draw the temporary kart HUD font test text." );
+static ConVar kart_hud_test( "kart_hud_test", "0", FCVAR_CHEAT, "Draw the temporary kart HUD font test text." );
 
 class CKartHudTest : public CKartHudElement
 {
