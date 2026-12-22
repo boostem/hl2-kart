@@ -1,0 +1,5 @@
+"VertexLitGeneric"
+{
+	"$basetexture" "models/kart/props/floodlight_tower"
+	"$surfaceprop" "metal"
+}

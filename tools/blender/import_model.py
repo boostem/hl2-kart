@@ -10,7 +10,11 @@ Tools (tools/blender/install_bst.sh) and tools/venv (tools/setup_venv.sh). 1 uni
 Every material of the source ends up in one texture, <name>.png (--texture):
   keep     one image on the whole model: that image, with the model's own UVs
   palette  only flat colours: a grid of swatches, each face mapped to the middle of its colour
-  bake     anything else: new UVs, and the base colours baked into them
+  bake     anything else: new UVs, and the base colours baked into them (always with --weather)
+Faces of a --panel material are left out of it: they keep their UVs and get an SMD material of their own.
+
+Meshes named UCX_* in the source are not drawn: each becomes one convex collision piece (then --phys-boxes and the
+default hull are not used).
 """
 import argparse
 import math
@@ -37,6 +41,17 @@ BOX_GAP = 0.05          # units between collision boxes: pieces that share verti
 GRID = 32               # cells along the longest side when looking for collision boxes
 
 
+# --weather: stain colour (sRGB), share of the surface stained, strength of the vertical streaks
+WEATHER = {
+    "rust": ((0.30, 0.17, 0.10), 0.30, 0.35),
+    "dirt": ((0.24, 0.21, 0.17), 0.35, 0.45),
+}
+
+
+def stem(path):
+    return os.path.splitext(os.path.basename(path))[0]
+
+
 def parse():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     ap = argparse.ArgumentParser(prog="blender -b -P tools/blender/import_model.py --", description=__doc__,
@@ -60,6 +75,11 @@ def parse():
                     help="how to make the texture, see above (default: the first that fits)")
     ap.add_argument("--texture-size", type=int, default=512, metavar="PX",
                     help="size of a baked texture, largest side of a kept one (default 512)")
+    ap.add_argument("--weather", choices=sorted(WEATHER),
+                    help="bake rust or dirt stains, streaks and ambient occlusion into the texture")
+    ap.add_argument("--panel", action="append", default=[], metavar="MATERIAL=PNG[,PNG...]",
+                    help="show this image on the faces of a source material; several images make skins 0, 1, ... "
+                         "(repeatable). The VTF and VMT are named after the image, so props can share them")
     ap.add_argument("--surfaceprop", default="metal", help="$surfaceprop, e.g. wood, rubbertire (default: metal)")
     ap.add_argument("--mass", type=float, default=100, help="mass in kg (default 100)")
     ap.add_argument("--model-dir", default="kart/props", help="folder under models/ (default: kart/props)")
@@ -79,6 +99,18 @@ def parse():
         ap.error("--triangles must be at least 4")
     if not 16 <= a.texture_size <= 1024:
         ap.error("--texture-size must be 16-1024")  # img2vtf.py's limit
+    if a.weather and a.texture not in ("auto", "bake"):
+        ap.error("--weather needs a baked texture")
+    panels = {}
+    for spec in a.panel:
+        material, _, images = spec.partition("=")
+        panels[material] = images.split(",")
+        for image in panels[material]:
+            if not os.path.isfile(image):
+                ap.error("--panel: no such file: " + (image or spec))
+            if not re.fullmatch(r"[a-z0-9_]+", stem(image)) or stem(image) == a.name:
+                ap.error("--panel: bad image name, or the prop's own: " + image)
+    a.panel = panels
     a.model_dir = a.model_dir.strip("/")
     a.out = os.path.abspath(a.out or os.path.join(REPO, "assets_src", "props", a.name))
     qc = os.path.join(a.out, a.name + ".qc")
@@ -119,16 +151,20 @@ def import_file(path):
 
 
 def merge(name, collection):
-    """All imported meshes, posed and transformed, as one object in collection. The rest of the scene goes."""
+    """All imported meshes, posed and transformed, as one object in collection, and the points of each UCX_ mesh.
+    The rest of the scene goes."""
     bpy.context.view_layer.update()
     depsgraph = bpy.context.evaluated_depsgraph_get()
-    pieces = []
+    pieces, hulls = [], []
     for ob in bpy.context.scene.objects:
         # the glTF importer keeps its bone display shapes in a collection of this name
         if ob.type != "MESH" or any(c.name.startswith("glTF_not_exported") for c in ob.users_collection):
             continue
         me = bpy.data.meshes.new_from_object(ob.evaluated_get(depsgraph), depsgraph=depsgraph)
         me.transform(ob.matrix_world)
+        if ob.name.startswith("UCX_"):
+            hulls.append([v.co.copy() for v in me.vertices])
+            continue
         if ob.matrix_world.determinant() < 0:
             me.flip_normals()
         if me.uv_layers:
@@ -160,7 +196,7 @@ def merge(name, collection):
         bpy.ops.object.join()
     ob = obs[0]
     ob.name = ob.data.name = name
-    return ob
+    return ob, hulls
 
 
 def bounds(me):
@@ -170,8 +206,9 @@ def bounds(me):
     return Vector(co.min(axis=0).tolist()), Vector(co.max(axis=0).tolist())
 
 
-def place(me, a):
-    me.transform(Matrix.Rotation(math.radians(a.yaw), 4, "Z"))
+def place(me, hulls, a):
+    turn = Matrix.Rotation(math.radians(a.yaw), 4, "Z")
+    me.transform(turn)
     lo, hi = bounds(me)
     scale = a.scale
     if a.size:
@@ -181,7 +218,9 @@ def place(me, a):
         scale = a.size / length
     centre = (lo + hi) / 2
     origin = {"bottom": Vector((centre.x, centre.y, lo.z)), "center": centre, "keep": Vector()}[a.origin]
-    me.transform(Matrix.Scale(scale, 4) @ Matrix.Translation(-origin))
+    move = Matrix.Scale(scale, 4) @ Matrix.Translation(-origin)
+    me.transform(move)
+    return [[move @ turn @ p for p in points] for points in hulls]
 
 
 def triangle_count(me):
@@ -194,7 +233,20 @@ def clean(me):
     lo, hi = bounds(me)
     bm = bmesh.new()
     bm.from_mesh(me)
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=max(hi - lo) * 1e-5)
+    # A sheet with a front and a back in the same place (a flag) would lose one of them: weld the two sides apart.
+    dist = max(hi - lo) * 1e-5
+    seen, backs = {}, []
+    for f in bm.faces:
+        twin = seen.setdefault(frozenset(tuple(round(c / dist / 4) for c in v.co) for v in f.verts), f)
+        if twin is not f and f.normal.dot(twin.normal) < 0:
+            backs.append(f)
+    if backs:
+        back = set(bmesh.ops.split(bm, geom=backs)["geom"])
+        bmesh.ops.remove_doubles(bm, verts=[v for v in bm.verts if v in back], dist=dist)
+        back = {v for v in bm.verts if v.link_faces and all(f in back for f in v.link_faces)}
+        bmesh.ops.remove_doubles(bm, verts=[v for v in bm.verts if v not in back], dist=dist)
+    else:
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=dist)
     bmesh.ops.triangulate(bm, faces=bm.faces)
     bm.to_mesh(me)
     bm.free()
@@ -309,7 +361,81 @@ def palette_texture(me, mats, path):
     save_png(px, path)
 
 
-def bake_texture(ob, path, size):
+def split_panels(ob, panels, collection):
+    """Move the faces of each --panel material into an object of their own, with a material named after the image."""
+    out = []
+    for source, images in panels.items():
+        slots = {i for i, m in enumerate(ob.data.materials) if m.name == source}
+        if not any(p.material_index in slots for p in ob.data.polygons):
+            sys.exit("--panel: no faces with a material named %s; the model has %s" % (
+                source, ", ".join(sorted(m.name for m in ob.data.materials))))
+        me = ob.data.copy()
+        for mesh, keep in ((me, True), (ob.data, False)):
+            bm = bmesh.new()
+            bm.from_mesh(mesh)
+            bmesh.ops.delete(bm, geom=[f for f in bm.faces if (f.material_index in slots) != keep], context="FACES")
+            bm.to_mesh(mesh)
+            bm.free()
+        me.materials.clear()
+        me.materials.append(bpy.data.materials.get(stem(images[0])) or bpy.data.materials.new(stem(images[0])))
+        me.polygons.foreach_set("material_index", [0] * len(me.polygons))
+        panel = bpy.data.objects.new(source, me)
+        collection.objects.link(panel)
+        out.append(panel)
+    if not ob.data.polygons:
+        sys.exit("--panel: nothing but panels in the model")
+    return out
+
+
+def weathered(nt, colour, style):
+    """Nodes that stain, streak and shade the colour socket; positions are in units. Returns the new socket."""
+    stain, amount, streaks = WEATHER[style]
+    links, new = nt.links.new, nt.nodes.new
+    pos = new("ShaderNodeNewGeometry").outputs["Position"]
+
+    def noise(scale, detail, stretch=(1, 1, 1)):
+        mapping = new("ShaderNodeVectorMath")
+        mapping.operation = "MULTIPLY"
+        mapping.inputs[1].default_value = stretch
+        links(pos, mapping.inputs[0])
+        node = new("ShaderNodeTexNoise")
+        node.inputs["Scale"].default_value = scale
+        node.inputs["Detail"].default_value = detail
+        links(mapping.outputs[0], node.inputs["Vector"])
+        return node.outputs[0]
+
+    def remap(value, lo, hi, to_lo, to_hi):
+        node = new("ShaderNodeMapRange")
+        for name, v in (("From Min", lo), ("From Max", hi), ("To Min", to_lo), ("To Max", to_hi)):
+            node.inputs[name].default_value = v
+        links(value, node.inputs["Value"])
+        return node.outputs[0]
+
+    def mix(blend, factor, a, b):
+        node = new("ShaderNodeMix")
+        node.data_type, node.blend_type = "RGBA", blend
+        for socket, v in ((node.inputs["Factor"], factor), (node.inputs[6], a), (node.inputs[7], b)):
+            if isinstance(v, bpy.types.NodeSocket):
+                links(v, socket)
+            else:
+                socket.default_value = v
+        return node.outputs[2]
+
+    stain = tuple(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in stain) + (1,)
+    edge = 0.68 - amount * 0.35
+    out = mix("MIX", remap(noise(0.022, 9), edge, edge + 0.18, 0, 0.65), colour, stain)         # patches
+    out = mix("MIX", remap(noise(0.12, 4, (1, 1, 0.08)), 0.5, 0.75, 0, streaks), out, stain)  # rain streaks
+    height = new("ShaderNodeSeparateXYZ")
+    links(pos, height.inputs[0])
+    out = mix("MIX", remap(height.outputs[2], 0, 20, 0.45, 0), out, stain)                    # splashes at the foot
+    out = mix("MULTIPLY", 1.0, out, remap(noise(0.7, 5), 0.3, 0.7, 0.78, 1.1))                # mottling
+    ao = new("ShaderNodeAmbientOcclusion")
+    ao.inputs["Distance"].default_value = 32
+    ao.samples = 32
+    return mix("MULTIPLY", 1.0, out, remap(ao.outputs["AO"], 0, 1, 0.4, 1))
+
+
+def bake_texture(ob, path, size, weather=None):
     """The base colours alone (no light), baked through an emission shader into a new unwrap."""
     me = ob.data
     if any(m.node_tree and uses_alpha(m) for m in me.materials):
@@ -331,9 +457,13 @@ def bake_texture(ob, path, size):
                 node.uv_map = source
         emit = nt.nodes.new("ShaderNodeEmission")
         if flat:
-            emit.inputs["Color"].default_value = (*flat, 1)
+            colour = nt.nodes.new("ShaderNodeRGB").outputs[0]
+            colour.default_value = (*flat, 1)
         else:
-            nt.links.new(base_colour(mat).links[0].from_socket, emit.inputs["Color"])
+            colour = base_colour(mat).links[0].from_socket
+        if weather:
+            colour = weathered(nt, colour, weather)
+        nt.links.new(colour, emit.inputs["Color"])
         for node in [n for n in nt.nodes if n.type == "OUTPUT_MATERIAL"]:
             nt.nodes.remove(node)
         output = nt.nodes.new("ShaderNodeOutputMaterial")
@@ -369,7 +499,7 @@ def make_texture(ob, path, a):
     mats = [m for i, m in enumerate(me.materials) if i in used]
     images = {plain_image(m) for m in mats}
     can = {"keep": len(images) == 1 and None not in images, "palette": all(flat_colour(m) for m in mats), "bake": True}
-    mode = a.texture if a.texture != "auto" else next(m for m in ("keep", "palette", "bake") if can[m])
+    mode = "bake" if a.weather else a.texture if a.texture != "auto" else next(m for m in ("keep", "palette", "bake") if can[m])
     if not can[mode]:
         sys.exit("--texture %s doesn't fit this model's materials (see --help)" % mode)
     if me.color_attributes and not any(n.type in ("VERTEX_COLOR", "ATTRIBUTE") for m in mats if m.node_tree
@@ -384,7 +514,7 @@ def make_texture(ob, path, a):
                 me.materials[i] = mats[0]
         palette_texture(me, mats, path)
     else:
-        bake_texture(ob, path, a.texture_size)
+        bake_texture(ob, path, a.texture_size, a.weather)
     return mode
 
 
@@ -552,8 +682,8 @@ def corners(lo, hi):
     return [Vector((x, y, z)) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]
 
 
-def build_phys(name, me, collection, boxes):
-    pieces = fit_boxes(me, boxes) if boxes else [hull_points(me) or corners(*bounds(me))]
+def build_phys(name, me, collection, boxes, hulls):
+    pieces = hulls or (fit_boxes(me, boxes) if boxes else [hull_points(me) or corners(*bounds(me))])
     bm = bmesh.new()
     for points in pieces:
         piece = bmesh.new()
@@ -594,6 +724,15 @@ def write_qc(a, pieces):
         "",
         '$body body "%s.smd"' % a.name,
         '$sequence idle "%s.smd" fps 1' % a.name,
+    ]
+    skins = max([len(images) for images in a.panel.values()], default=1)
+    if skins > 1:
+        lines += ["", '$texturegroup "skinfamilies"', "{"]
+        for i in range(skins):
+            row = [stem(images[min(i, len(images) - 1)]) for images in a.panel.values() if len(images) > 1]
+            lines.append("\t{ %s }" % " ".join('"%s"' % r for r in row))
+        lines.append("}")
+    lines += [
         "",
         '$collisionmodel "%s_phys.smd"' % a.name,
         "{",
@@ -606,11 +745,11 @@ def write_qc(a, pieces):
         f.write("\n".join(lines))
 
 
-def write_material(a, png):
+def write_material(a, png, name):
     python = os.path.join(REPO, "tools", "venv", "bin", "python")
     if not os.path.exists(python):
         sys.exit("tools/venv is missing: run tools/setup_venv.sh, or pass --no-vtf")
-    cmd = [python, os.path.join(REPO, "tools", "img2vtf.py"), png, "models/%s/%s" % (a.model_dir, a.name),
+    cmd = [python, os.path.join(REPO, "tools", "img2vtf.py"), png, "models/%s/%s" % (a.model_dir, name),
            "--surfaceprop", a.surfaceprop]
     if a.game_dir:
         cmd += ["--game-dir", a.game_dir]
@@ -623,17 +762,18 @@ def main():
     import_file(a.model)
     ref = bpy.data.collections.new(a.name)
     bpy.context.scene.collection.children.link(ref)
-    ob = merge(a.name, ref)
+    ob, hulls = merge(a.name, ref)
     phys = bpy.data.collections.new(a.name + "_phys")
     bpy.context.scene.collection.children.link(phys)
     before = triangle_count(ob.data)
     if a.triangles:
         decimate(ob, a.triangles)
     me = ob.data
-    place(me, a)  # last, since decimating moves the bounds
+    hulls = place(me, hulls, a)  # last, since decimating moves the bounds
 
     os.makedirs(a.out, exist_ok=True)
     png = os.path.join(a.out, a.name + ".png")
+    panels = split_panels(ob, a.panel, ref)
     mode = make_texture(ob, png, a)
 
     # one SMD material, named after the prop
@@ -643,13 +783,21 @@ def main():
     me.materials.clear()
     me.materials.append(bpy.data.materials.new(a.name))
     me.polygons.foreach_set("material_index", [0] * len(me.polygons))
+    if panels:
+        me.uv_layers.active.name = "UVMap"  # join() matches layers by name
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in [ob] + panels:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = ob
+        bpy.ops.object.join()
+        me = ob.data
     if a.smooth_angle > 0:
         me.shade_smooth()
         me.set_sharp_from_angle(angle=math.radians(a.smooth_angle))
     else:
         me.shade_flat()
 
-    pieces = build_phys(a.name, me, phys, a.phys_boxes)
+    pieces = build_phys(a.name, me, phys, a.phys_boxes, hulls)
     lo, hi = bounds(me)
     summary = "imported %s: %d triangles (source %d), %d collision piece(s), %s texture, bounds %s .. %s" % (
         a.name, triangle_count(me), before, pieces, mode,
@@ -657,7 +805,9 @@ def main():
     export_smd(a.out, [ref, phys])  # invalidates me
     write_qc(a, pieces)
     if not a.no_vtf:
-        write_material(a, png)
+        write_material(a, png, a.name)
+        for image in {i for images in a.panel.values() for i in images}:
+            write_material(a, image, stem(image))
     print(summary)
 
 

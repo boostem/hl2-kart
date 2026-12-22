@@ -75,10 +75,18 @@ blender -b -P tools/blender/render_model.py -- --smd assets_src/props/traffic_co
   of swatches, and anything else is baked to a new 512px atlas. Force one with `--texture keep|palette|bake`. Only
   the base colour is used: normal, roughness and emission maps are ignored, as are vertex colours that the material
   doesn't use, and baking loses transparency.
+- **Weathering:** `--weather rust` or `dirt` bakes stains, rain streaks, dirt at the foot and ambient occlusion over the
+  base colours, so that a flat-coloured model fits HL2's style. `--texture-size 1024` for a building-sized prop.
+- **Boards and skins:** `--panel MATERIAL=a.png,b.png` shows an image on the faces of one source material, with the
+  model's own UVs, and makes a skin per image. The materials are named after the images, so props can share them.
+- **Hand-made collision:** meshes named `UCX_*` in the source file aren't drawn; each becomes one convex piece.
 - The script overwrites its own earlier output, but not a prop whose QC something else wrote. Edits to the QC or VMT
   are lost on a new import.
 - A GLB with meshopt compression fails to import when Blender was built without that decoder (`Meshopt decoder
   library not found`); use the pack's uncompressed glTF, FBX or OBJ.
+
+`assets_src/props_imported/` is the worked example: `prepare.py` assembles props from a pack and `build_all.py` holds
+the import options of each (see [dressing-kit.md](dressing-kit.md#trackside-props)).
 
 `tools/blender/test_import_model.sh` is the self-test (nothing is written to the repository). Its models are in
 `assets_src/test/import_model/`, built by `make_test_models.py`.

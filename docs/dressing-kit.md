@@ -129,3 +129,54 @@ Materials are in `game/mod_hl2mp/materials/models/kart/props/`: one per prop (`V
 they glow in the dark; the glow scrolls with a `TextureScroll` proxy).
 
 Renders: `tools/blender/render_model.py` with `--texture-dir assets_src/props/<prop> --texture-dir assets_src/props/materials`.
+
+## Trackside props
+
+Bigger scenery and barriers, imported from CC0 packs (Kenney's Racing Kit and Poly Haven scans, see
+[CREDITS.md](../CREDITS.md)) and weathered to go with the kit above. Same folder, same rules: `$staticprop`, front
+towards +X, origin on the floor, for `prop_static` and `prop_dynamic`.
+
+![The trackside props](images/trackside-props.jpg)
+
+| Model (`models/kart/props/`) | Size (x y z) | Triangles | Collision (convex pieces) | Fade min / max | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `grandstand_small.mdl` | 256 x 256 x 229 | 126 | 2: the seats as a slope, the back | none | One block of seats, open. Seats face +X. |
+| `grandstand_large.mdl` | 261 x 768 x 304 | 498 | 3: slope, back, roof | none | Three roofed blocks. |
+| `pit_garage.mdl` | 349 x 320 x 218 | 96 | 5: side and back walls, middle pillar, roof | none | Two bays of about 119 wide and 120 high that a kart can drive into. The floor slab is flush with the road and reaches 6 units below it. |
+| `tent.mdl` | 192 x 192 x 134 | 86 | 5: four legs, roof | 5000 / 6000 | Open canopy, 82 clear under the eaves. |
+| `jersey_barrier.mdl` | 64 x 26 x 35 | 900 | 1 | 4000 / 5000 | Painted concrete. Runs along X: chain them every 64 units. |
+| `guard_rail_straight.mdl` | 128 x 6 x 36 | 112 | 1 | 4000 / 5000 | Runs along X, the rail's face towards +Y and the posts behind it. Chain every 128 units. |
+| `guard_rail_curve.mdl` | 259 x 259 x 36 | 912 | 12, following the curve | 5000 / 6000 | A quarter circle of radius 256 around its origin, from (0, -256) to (256, 0), its face inwards. |
+| `tire_stack.mdl` | 28 x 28 x 35 | 2490 | 1 | 2500 / 3000 | Five loose old tyres. For rows use the lighter tyre walls. |
+| `flag_pole.mdl` | 10 x 81 x 200 | 184 | 1: the pole | 4000 / 5000 | The flag flies towards +Y. Skins: 0 chequered, 1 SCRAPYARD GP, 2 yellow and green. |
+| `banner_line.mdl` | 6 x 261 x 175 | 372 | 2: the poles | 3000 / 4000 | Pennants between two poles 256 apart along Y, at least 125 clear. Chain every 256 units. |
+| `billboard.mdl` | 122 x 256 x 256 | 136 | 3: board, two legs | none | Board of 256 x 128, 128 above the ground. Skins: 0 Rustline Motor Oil, 1 Lumpy's Tyres, 2 Spillway Soda. |
+| `floodlight_tower.mdl` | 47 x 182 x 382 | 337 | 1: the post | none | Four lamps towards +X. The model gives no light: add a `light_spot` in front of the lamps. |
+| `gantry_wide.mdl` | 79 x 888 x 303 | 168 | 3: legs, beam | none | For a 768-unit road: 784 clear between the legs and 185 under the boards. The three sponsors on both faces. |
+| `camera_tower.mdl` | 83 x 83 x 314 | 574 | 1: the whole tower | 6000 / 7000 | A TV camera on a 249-unit tower, looking towards +X. |
+| `traffic_cone.mdl` | 24 x 24 x 32 | 300 | 1 | 2000 / 2500 | Solid and fixed, like all of these: keep it off the racing line. |
+| `boulder_large.mdl` | 176 x 123 x 96 | 1800 | 1 | 6000 / 7000 | Sink it into the ground a little; turn it for variety. |
+| `boulder_small.mdl` | 100 x 78 x 48 | 1000 | 1 | 4000 / 5000 | The same. |
+
+- **Skins:** set `skin` on the `prop_static` in Hammer.
+- **Fade:** `fademindist` and `fademaxdist` of the `prop_static`, in units. The values are starting points for a track
+  where many are in view, not measured ones. "none" (-1, Hammer's default) is for landmarks that would visibly pop.
+- **Collision:** `solid` "Use VPhysics" (the default) next to the road. For props no kart can reach, set "Not Solid".
+- **Curves:** with the guard rail curve at the origin and no rotation, a straight centred at (-64, -256) meets one end
+  and a straight turned 90 degrees centred at (256, 64) meets the other. Both show their face to the inside.
+- **Trees** are not in the pack: HL2's own (`models/props_foliage/`, see [valve-content.md](valve-content.md)) fit better
+  than the kit's cartoon ones.
+
+The sponsors are made up. To add one, draw it in `make_panels.py` and add it to `SPONSORS` in `build_all.py`.
+
+### Rebuilding them
+
+```sh
+tools/assets/fetch.py --all                  # the packs; Kenney's has to be saved from a browser, the error says where
+assets_src/props_imported/build_all.py       # or with prop names
+assets_src/props_imported/render_sheet.py    # the picture above; --phys shows the collision
+```
+
+In `assets_src/props_imported/`: `make_panels.py` draws the boards and flags into `panels/`, `prepare.py` assembles each
+model and its collision from the packs, `build_all.py` runs these, the importer (its options per prop are a table there)
+and studiomdl, and `<prop>/` holds the importer's output.

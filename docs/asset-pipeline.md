@@ -61,6 +61,7 @@ The manifest is `{"packs": [<entry>, ...]}`:
 | `author` | yes | Who to credit |
 | `source_page` | yes | The page the pack and its licence were found on |
 | `files` | no | What to unpack: paths inside the archive, `*` matches anything (also across `/`). Default: everything |
+| `also` | no | More files of the same pack, for a model that isn't one archive (a Poly Haven glTF with its `.bin` and textures): a list of `{"url", "sha256", "path"}`, `path` being where it goes under `files/` |
 
 ```json
 {

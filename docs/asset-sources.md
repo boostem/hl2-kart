@@ -1,7 +1,8 @@
 # Asset sources
 
-Where the mod can get better models, textures, sounds and music. **This is a survey: no asset has been downloaded into
-the repository.** Licences, sizes and links were checked on 2026-12-22. Open the page again before you add anything,
+Where the mod can get better models, textures, sounds and music. **This is a survey.** P2 and
+some Poly Haven models have since been imported ([dressing-kit.md](dressing-kit.md#trackside-props)); the rest has not
+been downloaded. Licences, sizes and links were checked on 2026-12-22. Open the page again before you add anything,
 because uploaders can edit their pages.
 
 Picks were made from page text, metadata and preview images. **No sound or music was listened to, and no model was

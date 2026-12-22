@@ -8,7 +8,8 @@ Start with the [README](../README.md): install, play, build.
 - [`tracks/kart_spillway.md`](tracks/kart_spillway.md): design of the first full race track (layout, sectors, budgets, assets)
 - [`valve-content.md`](valve-content.md): Valve content inventory (paths into the SDK VPKs)
 - [`modeling-guide.md`](modeling-guide.md): Blender build scripts, BST export, scale and the four model renders
-- [`dressing-kit.md`](dressing-kit.md): track props (tyre walls, ramps, finish gantry, start lights, signs, boost pad)
+- [`dressing-kit.md`](dressing-kit.md): track props (tyre walls, ramps, finish gantry, start lights, signs, boost pad, and the
+  imported grandstands, barriers, flags, tents, billboards and lights)
 - [`item-odds.md`](item-odds.md): tuning the item box odds (`scripts/kart_items.txt`)
 - [`hud-style.md`](hud-style.md): race HUD style guide (palette, fonts, sizes, layout) and its mocks
 - [`playing.md`](playing.md): installer options and console variables

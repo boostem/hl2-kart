@@ -1,0 +1,5 @@
+"VertexLitGeneric"
+{
+	"$basetexture" "models/kart/props/traffic_cone"
+	"$surfaceprop" "rubber"
+}
