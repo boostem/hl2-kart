@@ -31,6 +31,16 @@ To install by hand instead, unzip the release into Steam's `sourcemods/` folder,
 - Native: `~/.local/share/Steam/steamapps/sourcemods/`
 - Flatpak: `~/.var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/sourcemods/`
 
+## Quick Race
+
+**QUICK RACE** in the main menu starts a race on your own computer, with room for 8 karts. Click a track or pick it with
+the up and down arrows, set the laps, bots and difficulty, then press **START** or Enter (Escape closes the dialog). A
+track brings its own number of laps; the track, bots and difficulty are remembered for next time.
+
+It sets `kart_laps`, `kart_bot_quota`, `kart_bot_difficulty` and `kart_min_players` (you and every bot, so the race waits
+for all of them). They stay set until you quit the game: if you lower `kart_bot_quota` by hand, or use **Create Server**
+afterwards, set `kart_min_players` too, or the race keeps waiting for karts that don't come.
+
 ## Gamepad
 
 Open the console and type `exec kart_gamepad` once. The settings are saved, and the keyboard keeps working.
@@ -58,7 +68,7 @@ To change a button, edit `cfg/kart_gamepad.cfg` or use `bind`. If the kart pulls
 ## Console variables
 
 Open the console and type the name alone to see its value, or the name and a value to set it. Settings marked
-(server) are changed by the host. A game started from the menu uses the defaults below; a
+(server) are changed by the host. **Quick Race** sets the laps and bots you pick, other games started from the menu use the defaults below; a
 [dedicated server](../README.md#dedicated-server) reads `cfg/server.cfg`, which sets some of them differently.
 
 | Variable | Default | Does |

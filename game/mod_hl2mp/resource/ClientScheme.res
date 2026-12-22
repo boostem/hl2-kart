@@ -1321,6 +1321,23 @@ Scheme
 				"additive"	"1"
 			}
 		}
+		"KartMenuTitle"	// plain text, larger: the title of a menu dialog
+		{
+			"1"
+			{
+				"name"		"GorDIN"
+				"tall"		"22"
+				"weight"	"700"
+				"antialias" "1"
+			}
+			"2"
+			{
+				"name"		"DejaVu Sans Bold"
+				"tall"		"18"
+				"weight"	"700"
+				"antialias" "1"
+			}
+		}
 		"KartHudSmall"	// plain text: times, item names
 		{
 			"1"

@@ -49,8 +49,9 @@ More installer options: [player guide](docs/playing.md#install).
 
 ## Play
 
-Pick **QUICK RACE** in the main menu to race on `kart_arena`. It starts **without bots**: to add some, enable the
-console (*Options > Keyboard > Advanced*), press `` ` `` and type `kart_bot_quota 4`.
+Pick **QUICK RACE** in the main menu, choose the track, laps, bots and their difficulty, and press **START**. The race
+begins once all the bots are on the grid. To change the number of bots later, enable the console (*Options > Keyboard >
+Advanced*), press `` ` `` and type for example `kart_bot_quota 4`.
 
 Drive through the checkpoints in order to finish laps and drive through item boxes to get items.
 
