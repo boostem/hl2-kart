@@ -15,6 +15,7 @@ class C_HL2MP_Player;
 #include "kart_shareddefs.h"
 #include "beamdraw.h"
 #include "particles_simple.h"
+#include "fx_sparks.h"
 
 class CSoundPatch;
 class C_KartDriver;
@@ -145,6 +146,11 @@ public:
 	float GetKartBoostScale( void ) const { return m_flKartBoostScale; }
 	void KartGiveBoost( float flDuration, float flSpeedScale );
 
+	// Slipstream: in another kart's (decided by the server), and the top speed bonus
+	// it gives after a while. See CKartGameMovement::KartUpdateDraft.
+	bool IsInKartDraft( void ) const { return m_bKartInDraft; }
+	bool HasKartDraftBonus( void ) const { return gpGlobals->curtime < m_flKartDraftEndTime; }
+
 	// Kart hit reactions (spin-out, stun). Shared, see hl2mp_player_shared.cpp;
 	// the server starts them (CHL2MP_Player::KartApplyHit).
 	int GetKartHitState( void ) const { return m_nKartHitState; }
@@ -194,6 +200,7 @@ public:
 	// Boost flame at the exhaust and mini-turbo sparks at the rear wheels, for every kart player in PVS.
 	void UpdateKartBoostFX( void );
 	void EmitKartExhaust( int nCount );
+	void UpdateKartDraftFX( void );
 	void EmitKartDriftSparks( int nCount );
 	void UpdateKartOffroadFX( void );
 	void EmitKartDust( int nCount, const color24 &color );
@@ -284,6 +291,9 @@ private:
 	float	m_flKartBoostScale;	// kart_max_speed multiplier of the current boost
 	int		m_nKartPadsTouched;	// boost pads the kart is in, a bit per pad slot
 	CNetworkArray( float, m_flKartPadNextBoost, KART_MAX_BOOST_PADS );	// per pad slot: time that pad may boost this kart again
+	bool	m_bKartInDraft;		// in another kart's slipstream, only the server decides it
+	float	m_flKartDraftCharge;	// seconds in the slipstream, up to kart_draft_charge_time
+	float	m_flKartDraftEndTime;	// time the slipstream bonus ends, in the past when there is none
 	Vector	m_vecKartGroundNormal;	// normal of the ground under the kart, (0,0,1) in the air
 	Vector	m_vecKartTiltNormal;	// m_vecKartGroundNormal smoothed for drawing, see kart_tilt_smooth
 	float	m_flKartTiltTime;		// client time m_vecKartTiltNormal was last smoothed
@@ -325,6 +335,8 @@ private:
 	// Boost and drift spark particles (client only). They are short-lived, so
 	// stopping the emission is all it takes to end the effect.
 	CSmartPtr<CSimpleEmitter>	m_pKartFXEmitter;
+	CSmartPtr<CTrailParticles>	m_pKartDraftEmitter;	// slipstream wind streaks, local kart only
+	float	m_flKartDraftAccum;		// wind streaks owed to the emission rate
 	float	m_flKartExhaustAccum;	// exhaust particles owed to the emission rate
 	float	m_flKartSparkAccum;		// drift spark particles owed to the emission rate
 	float	m_flKartDustAccum;		// off-road dust puffs owed to the emission rate

@@ -81,6 +81,15 @@ ConVar kart_turbo_tier3_duration( "kart_turbo_tier3_duration", "1.6", KART_TUNIN
 ConVar kart_boost_scale( "kart_boost_scale", "1.3", KART_TUNING_FLAGS, "Speed of a drift mini-turbo boost, as a multiple of kart_max_speed." );
 ConVar kart_boost_decay( "kart_boost_decay", "400", KART_TUNING_FLAGS, "How fast a kart above kart_max_speed (after a boost) slows back down to it, in units per second squared." );
 
+// Slipstream
+ConVar kart_draft_bonus( "kart_draft_bonus", "0.08", KART_TUNING_FLAGS, "Top speed a kart gains from another kart's slipstream, as a fraction of kart_max_speed (0 turns slipstreams off).", true, 0.0f, true, 1.0f );
+ConVar kart_draft_range_min( "kart_draft_range_min", "100", KART_TUNING_FLAGS, "A kart closer than this behind another one is not in its slipstream, in units." );
+ConVar kart_draft_range_max( "kart_draft_range_max", "500", KART_TUNING_FLAGS, "How far behind a kart its slipstream reaches, in units (0 turns slipstreams off)." );
+ConVar kart_draft_angle( "kart_draft_angle", "15", KART_TUNING_FLAGS, "Degrees off straight behind a kart, to either side, that its slipstream covers (0 turns slipstreams off)." );
+ConVar kart_draft_min_speed( "kart_draft_min_speed", "0.6", KART_TUNING_FLAGS, "Both karts must be faster than this fraction of kart_max_speed for a slipstream." );
+ConVar kart_draft_charge_time( "kart_draft_charge_time", "1.5", KART_TUNING_FLAGS, "Seconds in a slipstream before the speed bonus starts (0 = at once)." );
+ConVar kart_draft_linger( "kart_draft_linger", "1.0", KART_TUNING_FLAGS, "Seconds the slipstream bonus lasts after leaving the slipstream." );
+
 // Hit reactions
 ConVar kart_spinout_time( "kart_spinout_time", "1.0", KART_TUNING_FLAGS, "Seconds a kart spins out for when an item hits it, with no inputs." );
 ConVar kart_spinout_turns( "kart_spinout_turns", "2", KART_TUNING_FLAGS, "Full turns the kart's body spins through during a spin-out (drawn only: the heading does not change)." );

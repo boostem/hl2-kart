@@ -93,6 +93,9 @@ Open the console and type the name alone to see its value, or the name and a val
 | `kart_steer_curve` | 1.5 | Analog steering curve: 1 is linear, higher is finer near the centre (server) |
 | `kart_debug` | 0 | Overlay with speed, yaw and inputs (needs `sv_cheats 1`) |
 
+Slipstream: stay close behind another kart at speed for a second and a half and your top speed goes up a little, until a
+second after you pull out. Wind streaks show it is active. `kart_draft_bonus 0` turns it off (server).
+
 Commands: `kart_respawn` (back on the track), `kart_bot_add`, `kart_bot_kick` (host only), `kart_results`. Tuning values
 (speed, acceleration, steering, drift) are in `cfg/kart_tuning.cfg`, with a comment on each; reload with `exec kart_tuning`.
 
